@@ -1,18 +1,17 @@
 import styles from './WhatIDo.module.css';
-import Reveal from '../Reveal/Reveal';
 
 export default function WhatIDo() {
   return (
-    <section className={styles.section} aria-labelledby="what-i-do-heading">
+    <section className={styles.section} aria-labelledby="what-i-do-heading" data-theme="light">
       <div className="page-container">
-      <Reveal as="p" className={styles.eyebrow}>02 / WHAT I DO</Reveal>
-      <Reveal as="h2" delayMs={80} className={styles.statement} id="what-i-do-heading">
+      <p className={styles.eyebrow} data-anim="label">02 / WHAT I DO</p>
+      <h2 className={styles.statement} id="what-i-do-heading" data-anim="title">
         <span className={styles.muted}>Logistics, energy, betting, compliance, AI, property.</span>{' '}
         Twenty-plus products, one method: the rules a product runs on, then the screens,{' '}
         <span className={styles.accent}>then the code.</span>
-      </Reveal>
+      </h2>
       <div className={styles.columns}>
-        <div className={styles.column}>
+        <div className={styles.column} data-anim="card">
           <p className={styles.columnLabel}>DESIGN</p>
           <p className={styles.columnBody}>
             Product strategy
@@ -24,7 +23,7 @@ export default function WhatIDo() {
             Brand and illustration
           </p>
         </div>
-        <div className={styles.column}>
+        <div className={styles.column} data-anim="card">
           <p className={styles.columnLabel}>BUILD</p>
           <p className={styles.columnBody}>
             Claude Code as my engineer
@@ -36,7 +35,7 @@ export default function WhatIDo() {
             Shipped to real users
           </p>
         </div>
-        <div className={`${styles.column} ${styles.proof}`}>
+        <div className={`${styles.column} ${styles.proof}`} data-anim="card">
           <p className={`${styles.columnLabel} ${styles.proofLabel}`}>PROOF</p>
           <p className={styles.columnBody}>
             Y Combinator final-round shortlist

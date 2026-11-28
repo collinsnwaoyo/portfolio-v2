@@ -270,10 +270,16 @@ export const CAM_PORTRAIT: CamKeyframe[] = [
 // Static per-scene zoom/pan for the portrait crop, keyed by scene id.
 // Timing (when a scene is on screen) is identical to landscape; only the
 // framing within the scene is tighter.
+// The outer cover-fit (NestwellClip's fit()) already crops a 16:9 stage
+// down to roughly its centre 45% of width to fill a 4:5 box — that is
+// most of "tighter on the product" by itself. These per-scene values are
+// a small extra nudge to recentre on that scene's actual content within
+// the already-tight crop, not a second zoom on top of it (scale much
+// above 1 compounds and can push real content out of frame entirely).
 export const PORTRAIT_SCENE_FOCUS: Record<string, { scale: number; x: number; y: number }> = {
-  's-title': { scale: 1.3, x: 640, y: 330 },
-  's-beds': { scale: 1.3, x: 640, y: 330 },
-  's-mess': { scale: 1.35, x: 560, y: 330 },
-  's-rules': { scale: 1.2, x: 640, y: 330 },
-  's-end': { scale: 1.25, x: 460, y: 330 },
+  's-title': { scale: 1, x: 640, y: 360 },
+  's-beds': { scale: 0.95, x: 401, y: 285 },
+  's-mess': { scale: 0.88, x: 411, y: 325 },
+  's-rules': { scale: 0.52, x: 640, y: 320 },
+  's-end': { scale: 0.52, x: 640, y: 245 },
 };

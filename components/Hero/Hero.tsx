@@ -31,7 +31,7 @@ function Track() {
 
 export default function Hero() {
   return (
-    <section className={styles.hero}>
+    <section className={styles.hero} data-theme="light">
       <div className={styles.marquee} aria-hidden="true">
         <Track />
       </div>

@@ -1,20 +1,19 @@
 import Link from 'next/link';
 import styles from './ThinkPieces.module.css';
 import { thinkPieces } from '../../content/content';
-import Reveal from '../Reveal/Reveal';
 
 export default function ThinkPieces() {
   return (
-    <section id="think" className={styles.section} aria-label="Think pieces">
+    <section id="think" className={styles.section} aria-label="Think pieces" data-theme="panel">
       <div className="page-container">
       <div className={styles.grid}>
         <div>
-          <Reveal as="p" className={styles.eyebrow}>03 / THINK PIECES</Reveal>
-          <Reveal as="h2" delayMs={80} className={styles.title}>How I think about the work.</Reveal>
+          <p className={styles.eyebrow} data-anim="label">03 / THINK PIECES</p>
+          <h2 className={styles.title} data-anim="title">How I think about the work.</h2>
         </div>
         <div className={styles.rows}>
           {thinkPieces.map((piece) => (
-            <Link key={piece.slug} className={styles.row} href={`/writing/${piece.slug}/`}>
+            <Link key={piece.slug} className={styles.row} href={`/writing/${piece.slug}/`} data-anim="card">
               {piece.title}
               <span aria-hidden="true">→</span>
             </Link>

@@ -376,9 +376,9 @@ const NestwellClip = forwardRef<ClipHandle, NestwellClipProps>(function Nestwell
         <div ref={stageRef} className={styles.stage}>
           <section ref={setScene('s-title')} className={`${styles.scene} ${styles.sTitle}`} aria-hidden="true">
             <div className={`${styles.disc} ${styles.fx} ${styles.pop}`} data-at="0.10" />
-            <h1 className={`${styles.disp} ${styles.fx}`} data-at="0.30">
+            <div className={`${styles.disp} ${styles.sTitleName} ${styles.fx}`} data-at="0.30">
               Nestwell
-            </h1>
+            </div>
             <p className={`${styles.mono} ${styles.fx}`} data-at="0.60">
               01 / RENT MANAGER FOR LAGOS CO-LIVING
             </p>
@@ -534,9 +534,9 @@ const NestwellClip = forwardRef<ClipHandle, NestwellClipProps>(function Nestwell
                 </aside>
                 <div className={styles.main}>
                   <div>
-                    <h2 className={styles.hello}>
+                    <div className={styles.hello}>
                       Good morning, <b>Collins</b>
-                    </h2>
+                    </div>
                     <div className={`${styles.card} ${styles.rev}`}>
                       <div className={styles.t}>Revenue, last 30 days</div>
                       <div className={styles.v}>&#8358;2,125,000</div>
@@ -578,7 +578,9 @@ const NestwellClip = forwardRef<ClipHandle, NestwellClipProps>(function Nestwell
                   </div>
                   <div>
                     <div className={styles.att} ref={attRef}>
-                      <h3 style={{ marginTop: 4 }}>Needs attention</h3>
+                      <div className={styles.sub3} style={{ marginTop: 4 }}>
+                        Needs attention
+                      </div>
                       <div className={styles.card}>
                         <div className={styles.trow}>
                           <div className={styles.av}>EO</div>
@@ -637,7 +639,9 @@ const NestwellClip = forwardRef<ClipHandle, NestwellClipProps>(function Nestwell
                       </div>
                     </div>
                     <div className={styles.qa}>
-                      <h3 style={{ marginTop: 28 }}>Quick actions</h3>
+                      <div className={styles.sub3} style={{ marginTop: 28 }}>
+                        Quick actions
+                      </div>
                       <div className={styles.item}>
                         <i />
                         Send message
@@ -722,9 +726,9 @@ const NestwellClip = forwardRef<ClipHandle, NestwellClipProps>(function Nestwell
 
           <section ref={setScene('s-end')} className={`${styles.scene} ${styles.sEnd}`} aria-hidden="true">
             <div className={styles.top}>
-              <h2 className={`${styles.disp} ${styles.fx}`} data-at="23.60">
+              <div className={`${styles.disp} ${styles.sEndHeadline} ${styles.fx}`} data-at="23.60">
                 Designed it. Built it. Shipped it.
-              </h2>
+              </div>
               <span className={`${styles.live} ${styles.fx}`} data-at="25.05">
                 <i />
                 LIVE

@@ -57,7 +57,7 @@ test('mobile: tapping the Nestwell card opens a full-screen player with its own 
   await page.goto('./');
   await page.locator('#work').scrollIntoViewIfNeeded();
 
-  await page.getByRole('button', { name: /Play the walkthrough for/ }).click();
+  await page.getByRole('button', { name: /Play Nestwell clip/ }).click();
   await expect(page).toHaveURL(/\?play=nestwell/);
 
   const dialog = page.getByRole('dialog', { name: 'Nestwell clip' });

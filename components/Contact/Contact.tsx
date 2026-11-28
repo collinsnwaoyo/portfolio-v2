@@ -1,35 +1,34 @@
 import styles from './Contact.module.css';
 import { site } from '../../content/content';
-import Reveal from '../Reveal/Reveal';
 
 export default function Contact() {
   return (
-    <section id="contact" className={styles.section} aria-labelledby="contact-heading">
+    <section id="contact" className={styles.section} aria-labelledby="contact-heading" data-theme="light">
       <div className="page-container">
-      <Reveal as="p" className={styles.eyebrow}>04 / CONTACT</Reveal>
-      <Reveal as="h2" delayMs={80} id="contact-heading" className={styles.title}>
+      <p className={styles.eyebrow} data-anim="label">04 / CONTACT</p>
+      <h2 id="contact-heading" className={styles.title} data-anim="title">
         Let&rsquo;s build.
-      </Reveal>
+      </h2>
       <div className={styles.links}>
-        <div>
+        <div data-anim="card">
           <p className={styles.label}>EMAIL</p>
           <a className={styles.link} href={`mailto:${site.email}`}>
             {site.email}
           </a>
         </div>
-        <div>
+        <div data-anim="card">
           <p className={styles.label}>LINKEDIN</p>
           <a className={styles.link} href={site.linkedin}>
             {site.linkedinLabel} <span aria-hidden="true">↗</span>
           </a>
         </div>
-        <div>
+        <div data-anim="card">
           <p className={styles.label}>CV</p>
           <a className={styles.link} href={site.cvHref}>
             Download PDF <span aria-hidden="true">↓</span>
           </a>
         </div>
-        <div>
+        <div data-anim="card">
           <p className={styles.label}>CALL</p>
           <a className={styles.link} href={site.bookingHref}>
             Book 30 minutes <span aria-hidden="true">↗</span>

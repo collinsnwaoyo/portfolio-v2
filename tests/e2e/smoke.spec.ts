@@ -19,6 +19,11 @@ test('home page loads with the right fonts and no accessibility violations', asy
   expect(bodyFamily).toMatch(/Inter/i);
   expect(monoFamily).toMatch(/JetBrains/i);
 
+  // Above-the-fold sections run a GSAP entrance fade on load (ScrollTheme);
+  // give it a moment to settle so the scan checks resting contrast, not a
+  // mid-fade frame.
+  await page.waitForTimeout(1500);
+
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });

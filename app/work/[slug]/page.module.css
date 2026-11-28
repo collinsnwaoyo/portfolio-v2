@@ -23,7 +23,9 @@
 /* ---- Title card ---- */
 
 .titleCard {
-  padding: 28px 0 0;
+  /* Longhand on purpose: a horizontal 0 here would override the
+     page-container gutter this class is always combined with. */
+  padding-top: 28px;
   box-sizing: border-box;
 }
 
@@ -85,7 +87,10 @@
 }
 
 .intro {
-  margin: 22px 0 0;
+  /* Enough clearance for the display title's descenders (line-height 0.82
+     means a letter like the "g" in "Lagos" can otherwise reach into this
+     line). */
+  margin: 40px 0 0;
   max-width: 620px;
   font-family: var(--font-display), sans-serif;
   font-weight: 600;
@@ -161,7 +166,7 @@
 /* ---- Hero shot ---- */
 
 .heroShotSection {
-  padding: 40px 0 0;
+  padding-top: 40px;
   box-sizing: border-box;
 }
 
@@ -222,7 +227,8 @@
 /* ---- Problem ---- */
 
 .problemSection {
-  padding: 120px 0 100px;
+  padding-top: 120px;
+  padding-bottom: 100px;
   box-sizing: border-box;
 }
 
@@ -386,7 +392,8 @@
 /* ---- Outcome ---- */
 
 .outcomeSection {
-  padding: 120px 0 48px;
+  padding-top: 120px;
+  padding-bottom: 48px;
   box-sizing: border-box;
 }
 
@@ -564,12 +571,12 @@
 }
 
 @media (max-width: 640px) {
-  .titleCard,
-  .heroShotSection,
-  .problemSection,
+  /* decisionsSection/buildSection: full-bleed dark background, the
+     gutter still comes from the page-container div nested inside them.
+     titleCard/heroShotSection/problemSection/outcomeSection carry
+     page-container directly, so they keep its gutter on mobile too. */
   .decisionsSection,
-  .buildSection,
-  .outcomeSection {
+  .buildSection {
     padding-left: 0;
     padding-right: 0;
   }

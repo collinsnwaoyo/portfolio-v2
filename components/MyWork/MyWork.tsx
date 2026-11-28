@@ -6,7 +6,6 @@ import styles from './MyWork.module.css';
 import { getFeaturedProjects } from '../../content/content';
 import { asset } from '../../lib/paths';
 import Player, { type PlayerHandle } from '../Player/Player';
-import Reveal from '../Reveal/Reveal';
 
 function DiscCase({
   discImage,
@@ -90,25 +89,30 @@ export default function MyWork() {
   }
 
   return (
-    <section id="work" className={styles.work} aria-label="My work">
+    <section id="work" className={styles.work} aria-label="My work" data-theme="panel">
       <div className="page-container">
       <div className={styles.header}>
         <div>
-          <Reveal as="p" className={styles.eyebrow}>01 / THE WORK</Reveal>
-          <Reveal as="h2" delayMs={80} className={styles.title}>My work.</Reveal>
+          <p className={styles.eyebrow} data-anim="label">01 / THE WORK</p>
+          <h2 className={styles.title} data-anim="title">My work.</h2>
         </div>
-        <Reveal as="p" delayMs={160} className={styles.desc}>
+        <p className={styles.desc} data-anim="body">
           My top five. Tap a case for a 30-second walkthrough, in my own voice.
-        </Reveal>
+        </p>
       </div>
 
       <div className={styles.bodyDesktop}>
         <Player ref={playerRef} placement="tv" startWithSound={startWithSound} />
 
         <ul className={styles.discRow}>
-          <li className={styles.discItem}>
-            <button type="button" onClick={() => pickDesktopDisc(nestwell.slug)} className={styles.discLink}>
-              <span className={styles.discStage}>
+          <li className={styles.discItem} data-anim="card">
+            <button
+              type="button"
+              onClick={() => pickDesktopDisc(nestwell.slug)}
+              className={styles.discLink}
+            >
+              <span className={styles.srOnly}>Play {nestwell.title} clip</span>
+              <span className={styles.discStage} aria-hidden="true">
                 <DiscCase discImage={nestwell.discImage!} alt="" size={170} />
               </span>
               <span className={styles.nowPlaying}>● NOW PLAYING</span>
@@ -116,9 +120,14 @@ export default function MyWork() {
             </button>
           </li>
           {rest.map((project, i) => (
-            <li className={styles.discItem} key={project.slug}>
-              <button type="button" onClick={() => pickDesktopDisc(project.slug)} className={styles.discLink}>
-                <span className={styles.discStage}>
+            <li className={styles.discItem} key={project.slug} data-anim="card">
+              <button
+                type="button"
+                onClick={() => pickDesktopDisc(project.slug)}
+                className={styles.discLink}
+              >
+                <span className={styles.srOnly}>Open {project.title} case study</span>
+                <span className={styles.discStage} aria-hidden="true">
                   <DiscCase
                     discImage={project.discImage!}
                     alt=""
@@ -146,11 +155,17 @@ export default function MyWork() {
         <ul className={styles.cardRail}>
           {featured.map((project, i) => (
             <li className={styles.card} key={project.slug}>
-              <button type="button" onClick={() => pickMobileDisc(project.slug)} className={styles.cardButton}>
+              <button
+                type="button"
+                onClick={() => pickMobileDisc(project.slug)}
+                className={styles.cardButton}
+              >
                 <span className={styles.srOnly}>
-                  {project.slug === nestwell.slug ? 'Play the walkthrough for' : 'Open the case study for'}
+                  {project.slug === nestwell.slug
+                    ? `Play ${nestwell.title} clip`
+                    : `Open ${project.title} case study`}
                 </span>
-                <span className={styles.cardArt}>
+                <span className={styles.cardArt} aria-hidden="true">
                   <DiscCase discImage={project.discImage!} alt="" size={230} />
                 </span>
                 <span className={styles.cardMeta}>

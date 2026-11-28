@@ -3,10 +3,9 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import styles from './Everything.module.css';
-import { projects, getProjectCounts, type ProjectKind } from '../../content/content';
+import { getGridProjects, getProjectCounts, type ProjectKind } from '../../content/content';
 import { nestwellCaseStudy, stubCaseStudies } from '../../content/caseStudies';
 import DeviceCover, { LockTag } from './DeviceCover';
-import Reveal from '../Reveal/Reveal';
 
 type Filter = 'all' | ProjectKind;
 
@@ -23,20 +22,21 @@ const FILTERS: { value: Filter; label: string }[] = [
 
 export default function Everything() {
   const counts = getProjectCounts();
+  const gridProjects = getGridProjects();
   const [filter, setFilter] = useState<Filter>('all');
 
   return (
-    <section id="everything" aria-label="All work" className={styles.everything}>
+    <section id="everything" aria-label="All work" className={styles.everything} data-theme="dark">
       <div className="page-container">
       <div className={styles.header}>
         <div>
-          <Reveal as="p" className={styles.eyebrow}>ALL WORK</Reveal>
-          <Reveal as="h2" delayMs={80} className={styles.title}>Everything.</Reveal>
-          <Reveal as="p" delayMs={160} className={styles.desc}>
+          <p className={styles.eyebrow} data-anim="label">ALL WORK</p>
+          <h2 className={styles.title} data-anim="title">Everything.</h2>
+          <p className={styles.desc} data-anim="body">
             Most of what I design lives behind a login: internal tools, compliance systems,
             client platforms. Case studies here are anonymised. I can walk you through more on a
             call.
-          </Reveal>
+          </p>
         </div>
         <div role="tablist" aria-label="Filter work" className={styles.tabs}>
           {FILTERS.map(({ value, label }) => (
@@ -55,7 +55,7 @@ export default function Everything() {
       </div>
 
       <ul className={styles.grid}>
-        {projects.map((project) => {
+        {gridProjects.map((project) => {
           const matches = filter === 'all' || project.kind === filter;
           const subtitle =
             project.role && project.year
@@ -86,13 +86,14 @@ export default function Everything() {
           );
 
           return (
-            <li key={project.slug} className={styles.tile} inert={!matches}>
+            <li key={project.slug} className={styles.tile} inert={!matches} data-anim="card">
               {hasCaseStudy ? (
                 <Link
                   href={`/work/${project.slug}`}
                   className={styles.tileButton}
                   style={{ opacity: matches ? 1 : 0.15 }}
                 >
+                  <span className={styles.srOnly}>Open {project.title} case study</span>
                   {content}
                 </Link>
               ) : (
@@ -101,6 +102,7 @@ export default function Everything() {
                   className={styles.tileButton}
                   style={{ opacity: matches ? 1 : 0.15 }}
                 >
+                  <span className={styles.srOnly}>{project.title} case study coming soon</span>
                   {content}
                 </button>
               )}

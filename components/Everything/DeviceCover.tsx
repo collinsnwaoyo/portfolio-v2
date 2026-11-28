@@ -101,13 +101,12 @@ export default function DeviceCover({ project }: { project: Project }) {
     );
   }
 
-  if (cover.variant === 'tilted') {
-    return (
-      <div className={styles.coverTilted} style={{ background: cover.bg }}>
-        <span className={styles.coverBracketOnLight}>[{cover.label}]</span>
-      </div>
-    );
-  }
-
-  return <span className={styles.coverBracket}>[{cover.label}]</span>;
+  // Every tile with no real cover art ('tilted', 'text', or anything else)
+  // shares one placeholder: the project name on the panel colour, never
+  // bracket text — so a missing cover never reads as a debug stub.
+  return (
+    <div className={styles.coverPlaceholder}>
+      <span className={styles.coverPlaceholderLabel}>{project.title}</span>
+    </div>
+  );
 }

@@ -96,7 +96,7 @@ function StubCaseStudyPage({ slug, caseNumber }: { slug: string; caseNumber: num
           <h1 className={styles.title}>{project.title}.</h1>
           <p className={styles.intro}>{project.outcome}.</p>
           <p className={styles.stubNote}>
-            The full write-up for this one is still being written — happy to walk you through it
+            The full write-up for this one is still being written. Happy to walk you through it
             on a call in the meantime.
           </p>
         </div>

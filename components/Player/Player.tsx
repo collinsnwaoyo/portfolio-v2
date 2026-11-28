@@ -275,6 +275,7 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
 
   // mobile: full-screen, with a disc strip to switch project
   const featured = getFeaturedProjects();
+  const nestwellProject = featured.find((p) => p.slug === 'nestwell');
   return (
     <div className={styles.overlay} role="dialog" aria-modal="true" aria-label="Nestwell clip">
       <div ref={rootRef} className={styles.mobileBox}>
@@ -285,6 +286,12 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
           <div className={styles.mobileScreen}>{clipChrome}</div>
           {captionBand}
         </div>
+        {nestwellProject && (
+          <div className={styles.mobileMeta}>
+            <p className={styles.mobileMetaTitle}>{nestwellProject.title}</p>
+            <p className={styles.mobileMetaOutcome}>{nestwellProject.outcome}</p>
+          </div>
+        )}
         <ul className={styles.discStrip}>
           {featured.map((project) => (
             <li key={project.slug}>

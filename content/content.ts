@@ -64,13 +64,12 @@ export const projects: Project[] = [
   },
   {
     slug: 'ai-scoping-workbench',
-    title: 'AI scoping workbench',
-    shortTitle: 'AI Workbench',
+    title: 'AI Workbench',
     outcome: 'Brief to draft in under 8 hours',
     kind: 'project',
     featured: 3,
     confidentiality: 'internal',
-    cover: { variant: 'tilted', bg: '#E7E7E7', label: 'AI scoping workbench' },
+    cover: { variant: 'tilted', bg: '#E7E7E7', label: 'AI Workbench' },
     discImage: '/images/discs/ai-workbench.webp',
   },
   {
@@ -162,6 +161,14 @@ export function getFeaturedProjects(): Project[] {
     .sort((a, b) => a.featured - b.featured);
 }
 
+// The Everything grid: the five featured projects first, in that order,
+// then everything else in its declared order.
+export function getGridProjects(): Project[] {
+  const featured = getFeaturedProjects();
+  const rest = projects.filter((p) => typeof p.featured !== 'number');
+  return [...featured, ...rest];
+}
+
 export function getProjectCounts() {
   return {
     all: projects.length,
@@ -187,25 +194,25 @@ export const thinkPieces: ThinkPiece[] = [
     slug: 'design-is-the-discipline-of-installing-rules',
     title: 'Design is the discipline of installing rules.',
     date: '2026-01',
-    stubNote: 'The full piece is still being written — happy to talk through the idea on a call in the meantime.',
+    stubNote: 'The full piece is still being written. Happy to talk through the idea on a call in the meantime.',
   },
   {
     slug: 'the-autopilot-has-always-been-there',
     title: 'The autopilot has always been there. The pilot still matters.',
     date: '2026-01',
-    stubNote: 'The full piece is still being written — happy to talk through the idea on a call in the meantime.',
+    stubNote: 'The full piece is still being written. Happy to talk through the idea on a call in the meantime.',
   },
   {
     slug: 'a-design-system-is-a-contract',
     title: 'A design system is a contract, not a component library.',
     date: '2026-02',
-    stubNote: 'The full piece is still being written — happy to talk through the idea on a call in the meantime.',
+    stubNote: 'The full piece is still being written. Happy to talk through the idea on a call in the meantime.',
   },
   {
     slug: 'handoff-is-not-a-moment',
     title: 'Handoff is not a moment. It is a process.',
     date: '2026-02',
-    stubNote: 'The full piece is still being written — happy to talk through the idea on a call in the meantime.',
+    stubNote: 'The full piece is still being written. Happy to talk through the idea on a call in the meantime.',
   },
 ];
 

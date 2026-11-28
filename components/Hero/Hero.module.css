@@ -1,7 +1,8 @@
 .hero {
   --sq: clamp(180px, min(22vw, 32vh), 400px);
   position: relative;
-  height: calc(100vh - 150px);
+  /* Short enough that My work's heading peeks into the first screen. */
+  height: calc(100vh - 170px);
   box-sizing: border-box;
   overflow: hidden;
   background: var(--paper);
@@ -77,6 +78,11 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  /* The source photo has a plain white background with the face/shoulders
+     not quite reaching its edges; a slightly tighter crop keeps that
+     background from showing as a pale margin inside the square. */
+  transform: scale(1.22);
+  transform-origin: 50% 30%;
 }
 
 /* ---- Top row ---- */
@@ -214,7 +220,9 @@
 @media (max-width: 700px) {
   .hero {
     --sq: min(62vw, 34vh);
-    height: calc(100vh - 120px);
+    /* Short enough that the "My work." heading clears the fixed dock bar
+       (which sits over the last ~80px of the viewport) in the first screen. */
+    height: calc(100vh - 170px);
   }
 
   .topBand {

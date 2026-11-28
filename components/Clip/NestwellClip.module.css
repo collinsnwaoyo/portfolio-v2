@@ -21,6 +21,10 @@
   inset: 0;
   opacity: 0;
   pointer-events: none;
+  /* The portrait focus transform (see render() in NestwellClip.tsx) maps a
+     content point straight to stage coordinates assuming a 0,0 origin; the
+     default centre origin would throw that off whenever scale isn't 1. */
+  transform-origin: 0 0;
 }
 
 .fx {
@@ -86,7 +90,8 @@
     transform: rotate(360deg);
   }
 }
-.sTitle h1 {
+.sTitleName {
+  display: block;
   margin: 0;
   font-size: 140px;
   line-height: 0.9;
@@ -327,6 +332,7 @@
   padding: 36px 40px;
 }
 .hello {
+  display: block;
   font-size: 32px;
   margin: 0 0 26px;
 }
@@ -382,8 +388,9 @@
   color: #6b6f69;
   margin-top: 2px;
 }
-.att h3,
-.qa h3 {
+.att .sub3,
+.qa .sub3 {
+  display: block;
   font-size: 18px;
   font-weight: 600;
   margin: 52px 0 12px;
@@ -643,7 +650,8 @@
   justify-content: space-between;
   align-items: flex-start;
 }
-.sEnd h2 {
+.sEndHeadline {
+  display: block;
   margin: 0;
   font-size: 92px;
   line-height: 0.92;

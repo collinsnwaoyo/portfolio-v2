@@ -6,6 +6,21 @@
   box-sizing: border-box;
 }
 
+/* Visually hidden but still read: gives each tile's computed accessible
+   name a leading verb without hiding (and so mismatching against) the
+   visible title/kind text already in the tile. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .header {
   display: flex;
   flex-wrap: wrap;
@@ -263,15 +278,20 @@
   inset: 0;
   width: 100%;
   height: 100%;
+  /* The source art isn't exactly square; cover keeps it from stretching
+     to fit this square box. */
+  object-fit: cover;
 }
 
 .coverDiscDisc {
   position: absolute;
   width: 75%;
+  aspect-ratio: 1;
   left: 52.86%;
   top: 50.27%;
-  transform: translate(-48%, -50%);
+  transform: translate(-50%, -50%);
   border-radius: 50%;
+  object-fit: cover;
 }
 
 .coverTerminal {
@@ -303,9 +323,12 @@
   border-radius: 19px;
 }
 
-.coverTilted {
+/* One consistent placeholder for any tile with no real cover art: the
+   project name on the panel colour, never bracket/debug-looking text. */
+.coverPlaceholder {
   width: 70%;
   height: 66%;
+  background: var(--panel);
   border-radius: var(--radius-lg);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
   display: flex;
@@ -316,20 +339,12 @@
   box-sizing: border-box;
 }
 
-.coverBracket {
-  font-family: var(--font-mono), monospace;
-  font-size: 11px;
-  color: var(--muted-on-dark);
-  text-align: center;
-  padding: 6px;
-}
-
-.coverBracketOnLight {
-  font-family: var(--font-mono), monospace;
-  font-size: 11px;
-  color: #3a3a3a;
-  text-align: center;
-  padding: 6px;
+.coverPlaceholderLabel {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  color: var(--ink);
 }
 
 .note {

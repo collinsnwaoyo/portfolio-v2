@@ -4,6 +4,7 @@ import '../styles/tokens.css';
 import './globals.css';
 import Dock from '../components/Dock/Dock';
 import Loader from '../components/Loader/Loader';
+import ScrollTheme from '../components/ScrollTheme/ScrollTheme';
 
 const interTight = Inter_Tight({
   subsets: ['latin'],
@@ -69,6 +70,7 @@ export default function RootLayout({
               "(function(){try{var played=localStorage.getItem('loader-played')==='1';var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;document.documentElement.dataset.loader=(played||reduce)?'done':'pending';}catch(e){document.documentElement.dataset.loader='done';}})();",
           }}
         />
+        <ScrollTheme />
         <Loader />
         {children}
         <Dock />
