@@ -46,37 +46,46 @@ function resolveFile(urlPath) {
   return existsSync(filePath) ? filePath : null;
 }
 
+// Shared by both the plain-HTTP server (below, used by the Playwright e2e
+// suite, where the protocol doesn't matter) and the HTTP/2 server
+// (preview-server-h2.mjs, used only for the Lighthouse check): a real
+// deployment serves over HTTP/2, and Lighthouse's throttled simulation
+// penalizes HTTP/1.1's per-origin connection limit heavily enough to
+// materially distort metrics like LCP, so that check needs the same
+// protocol production actually uses.
+export function requestHandler(req, res) {
+  let filePath = resolveFile(req.url || '/');
+  let status = 200;
+
+  // GitHub Pages serves the site's 404.html (with a real 404 status) for
+  // any unmatched path; mirror that here instead of a bare text response.
+  if (!filePath) {
+    status = 404;
+    const notFound = join(ROOT, '404.html');
+    filePath = existsSync(notFound) ? notFound : null;
+  }
+
+  if (!filePath) {
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    res.end('404 Not Found');
+    return;
+  }
+
+  const ext = extname(filePath);
+  const type = MIME[ext] || 'application/octet-stream';
+  const acceptsGzip = (req.headers['accept-encoding'] || '').includes('gzip');
+
+  if (COMPRESSIBLE.has(ext) && acceptsGzip) {
+    res.writeHead(status, { 'Content-Type': type, 'Content-Encoding': 'gzip' });
+    createReadStream(filePath).pipe(createGzip()).pipe(res);
+  } else {
+    res.writeHead(status, { 'Content-Type': type });
+    createReadStream(filePath).pipe(res);
+  }
+}
+
 export function createServer() {
-  return http.createServer((req, res) => {
-    let filePath = resolveFile(req.url || '/');
-    let status = 200;
-
-    // GitHub Pages serves the site's 404.html (with a real 404 status) for
-    // any unmatched path; mirror that here instead of a bare text response.
-    if (!filePath) {
-      status = 404;
-      const notFound = join(ROOT, '404.html');
-      filePath = existsSync(notFound) ? notFound : null;
-    }
-
-    if (!filePath) {
-      res.writeHead(404, { 'Content-Type': 'text/plain' });
-      res.end('404 Not Found');
-      return;
-    }
-
-    const ext = extname(filePath);
-    const type = MIME[ext] || 'application/octet-stream';
-    const acceptsGzip = (req.headers['accept-encoding'] || '').includes('gzip');
-
-    if (COMPRESSIBLE.has(ext) && acceptsGzip) {
-      res.writeHead(status, { 'Content-Type': type, 'Content-Encoding': 'gzip' });
-      createReadStream(filePath).pipe(createGzip()).pipe(res);
-    } else {
-      res.writeHead(status, { 'Content-Type': type });
-      createReadStream(filePath).pipe(res);
-    }
-  });
+  return http.createServer(requestHandler);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

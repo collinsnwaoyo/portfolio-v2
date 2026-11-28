@@ -17,12 +17,15 @@ const THEME_COLORS: Record<string, { bg: string; text: 'ink' | 'paper' }> = {
  * next section takes over.
  *
  * Every section already carries its own background and starts its content
- * fully visible in plain CSS/markup, so nothing is hidden if the script
- * fails to load. Once GSAP does load, each section's own background is
- * scrubbed in lockstep with the fixed layer (rather than going transparent
- * and leaving the fixed layer to show through alone) so a contrast checker
- * walking the DOM can still resolve what's actually on screen. Reduced
- * motion gets an instant colour swap with no movement at all.
+ * fully visible in plain CSS/markup, so nothing is hidden if any script
+ * fails to load. GSAP (ScrollTrigger + SplitText, ~150KB) is never part of
+ * the page's own bundle and isn't fetched on idle/load either — a plain
+ * IntersectionObserver (built into the browser, no extra bytes) watches
+ * for the user actually approaching the second section, and only then are
+ * the plugins imported. Someone who never scrolls past the hero never
+ * pays for them. Reduced motion skips GSAP entirely: the colour swap is
+ * done with that same observer directly, since it's just a style change,
+ * not an animation.
  */
 export default function ScrollTheme() {
   const bgRef = useRef<HTMLDivElement>(null);
@@ -33,150 +36,136 @@ export default function ScrollTheme() {
     const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-theme]'));
     if (sections.length === 0) return;
 
-    let cancelled = false;
-    let cleanup: (() => void) | undefined;
+    // The first section's colour needs no plugin and no scroll at all.
+    const first = THEME_COLORS[sections[0].dataset.theme ?? ''];
+    if (first) {
+      bg.style.backgroundColor = first.bg;
+      sections[0].style.backgroundColor = first.bg;
+      document.body.dataset.pageTheme = first.text;
+    }
+    if (sections.length < 2) return;
 
-    // Load GSAP only once the page has fully loaded and gone idle, rather
-    // than racing it against the loader/hero's own first paint — this is
-    // well-scrubbed scroll motion, not above-the-fold content, so there's
-    // no rush to have it ready, and it shouldn't cost the real above-the-
-    // fold work any main-thread time.
-    const idle =
-      'requestIdleCallback' in window
-        ? window.requestIdleCallback.bind(window)
-        : (cb: () => void) => window.setTimeout(cb, 200);
-    let idleHandle: number | ReturnType<typeof setTimeout> = 0;
-    const scheduleIdle = () => {
-      idleHandle = idle(() => {
-        if (cancelled) return;
-        start();
-      });
-    };
-    if (document.readyState === 'complete') {
-      scheduleIdle();
-    } else {
-      window.addEventListener('load', scheduleIdle, { once: true });
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (reduce) {
+      // Instant swap, no movement, no GSAP: a section's background (and
+      // the shared fixed layer behind it) flips the moment its top
+      // crosses 60% of the viewport, matching the non-reduced version's
+      // own threshold, in both scroll directions.
+      const io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            const section = entry.target as HTMLElement;
+            const theme = THEME_COLORS[section.dataset.theme ?? ''];
+            if (!theme) return;
+            bg.style.backgroundColor = theme.bg;
+            section.style.backgroundColor = theme.bg;
+            document.body.dataset.pageTheme = theme.text;
+          });
+        },
+        { rootMargin: '0px 0px -40% 0px' }
+      );
+      sections.slice(1).forEach((s) => io.observe(s));
+      return () => io.disconnect();
     }
 
-    function start() {
+    let cancelled = false;
+    let cleanup: (() => void) | undefined;
+    let started = false;
+
+    function startGsap() {
+      if (started) return;
+      started = true;
       Promise.all([import('gsap'), import('gsap/ScrollTrigger'), import('gsap/SplitText')]).then(
         ([{ default: gsap }, { ScrollTrigger }, { SplitText }]) => {
-        if (cancelled) return;
-        gsap.registerPlugin(ScrollTrigger, SplitText);
+          if (cancelled) return;
+          gsap.registerPlugin(ScrollTrigger, SplitText);
 
-        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          const triggers: InstanceType<typeof ScrollTrigger>[] = [];
+          const splits: InstanceType<typeof SplitText>[] = [];
 
-        const triggers: InstanceType<typeof ScrollTrigger>[] = [];
-        const splits: InstanceType<typeof SplitText>[] = [];
+          sections.forEach((section, i) => {
+            if (i === 0) return; // already set synchronously above
+            const theme = THEME_COLORS[section.dataset.theme ?? ''];
+            if (!theme) return;
 
-        sections.forEach((section, i) => {
-          const theme = THEME_COLORS[section.dataset.theme ?? ''];
-          if (!theme) return;
-
-          // The fixed layer is the actual crossfade; each section's own
-          // background is kept in lockstep with it (instead of ever going
-          // transparent) purely so a contrast checker walking the DOM can
-          // still resolve what's really on screen — a transparent section
-          // relying on a sibling fixed element behind it is invisible to
-          // that kind of static analysis even though it renders correctly.
-          const targets = [bg, section];
-
-          if (i === 0) {
-            gsap.set(targets, { backgroundColor: theme.bg });
-            document.body.dataset.pageTheme = theme.text;
-            return;
-          }
-
-          if (reduce) {
-            triggers.push(
-              ScrollTrigger.create({
+            // The fixed layer is the actual crossfade; each section's own
+            // background is kept in lockstep with it (instead of ever
+            // going transparent) purely so a contrast checker walking the
+            // DOM can still resolve what's really on screen — a
+            // transparent section relying on a sibling fixed element
+            // behind it is invisible to that kind of static analysis even
+            // though it renders correctly.
+            const targets = [bg, section];
+            const tl = gsap.timeline({
+              scrollTrigger: {
                 trigger: section,
                 start: 'top 60%',
+                end: 'top 10%',
+                scrub: 0.8,
                 onEnter: () => {
-                  gsap.set(targets, { backgroundColor: theme.bg });
                   document.body.dataset.pageTheme = theme.text;
                 },
                 onEnterBack: () => {
-                  gsap.set(targets, { backgroundColor: theme.bg });
                   document.body.dataset.pageTheme = theme.text;
+                },
+              },
+            });
+            tl.to(targets, { backgroundColor: theme.bg, ease: 'power2.inOut' });
+          });
+
+          sections.forEach((section) => {
+            const label = section.querySelector<HTMLElement>('[data-anim="label"]');
+            const title = section.querySelector<HTMLElement>('[data-anim="title"]');
+            const body = Array.from(section.querySelectorAll<HTMLElement>('[data-anim="body"]'));
+            const cards = Array.from(section.querySelectorAll<HTMLElement>('[data-anim="card"]'));
+            if (!label && !title && body.length === 0 && cards.length === 0) return;
+
+            const lineEls: HTMLElement[] = [];
+            [label, title].forEach((el) => {
+              if (!el) return;
+              const split = new SplitText(el, { type: 'lines', mask: 'lines', linesClass: 'split-line' });
+              splits.push(split);
+              // SplitText (aria: "auto", the default) puts the full text
+              // back on `el` as aria-label; that attribute is only valid
+              // on an element whose role supports naming. Headings
+              // already have one (role=heading); a plain <p> (the eyebrow
+              // labels) doesn't, so give only that case the role
+              // Safari/VoiceOver use for exactly this "treat as one text
+              // node" situation — adding it to a heading too would itself
+              // be an invalid role for that element.
+              if (el.tagName === 'P') el.setAttribute('role', 'text');
+              gsap.set(split.lines, { yPercent: 100 });
+              lineEls.push(...(split.lines as HTMLElement[]));
+            });
+
+            if (body.length) gsap.set(body, { y: 24, opacity: 0 });
+            if (cards.length) gsap.set(cards, { y: 24, opacity: 0 });
+
+            triggers.push(
+              ScrollTrigger.create({
+                trigger: section,
+                start: 'top 85%',
+                once: true,
+                onEnter: () => {
+                  if (lineEls.length) {
+                    gsap.to(lineEls, { yPercent: 0, duration: 1.0, stagger: 0.08, ease: 'power3.out' });
+                  }
+                  if (body.length || cards.length) {
+                    gsap.to([...body, ...cards], {
+                      y: 0,
+                      opacity: 1,
+                      duration: 0.8,
+                      delay: 0.15,
+                      stagger: { each: 0.12, grid: 'auto', axis: 'y' },
+                      ease: 'power3.out',
+                    });
+                  }
                 },
               })
             );
-            return;
-          }
 
-          const tl = gsap.timeline({
-            scrollTrigger: {
-              trigger: section,
-              start: 'top 60%',
-              end: 'top 10%',
-              scrub: 0.8,
-              onEnter: () => {
-                document.body.dataset.pageTheme = theme.text;
-              },
-              onEnterBack: () => {
-                document.body.dataset.pageTheme = theme.text;
-              },
-            },
-          });
-          tl.to(targets, { backgroundColor: theme.bg, ease: 'power2.inOut' });
-        });
-
-        sections.forEach((section) => {
-          const label = section.querySelector<HTMLElement>('[data-anim="label"]');
-          const title = section.querySelector<HTMLElement>('[data-anim="title"]');
-          const body = Array.from(section.querySelectorAll<HTMLElement>('[data-anim="body"]'));
-          const cards = Array.from(section.querySelectorAll<HTMLElement>('[data-anim="card"]'));
-          if (!label && !title && body.length === 0 && cards.length === 0) return;
-
-          const lineEls: HTMLElement[] = [];
-          [label, title].forEach((el) => {
-            if (!el) return;
-            if (reduce) return;
-            const split = new SplitText(el, { type: 'lines', mask: 'lines', linesClass: 'split-line' });
-            splits.push(split);
-            // SplitText (aria: "auto", the default) puts the full text back
-            // on `el` as aria-label; that attribute is only valid on an
-            // element whose role supports naming. Headings already have one
-            // (role=heading); a plain <p> (the eyebrow labels) doesn't, so
-            // give only that case the role Safari/VoiceOver use for exactly
-            // this "treat as one text node" situation — adding it to a
-            // heading too would itself be an invalid role for that element.
-            if (el.tagName === 'P') el.setAttribute('role', 'text');
-            gsap.set(split.lines, { yPercent: 100 });
-            lineEls.push(...(split.lines as HTMLElement[]));
-          });
-
-          if (!reduce) {
-            if (body.length) gsap.set(body, { y: 24, opacity: 0 });
-            if (cards.length) gsap.set(cards, { y: 24, opacity: 0 });
-          }
-
-          triggers.push(
-            ScrollTrigger.create({
-              trigger: section,
-              start: 'top 85%',
-              once: true,
-              onEnter: () => {
-                if (reduce) return;
-                if (lineEls.length) {
-                  gsap.to(lineEls, { yPercent: 0, duration: 1.0, stagger: 0.08, ease: 'power3.out' });
-                }
-                if (body.length || cards.length) {
-                  gsap.to([...body, ...cards], {
-                    y: 0,
-                    opacity: 1,
-                    duration: 0.8,
-                    delay: 0.15,
-                    stagger: { each: 0.12, grid: 'auto', axis: 'y' },
-                    ease: 'power3.out',
-                  });
-                }
-              },
-            })
-          );
-
-          if (!reduce) {
             const exitTargets = [...(label ? [label] : []), ...(title ? [title] : []), ...body, ...cards];
             if (exitTargets.length) {
               const exitTl = gsap.timeline({
@@ -189,27 +178,45 @@ export default function ScrollTheme() {
               });
               exitTl.to(exitTargets, { y: -40, opacity: 0.4, ease: 'none' });
             }
-          }
-        });
+          });
 
-        ScrollTrigger.refresh();
+          ScrollTrigger.refresh();
 
-        cleanup = () => {
-          triggers.forEach((t) => t.kill());
-          splits.forEach((s) => s.revert());
-          ScrollTrigger.getAll().forEach((t) => t.kill());
-        };
-      });
+          cleanup = () => {
+            triggers.forEach((t) => t.kill());
+            splits.forEach((s) => s.revert());
+            ScrollTrigger.getAll().forEach((t) => t.kill());
+          };
+        }
+      );
     }
+
+    // No lookahead margin, and a real threshold rather than 0: the hero
+    // is deliberately short enough that the second section already peeks
+    // onto the first screen (see Hero/MyWork's own "peek" sizing), so a
+    // bare "any overlap" trigger would fire on load for every visitor,
+    // not just ones who actually scroll. Half the section needs to be in
+    // view before it's worth the fetch — a visitor who never scrolls
+    // that far never fetches GSAP at all, and one who does gets a beat's
+    // head start before the section's own entrance trigger ('top 85%')
+    // needs it. Worst case for a very short viewport, that section's own
+    // reveal plays a little late (or not at all, falling back to its
+    // always-visible markup) — every section after it still gets the
+    // full treatment once GSAP has loaded.
+    const gsapIO = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          gsapIO.disconnect();
+          startGsap();
+        }
+      },
+      { threshold: 0.5 }
+    );
+    gsapIO.observe(sections[1]);
 
     return () => {
       cancelled = true;
-      window.removeEventListener('load', scheduleIdle);
-      if ('cancelIdleCallback' in window && typeof idleHandle === 'number') {
-        window.cancelIdleCallback(idleHandle);
-      } else {
-        window.clearTimeout(idleHandle as unknown as number);
-      }
+      gsapIO.disconnect();
       cleanup?.();
     };
   }, []);
