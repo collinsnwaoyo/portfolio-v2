@@ -32,6 +32,17 @@ export default function Everything() {
   // line, which in a column-based masonry (items fill one column before
   // the next) reads as "by row" far more reliably than guessing row
   // membership from DOM order would.
+  // A bookmarked or cached #everything link (the section's old anchor)
+  // still needs to land here: rewrite the hash and jump to the renamed
+  // section, since the browser's own fragment-scroll already failed to
+  // find an element by the old id by the time this runs.
+  useEffect(() => {
+    if (window.location.hash === '#everything') {
+      window.history.replaceState(null, '', '#case-studies');
+      document.getElementById('case-studies')?.scrollIntoView();
+    }
+  }, []);
+
   useEffect(() => {
     const grid = gridRef.current;
     if (!grid) return;
@@ -72,12 +83,11 @@ export default function Everything() {
   }, []);
 
   return (
-    <section id="everything" aria-label="All work" className={styles.everything} data-theme="dark">
+    <section id="case-studies" aria-label="Case studies" className={styles.everything} data-theme="dark">
       <div className="page-container">
       <div className={styles.header}>
         <div>
-          <p className={styles.eyebrow} data-anim="label">ALL WORK</p>
-          <h2 className={styles.title} data-anim="title">Everything.</h2>
+          <h2 className={styles.title} data-anim="title">Case studies.</h2>
           <p className={styles.desc} data-anim="body">
             Most of what I design lives behind a login: internal tools, compliance systems,
             client platforms. Case studies here are anonymised. I can walk you through more on a
@@ -116,13 +126,19 @@ export default function Everything() {
                   <DeviceCover project={project} />
                 </span>
                 <LockTag confidentiality={project.confidentiality} />
-                <span className={styles.titleBar} aria-hidden="true">
-                  <span className={styles.titleBarText}>
-                    <span className={styles.titleBarName}>{project.title}</span>
-                    <span className={styles.titleBarSubtitle}>{subtitle}</span>
+                {hasCaseStudy ? (
+                  <span className={styles.titleBar} aria-hidden="true">
+                    <span className={styles.titleBarText}>
+                      <span className={styles.titleBarName}>{project.title}</span>
+                      <span className={styles.titleBarSubtitle}>{subtitle}</span>
+                    </span>
+                    <span>&#8599;</span>
                   </span>
-                  <span>&#8599;</span>
-                </span>
+                ) : (
+                  <span className={styles.titleBar} aria-hidden="true">
+                    <span className={styles.titleBarCta}>Walkthrough on request &#8594;</span>
+                  </span>
+                )}
               </span>
               <span className={styles.tileMeta}>
                 <span className={styles.tileTitle}>{project.title}</span>
@@ -143,14 +159,16 @@ export default function Everything() {
                   {content}
                 </Link>
               ) : (
-                <button
-                  type="button"
-                  className={styles.tileButton}
+                <Link
+                  href="/#contact"
+                  className={`${styles.tileButton} ${styles.tileButtonInert}`}
                   style={{ opacity: matches ? 1 : 0.15 }}
                 >
-                  <span className={styles.srOnly}>{project.title} case study coming soon</span>
+                  <span className={styles.srOnly}>
+                    {project.title}: walkthrough on request, get in touch
+                  </span>
                   {content}
-                </button>
+                </Link>
               )}
             </li>
           );

@@ -166,6 +166,27 @@
   outline-offset: 2px;
 }
 
+.spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  animation: muteSpin 0.7s linear infinite;
+}
+
+@keyframes muteSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
 /* ---- Captions: real text in a letterbox band, never on the picture ---- */
 
 .captionBand {
@@ -422,7 +443,7 @@
 }
 
 .discStripItem.spinning {
-  animation: discStripSpin 2s linear infinite;
+  animation: discStripSpin 4s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

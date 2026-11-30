@@ -119,8 +119,13 @@ export default function MyWork() {
     };
   }, []);
 
-  // The active (Nestwell) disc slides a little out of its case and spins
-  // while its clip plays, easing to a clean stop on pause or end.
+  // The active (Nestwell) disc stays seated in its case the whole time —
+  // it never slides out while playing, only the CSS hover affordance does
+  // that, and only when nothing is playing (see data-playing in the JSX
+  // below and the matching :not([data-playing]) rule in the module CSS).
+  // While playing it spins clockwise in place, one turn every 4s, linear.
+  // On pause or end it eases forward (never back towards 0, which would
+  // read as the spin reversing) to the next full turn and stops there.
   useEffect(() => {
     const img = nestwellDiscImgRef.current;
     if (!img || prefersReducedMotion()) return;
@@ -135,14 +140,15 @@ export default function MyWork() {
       spinTweenRef.current?.kill();
       if (nestwellPlaying) {
         const tl = gsap.timeline();
-        tl.to(img, { x: '+=18%', duration: 0.4, ease: 'power2.out' }, 0);
-        tl.to(img, { rotation: '+=360', duration: 2, ease: 'none', repeat: -1 }, 0);
+        // Settles back to centred first (undoes any CSS hover slide-out
+        // still showing from the click that started playback), then spins.
+        tl.to(img, { x: 0, duration: 0.3, ease: 'power2.out' });
+        tl.to(img, { rotation: '+=360', duration: 4, ease: 'none', repeat: -1 });
         spinTweenRef.current = tl;
       } else {
         spinTweenRef.current = gsap.timeline().to(img, {
           rotation: (_i, target) => Math.ceil(Number(gsap.getProperty(target, 'rotation')) / 360) * 360,
-          x: 0,
-          duration: 0.6,
+          duration: 0.8,
           ease: 'power2.out',
         });
       }
@@ -180,11 +186,10 @@ export default function MyWork() {
       <div className="page-container">
       <div className={styles.header}>
         <div>
-          <p className={styles.eyebrow} data-anim="label">01 / THE WORK</p>
           <h2 className={styles.title} data-anim="title">My work.</h2>
         </div>
         <p className={styles.desc} data-anim="body">
-          My top five. Tap a case for a 30-second walkthrough, in my own voice.
+          Tap a case for a 30-second walkthrough, in my own voice.
         </p>
       </div>
 
@@ -197,6 +202,7 @@ export default function MyWork() {
               type="button"
               onClick={() => pickDesktopDisc(nestwell.slug)}
               className={styles.discLink}
+              data-playing={nestwellPlaying || undefined}
             >
               <span className={styles.srOnly}>Play {nestwell.title} clip</span>
               <span className={styles.discStage} aria-hidden="true">

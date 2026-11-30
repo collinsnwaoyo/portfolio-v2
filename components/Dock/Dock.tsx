@@ -7,7 +7,7 @@ import { site } from '../../content/content';
 const MENU_LINKS = [
   { href: '#work', label: 'Work' },
   { href: '#think', label: 'Think pieces' },
-  { href: site.cvHref, label: 'CV' },
+  ...(site.cvHref ? [{ href: site.cvHref, label: 'CV' }] : []),
   { href: '#contact', label: 'Contact' },
 ];
 

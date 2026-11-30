@@ -85,8 +85,8 @@ function StubCaseStudyPage({ slug, caseNumber }: { slug: string; caseNumber: num
       <CaseStudyMotion />
       <section className={`page-container ${styles.titleCard}`}>
         <div className={styles.topRow}>
-          <Link href="/#everything" className={styles.backLink}>
-            &#8592; All work
+          <Link href="/#case-studies" className={styles.backLink}>
+            &#8592; Case studies
           </Link>
           <span className={styles.caseNumber}>
             CASE {String(caseNumber).padStart(2, '0')} OF {TOTAL_CASES}
@@ -135,8 +135,8 @@ export default async function CaseStudyPage({
       <CaseStudyMotion />
       <section className={`page-container ${styles.titleCard}`}>
         <div className={styles.topRow}>
-          <Link href="/#everything" className={styles.backLink}>
-            &#8592; All work
+          <Link href="/#case-studies" className={styles.backLink}>
+            &#8592; Case studies
           </Link>
           <span className={styles.caseNumber}>
             CASE {String(study.caseNumber).padStart(2, '0')} OF {study.totalCases}
@@ -195,7 +195,6 @@ export default async function CaseStudyPage({
       </section>
 
       <section className={`page-container ${styles.problemSection}`}>
-        <p className={styles.eyebrow}>{study.problem.eyebrow}</p>
         <p className={styles.problemStatement}>
           <span className={styles.muted}>{study.problem.muted}</span> {study.problem.accent}
         </p>
@@ -211,7 +210,6 @@ export default async function CaseStudyPage({
 
       <section className={styles.decisionsSection}>
         <div className="page-container">
-          <p className={styles.eyebrow}>{study.decisions.eyebrow}</p>
           <h2 className={styles.decisionsHeading}>{study.decisions.heading}</h2>
           <div className={styles.decisionsGrid}>
             {study.decisions.items.map((item) => (
@@ -232,7 +230,6 @@ export default async function CaseStudyPage({
 
       <section className={styles.buildSection}>
         <div className="page-container">
-          <p className={styles.eyebrowOnDark}>{study.build.eyebrow}</p>
           <div className={styles.buildGrid}>
             <div>
               <h2 className={styles.buildHeading}>
@@ -258,7 +255,6 @@ export default async function CaseStudyPage({
       </section>
 
       <section className={`page-container ${styles.outcomeSection}`}>
-        <p className={styles.eyebrow}>{study.outcome.eyebrow}</p>
         <div className={styles.outcomeGrid}>
           {study.outcome.stats.map((stat) => (
             <div

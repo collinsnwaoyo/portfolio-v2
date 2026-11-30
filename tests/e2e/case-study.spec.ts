@@ -27,8 +27,8 @@ test('Nestwell case study renders with working live and clip links', async ({ pa
   expect(results.violations).toEqual([]);
 });
 
-test('back link returns to the Everything grid', async ({ page }) => {
+test('back link returns to the Case studies grid', async ({ page }) => {
   await page.goto('./work/nestwell/');
-  const backLink = page.getByRole('link', { name: /All work/ });
-  await expect(backLink).toHaveAttribute('href', '/portfolio-v2/#everything');
+  const backLink = page.getByRole('link', { name: /Case studies/ });
+  await expect(backLink).toHaveAttribute('href', '/portfolio-v2/#case-studies');
 });

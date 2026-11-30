@@ -21,14 +21,6 @@
   align-items: flex-end;
 }
 
-.eyebrow {
-  margin: 0 0 14px;
-  font-family: var(--font-mono), monospace;
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-}
-
 .title {
   margin: 0;
   font-family: var(--font-display), sans-serif;
@@ -148,8 +140,13 @@
   transition: transform 0.3s cubic-bezier(0.215, 0.61, 0.355, 1);
 }
 
-.discLink:hover .discImg,
-.discLink:focus-visible .discImg {
+/* The hover slide-out only applies to a disc that isn't currently
+   playing — the active disc's own spin effect holds its img at an
+   inline x:0 for the whole time it plays, which already overrides this
+   (inline style always wins over a class/pseudo-class rule), but the
+   :not() keeps the CSS honest about the same intent. */
+.discLink:not([data-playing]):hover .discImg,
+.discLink:not([data-playing]):focus-visible .discImg {
   transform: translate(calc(-50% + 12%), -50%);
 }
 
@@ -266,6 +263,10 @@
     gap: 14px;
     margin: 0;
     padding: 0 var(--gutter);
+    /* The padding alone doesn't reliably count towards the snap target
+       in every browser; this is what actually guarantees the first card
+       rests at the gutter, not flush against the edge. */
+    scroll-padding-inline: var(--gutter);
     list-style: none;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
@@ -310,9 +311,8 @@
 
   .cardMeta {
     display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 12px;
+    flex-direction: column;
+    gap: 4px;
     padding: 14px 4px 0;
   }
 
@@ -321,6 +321,7 @@
     font-family: var(--font-mono), monospace;
     font-size: 10px;
     color: var(--muted);
+    white-space: nowrap;
   }
 
   .cardTitle {

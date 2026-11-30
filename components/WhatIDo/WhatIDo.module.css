@@ -4,14 +4,6 @@
   color: var(--ink);
 }
 
-.eyebrow {
-  margin: 0 0 28px;
-  font-family: var(--font-mono), monospace;
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-}
-
 .statement {
   margin: 0;
   max-width: 1160px;
@@ -24,6 +16,34 @@
 
 .muted {
   color: var(--muted-display);
+}
+
+.reel {
+  display: inline-block;
+  position: relative;
+  overflow: hidden;
+  vertical-align: bottom;
+  cursor: pointer;
+}
+
+.reelInner {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* Visually hidden but still read: the reel itself is aria-hidden (it's
+   decorative motion over a handful of the sentence's own words), so this
+   carries the full seed list to screen readers once, in plain text. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .accent {

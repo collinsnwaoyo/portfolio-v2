@@ -43,7 +43,7 @@ test('all six homepage sections are present', async ({ page }) => {
     'senior product designer who also ships'
   );
   await expect(page.locator('#work')).toContainText('My work.');
-  await expect(page.locator('#everything')).toContainText('Everything.');
+  await expect(page.locator('#case-studies')).toContainText('Case studies.');
   await expect(page.getByText('Twenty-plus products, one method')).toBeVisible();
   await expect(page.locator('#think')).toContainText('How I think about the work.');
   await expect(page.locator('#contact')).toContainText("Let’s build.");
@@ -55,12 +55,12 @@ test('everything grid shows all 14 items with the right filter counts', async ({
   await expect(page.getByRole('tab', { name: 'Projects 9' })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Snippets 4' })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Illustration 1' })).toBeVisible();
-  await expect(page.locator('#everything li')).toHaveCount(14);
+  await expect(page.locator('#case-studies li')).toHaveCount(14);
 });
 
 test('filtering never reshuffles tiles and keeps hidden ones keyboard-inert', async ({ page }) => {
   await page.goto('./');
-  const tiles = page.locator('#everything li');
+  const tiles = page.locator('#case-studies li');
   await expect(tiles).toHaveCount(14);
   const order = await tiles.evaluateAll((els) => els.map((el) => el.textContent));
 
@@ -76,7 +76,7 @@ test('filtering never reshuffles tiles and keeps hidden ones keyboard-inert', as
   expect(await snippetLi.evaluate((el) => (el as HTMLLIElement).inert)).toBe(true);
 
   const nestwellLi = page
-    .locator('#everything')
+    .locator('#case-studies')
     .getByText('Nestwell', { exact: true })
     .locator('xpath=ancestor::li[1]');
   expect(await nestwellLi.evaluate((el) => (el as HTMLLIElement).inert)).toBe(false);

@@ -42,10 +42,14 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
   const clipRef = useRef<ClipHandle>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const captionsRef = useRef<HTMLDivElement>(null);
+  const discStripRef = useRef<HTMLButtonElement | null>(null);
   const [muted, setMuted] = useState(!startWithSound);
   const [playing, setPlaying] = useState(false);
   const [ended, setEnded] = useState(false);
   const [poweringOn, setPoweringOn] = useState(false);
+  const [unmuteLoading, setUnmuteLoading] = useState(false);
+  const unmuteLoadingRef = useRef(false);
+  unmuteLoadingRef.current = unmuteLoading;
   const isNarrow = useIsNarrowViewport();
 
   useEffect(() => {
@@ -73,6 +77,36 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
     }),
     [ended]
   );
+
+  // TV: starts fetching the voice track (preload="auto") once My work is
+  // within one viewport of scrolling into view — well before the power-on
+  // autoplay below needs it — so that by the time anyone can unmute it,
+  // it's already buffered rather than just starting to load. Never on
+  // first load: this only fires once the section is actually close.
+  useEffect(() => {
+    if (placement !== 'tv') return;
+    const el = rootRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      () => {
+        io.disconnect();
+        clipRef.current?.preloadAudio();
+      },
+      { rootMargin: '0px 0px 100% 0px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [placement]);
+
+  // If an unmute was requested before the audio could play, this fires the
+  // moment it becomes ready and finishes the job — continuing from
+  // whatever the clip's current time already is, never restarting it.
+  function handleAudioCanPlay() {
+    if (unmuteLoadingRef.current) {
+      setUnmuteLoading(false);
+      setMuted(false);
+    }
+  }
 
   // TV: powers on (a brief white-line-then-static flourish), then autoplays
   // muted, once 40% of it has scrolled into view (skip for reduced motion,
@@ -147,17 +181,53 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [placement, effectiveOpen, onClose]);
 
+  // Reads the disc's live mid-spin angle (whatever CSS's infinite
+  // keyframe animation has it at right now) before the "spinning" class
+  // comes off, and eases it forward — never backward, which would read
+  // as the spin reversing — to the next full turn, where it holds.
+  function settleDiscSpin() {
+    const el = discStripRef.current;
+    if (!el || typeof window === 'undefined') return;
+    const transform = window.getComputedStyle(el).transform;
+    let angle = 0;
+    const match = transform.match(/^matrix\(([^)]+)\)$/);
+    if (match) {
+      const [a, b] = match[1].split(',').map(Number);
+      angle = (Math.atan2(b, a) * 180) / Math.PI;
+      if (angle < 0) angle += 360;
+    }
+    el.getAnimations().forEach((a) => a.cancel());
+    el.style.transform = `rotate(${angle}deg)`;
+    el.animate([{ transform: `rotate(${angle}deg)` }, { transform: 'rotate(360deg)' }], {
+      duration: 800,
+      easing: 'cubic-bezier(0.215, 0.61, 0.355, 1)',
+      fill: 'forwards',
+    });
+  }
+
   function handleEnded() {
+    settleDiscSpin();
     setEnded(true);
     setPlaying(false);
   }
 
   function handleToggleMute() {
-    setMuted((m) => {
-      const next = !m;
-      if (!next) setPlaying(true);
-      return next;
-    });
+    if (muted) {
+      // Unmuting: the clip is already playing (muted) in sync, so this is
+      // ever only flipping `.muted` on that live element — instant, no
+      // restart — unless the audio itself isn't ready yet, in which case
+      // the button shows its loading state and the unmute completes the
+      // moment it can play (handleAudioCanPlay above).
+      setPlaying(true);
+      if (clipRef.current?.isAudioReady()) {
+        setMuted(false);
+      } else {
+        setUnmuteLoading(true);
+      }
+    } else {
+      setMuted(true);
+      setUnmuteLoading(false);
+    }
   }
 
   function openCaseStudy() {
@@ -205,16 +275,19 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
           muted={muted}
           captionsRef={captionsRef}
           onEnded={handleEnded}
+          onAudioCanPlay={handleAudioCanPlay}
         />
       </div>
       <button
         type="button"
         className={styles.muteBtn}
         onClick={handleToggleMute}
-        aria-label={muted ? 'Turn sound on' : 'Mute'}
+        aria-label={unmuteLoading ? 'Turning sound on' : muted ? 'Turn sound on' : 'Mute'}
         aria-pressed={!muted}
       >
-        {muted ? (
+        {unmuteLoading ? (
+          <span className={styles.spinner} aria-hidden="true" />
+        ) : muted ? (
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
             <path d="M3 9v6h4l5 5V4L7 9H3Z" />
             <path d="M16 9l5 6M21 9l-5 6" />
@@ -317,6 +390,7 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
           {featured.map((project) => (
             <li key={project.slug}>
               <button
+                ref={project.slug === 'nestwell' ? discStripRef : undefined}
                 type="button"
                 className={`${styles.discStripItem} ${project.slug === 'nestwell' ? styles.active : ''} ${
                   project.slug === 'nestwell' && playing ? styles.spinning : ''

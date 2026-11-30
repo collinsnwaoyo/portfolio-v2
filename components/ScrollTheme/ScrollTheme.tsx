@@ -135,10 +135,12 @@ export default function ScrollTheme() {
             if (!label && !title && body.length === 0 && cards.length === 0) return;
 
             const lineEls: HTMLElement[] = [];
+            const sectionSplits: InstanceType<typeof SplitText>[] = [];
             [label, title].forEach((el) => {
               if (!el) return;
               const split = new SplitText(el, { type: 'lines', mask: 'lines', linesClass: 'split-line' });
               splits.push(split);
+              sectionSplits.push(split);
               // SplitText (aria: "auto", the default) puts the full text
               // back on `el` as aria-label; that attribute is only valid
               // on an element whose role supports naming. Headings
@@ -162,7 +164,13 @@ export default function ScrollTheme() {
                 once: true,
                 onEnter: () => {
                   if (lineEls.length) {
-                    gsap.to(lineEls, { yPercent: 0, duration: 1.0, stagger: 0.08, ease: 'power3.out' });
+                    gsap.to(lineEls, {
+                      yPercent: 0,
+                      duration: 1.0,
+                      stagger: 0.08,
+                      ease: 'power3.out',
+                      onComplete: () => sectionSplits.forEach((s) => s.revert()),
+                    });
                   }
                   if (body.length || cards.length) {
                     gsap.to([...body, ...cards], {

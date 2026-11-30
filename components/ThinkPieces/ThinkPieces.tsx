@@ -36,7 +36,6 @@ export default function ThinkPieces() {
       <div className="page-container">
       <div className={styles.grid}>
         <div>
-          <p className={styles.eyebrow} data-anim="label">03 / THINK PIECES</p>
           <h2 className={styles.title} data-anim="title">How I think about the work.</h2>
         </div>
         <div className={styles.rows} ref={rowsRef}>

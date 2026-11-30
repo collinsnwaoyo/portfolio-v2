@@ -61,19 +61,21 @@ export default function RootLayout({
       lang="en"
       className={`${interTight.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
-      <body>
+      <head>
         <script
-          // Runs before paint so the hero never flashes visible then hides:
+          // Runs first, before any other script, and before first paint:
+          // takes scroll restoration back from the browser (a smooth-scroll
+          // library is never fighting it on back/forward or bfcache) and
+          // pins every load to the top unless the URL carries a hash, then
           // decides up front whether the loader will play at all (a
-          // ?intro query param always forces it, for testing/sharing),
-          // and takes scroll restoration back from the browser so a
-          // smooth-scroll library is never fighting it on back/forward —
-          // every load starts at the top unless the URL carries a hash.
+          // ?intro query param always forces it, for testing/sharing).
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){try{if('scrollRestoration' in history){history.scrollRestoration='manual';}if(!location.hash){window.scrollTo(0,0);}}catch(e){}try{var forced=new URLSearchParams(location.search).get('intro')!==null;if(forced){document.documentElement.dataset.loader='pending';}else{var played=localStorage.getItem('loader-played')==='1';var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;document.documentElement.dataset.loader=(played||reduce)?'done':'pending';}}catch(e){document.documentElement.dataset.loader='done';}})();",
+              "(function(){try{if('scrollRestoration' in history){history.scrollRestoration='manual';}}catch(e){}function toTop(){try{if(!location.hash){window.scrollTo(0,0);}}catch(e){}}toTop();window.addEventListener('pageshow',toTop);try{var forced=new URLSearchParams(location.search).get('intro')!==null;if(forced){document.documentElement.dataset.loader='pending';}else{var played=localStorage.getItem('loader-played')==='1';var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;document.documentElement.dataset.loader=(played||reduce)?'done':'pending';}}catch(e){document.documentElement.dataset.loader='done';}})();",
           }}
         />
+      </head>
+      <body>
         <ScrollTheme />
         <Loader />
         {children}

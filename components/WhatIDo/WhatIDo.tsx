@@ -2,10 +2,20 @@
 
 import { useEffect, useRef } from 'react';
 import styles from './WhatIDo.module.css';
-import { whenNear, prefersReducedMotion } from '../../lib/motion';
+import { whenNear, loadMotion, prefersReducedMotion } from '../../lib/motion';
+import { industries } from '../../content/content';
+
+const INITIAL_WORDS = ['logistics', 'energy', 'betting', 'compliance', 'AI', 'property'];
+
+function formatWord(i: number, word: string) {
+  return i === 0 ? word.charAt(0).toUpperCase() + word.slice(1) : word;
+}
 
 export default function WhatIDo() {
+  const sectionRef = useRef<HTMLElement>(null);
   const scrubRef = useRef<HTMLSpanElement>(null);
+  const reelRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const currentWordsRef = useRef<string[]>([...INITIAL_WORDS]);
 
   // The plain middle clause reads grey-to-ink, word by word, scrubbed to
   // scroll position through the section — the muted lead-in and the
@@ -44,12 +54,134 @@ export default function WhatIDo() {
     };
   }, []);
 
+  // The industry word reel: each grey word rolls up to a different
+  // industry from content.ts's seed list on hover (tap on mobile), and
+  // one random word auto-rolls every 4s while the section is in view —
+  // paused for good the moment someone interacts with one themselves.
+  // Reduced motion keeps the interaction but drops the animation (an
+  // instant text swap, no auto-roll) and the width change that goes with
+  // it, so nothing visibly moves.
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const reduce = prefersReducedMotion();
+    const reels = reelRefs.current;
+    let gsapMod: Awaited<ReturnType<typeof loadMotion>> | null = null;
+    let autoRollPaused = false;
+    let autoRollTimer: number | null = null;
+    let cancelled = false;
+
+    function pickDifferent(current: string) {
+      const pool = industries.filter((w) => w !== current);
+      return pool[Math.floor(Math.random() * pool.length)] ?? current;
+    }
+
+    function roll(i: number) {
+      const wrap = reels[i];
+      const inner = wrap?.querySelector<HTMLElement>(`.${styles.reelInner}`);
+      if (!wrap || !inner) return;
+      const nextWord = pickDifferent(currentWordsRef.current[i]);
+      const label = formatWord(i, nextWord);
+
+      if (reduce || !gsapMod) {
+        inner.textContent = label;
+        currentWordsRef.current[i] = nextWord;
+        return;
+      }
+
+      const { gsap } = gsapMod;
+      wrap.style.width = `${wrap.getBoundingClientRect().width}px`;
+      const tl = gsap.timeline({
+        onComplete: () => {
+          currentWordsRef.current[i] = nextWord;
+          wrap.style.width = '';
+        },
+      });
+      tl.to(inner, { yPercent: -100, duration: 0.25, ease: 'power3.in' });
+      tl.add(() => {
+        inner.textContent = label;
+        wrap.style.width = `${inner.getBoundingClientRect().width}px`;
+        gsap.set(inner, { yPercent: 100 });
+      });
+      tl.to(inner, { yPercent: 0, duration: 0.25, ease: 'power3.out' });
+    }
+
+    function handleInteract(i: number) {
+      autoRollPaused = true;
+      roll(i);
+    }
+
+    const teardowns: Array<() => void> = [];
+    reels.forEach((wrap, i) => {
+      if (!wrap) return;
+      const onEnter = () => handleInteract(i);
+      wrap.addEventListener('mouseenter', onEnter);
+      wrap.addEventListener('click', onEnter);
+      teardowns.push(() => {
+        wrap.removeEventListener('mouseenter', onEnter);
+        wrap.removeEventListener('click', onEnter);
+      });
+    });
+
+    function startAutoRoll() {
+      if (reduce || autoRollTimer !== null) return;
+      autoRollTimer = window.setInterval(() => {
+        if (autoRollPaused) return;
+        roll(Math.floor(Math.random() * currentWordsRef.current.length));
+      }, 4000);
+    }
+    function stopAutoRoll() {
+      if (autoRollTimer !== null) {
+        window.clearInterval(autoRollTimer);
+        autoRollTimer = null;
+      }
+    }
+
+    let io: IntersectionObserver | undefined;
+    if (!reduce) {
+      whenNear(section).then((mod) => {
+        if (!cancelled) gsapMod = mod;
+      });
+      io = new IntersectionObserver(
+        (entries) => {
+          if (entries[0]?.isIntersecting) startAutoRoll();
+          else stopAutoRoll();
+        },
+        { threshold: 0.3 }
+      );
+      io.observe(section);
+    }
+
+    return () => {
+      cancelled = true;
+      stopAutoRoll();
+      io?.disconnect();
+      teardowns.forEach((fn) => fn());
+    };
+  }, []);
+
   return (
-    <section className={styles.section} aria-labelledby="what-i-do-heading" data-theme="light">
+    <section ref={sectionRef} className={styles.section} aria-labelledby="what-i-do-heading" data-theme="light">
       <div className="page-container">
-      <p className={styles.eyebrow} data-anim="label">02 / WHAT I DO</p>
       <h2 className={styles.statement} id="what-i-do-heading">
-        <span className={styles.muted}>Logistics, energy, betting, compliance, AI, property.</span>{' '}
+        <span className={styles.muted}>
+          <span aria-hidden="true">
+            {INITIAL_WORDS.map((word, i) => (
+              <span key={i}>
+                <span
+                  className={styles.reel}
+                  ref={(el) => {
+                    reelRefs.current[i] = el;
+                  }}
+                >
+                  <span className={styles.reelInner}>{formatWord(i, word)}</span>
+                </span>
+                {i < INITIAL_WORDS.length - 1 ? ', ' : '.'}
+              </span>
+            ))}
+          </span>
+          <span className={styles.srOnly}>Industries: {industries.join(', ')}.</span>
+        </span>{' '}
         <span ref={scrubRef}>
           Twenty-plus products, one method: the rules a product runs on, then the screens,
         </span>{' '}

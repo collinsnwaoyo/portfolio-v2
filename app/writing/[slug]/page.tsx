@@ -18,7 +18,8 @@ export async function generateMetadata({
   const { slug } = await params;
   const piece = thinkPieces.find((p) => p.slug === slug);
   if (!piece) return { title: 'Think piece' };
-  return { title: `${piece.title} — Collins Nwaoyo`, description: piece.stubNote };
+  const firstParagraph = piece.body.find((b) => b.type === 'p')?.text ?? '';
+  return { title: `${piece.title} — Collins Nwaoyo`, description: firstParagraph };
 }
 
 function formatDate(value: string) {
@@ -50,7 +51,17 @@ export default async function ThinkPiecePage({
       <div className="page-container">
         <h1 className={styles.title}>{piece.title}</h1>
         <div className={styles.body}>
-          <p className={styles.stubNote}>{piece.stubNote}</p>
+          {piece.body.map((block, i) =>
+            block.type === 'quote' ? (
+              <blockquote key={i} className={styles.quote}>
+                {block.text}
+              </blockquote>
+            ) : (
+              <p key={i} className={styles.paragraph}>
+                {block.text}
+              </p>
+            )
+          )}
         </div>
       </div>
     </main>

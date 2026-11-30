@@ -25,7 +25,13 @@ export default function Contact() {
         start: 'top 85%',
         once: true,
         onEnter: () => {
-          gsap.to(split.chars, { yPercent: 0, duration: 0.7, stagger: 0.02, ease: 'power3.out' });
+          gsap.to(split.chars, {
+            yPercent: 0,
+            duration: 0.7,
+            stagger: 0.02,
+            ease: 'power3.out',
+            onComplete: () => split.revert(),
+          });
         },
       });
       cleanup = () => {
@@ -43,7 +49,6 @@ export default function Contact() {
   return (
     <section id="contact" className={styles.section} aria-labelledby="contact-heading" data-theme="light">
       <div className="page-container">
-      <p className={styles.eyebrow} data-anim="label">04 / CONTACT</p>
       <h2 id="contact-heading" className={styles.title} ref={titleRef}>
         Let&rsquo;s build.
       </h2>
@@ -60,18 +65,22 @@ export default function Contact() {
             {site.linkedinLabel} <span aria-hidden="true">↗</span>
           </a>
         </div>
-        <div data-anim="card">
-          <p className={styles.label}>CV</p>
-          <a className={styles.link} href={site.cvHref}>
-            Download PDF <span aria-hidden="true">↓</span>
-          </a>
-        </div>
-        <div data-anim="card">
-          <p className={styles.label}>CALL</p>
-          <a className={styles.link} href={site.bookingHref}>
-            Book 30 minutes <span aria-hidden="true">↗</span>
-          </a>
-        </div>
+        {site.cvHref && (
+          <div data-anim="card">
+            <p className={styles.label}>CV</p>
+            <a className={styles.link} href={site.cvHref}>
+              Download PDF <span aria-hidden="true">↓</span>
+            </a>
+          </div>
+        )}
+        {site.bookingHref && (
+          <div data-anim="card">
+            <p className={styles.label}>CALL</p>
+            <a className={styles.link} href={site.bookingHref}>
+              Book 30 minutes <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        )}
       </div>
       <div className={styles.footer}>
         <span>© 2026 {site.name.toUpperCase()}</span>

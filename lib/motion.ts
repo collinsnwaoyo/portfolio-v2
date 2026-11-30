@@ -74,7 +74,13 @@ export function revealLines(
         start: 'top 85%',
         once: true,
         onEnter: () => {
-          gsap.to(split.lines, { yPercent: 0, duration: 1.0, stagger: 0.08, ease: 'power3.out' });
+          gsap.to(split.lines, {
+            yPercent: 0,
+            duration: 1.0,
+            stagger: 0.08,
+            ease: 'power3.out',
+            onComplete: () => split.revert(),
+          });
         },
       })
     );

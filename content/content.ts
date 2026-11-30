@@ -178,15 +178,16 @@ export function getProjectCounts() {
   };
 }
 
+export interface ThinkPieceBlock {
+  type: 'p' | 'quote';
+  text: string;
+}
+
 export interface ThinkPiece {
   slug: string;
   title: string;
   date: string;
-  /**
-   * Stopgap until Collins writes the full piece (a PRD open item): a short,
-   * honest stand-in rather than fabricated essay text.
-   */
-  stubNote: string;
+  body: ThinkPieceBlock[];
 }
 
 export const thinkPieces: ThinkPiece[] = [
@@ -194,25 +195,183 @@ export const thinkPieces: ThinkPiece[] = [
     slug: 'design-is-the-discipline-of-installing-rules',
     title: 'Design is the discipline of installing rules.',
     date: '2026-01',
-    stubNote: 'The full piece is still being written. Happy to talk through the idea on a call in the meantime.',
+    body: [
+      {
+        type: 'p',
+        text: "Most people, when they hear the word design, picture something visual. A colour palette. A logo. A screen that looks clean. That's understandable. It's the part you can point to.",
+      },
+      { type: 'p', text: "But that's the output, not the work." },
+      {
+        type: 'p',
+        text: 'Every designer, regardless of what they design, is doing one thing: writing rules. Not visual rules specifically, though those exist too. Rules about how something gets used. How it behaves under pressure. What it allows, what it resists, where it draws the line.',
+      },
+      {
+        type: 'p',
+        text: "An architect isn't arranging bricks. They're deciding how people will move through a space, where light falls, which rooms feel private, which ones invite gathering. Those decisions are rules. The building is just what the rules look like when they're finished.",
+      },
+      {
+        type: 'p',
+        text: "Product design works the same way. When I design an ecommerce card, with its image, product name, price, and the spacing between them, I'm not making an aesthetic choice. I'm making a structural one. I'm deciding what the user sees first, what context they need before they can make a decision, how much information is too much.",
+      },
+      { type: 'p', text: 'That is a rule. It just happens to be rendered in pixels.' },
+      {
+        type: 'p',
+        text: 'The distinction matters because it changes how you evaluate work. A beautiful interface with bad rules is a disaster waiting to happen. A plain interface with good rules is something people use for years without thinking about it.',
+      },
+      { type: 'p', text: "That's actually the goal." },
+      {
+        type: 'p',
+        text: "Good design disappears. It doesn't call attention to itself, because it doesn't need to. This is also why design is different from art. Art is expression, the artist's internal world made external. There's no wrong answer. Design has constraints, users, consequences. A painting can confuse you and still be brilliant. A product that confuses you has failed, regardless of how it looks.",
+      },
+      { type: 'quote', text: 'The rules are the work. The rest is just what the rules look like.' },
+    ],
   },
   {
     slug: 'the-autopilot-has-always-been-there',
     title: 'The autopilot has always been there. The pilot still matters.',
     date: '2026-01',
-    stubNote: 'The full piece is still being written. Happy to talk through the idea on a call in the meantime.',
+    body: [
+      {
+        type: 'p',
+        text: "Autopilot has been a feature of commercial aviation since the 1930s. It handles altitude, speed, heading, fuel management, and it does all of it with far less error than a human would over a long flight. The mathematics are cleaner. The reactions are faster. It doesn't get tired at hour nine over the Atlantic.",
+      },
+      { type: 'p', text: 'And yet nobody is seriously proposing we remove the pilot.' },
+      {
+        type: 'p',
+        text: "Not because of sentiment, or regulation, or liability, though all of those play a role. Because there are situations autopilot was never designed for. Moments where the variables aren't in the dataset, where the right call requires reading something the instruments can't measure.",
+      },
+      { type: 'p', text: "That's where the human comes in. Not as a backup. As the point." },
+      {
+        type: 'p',
+        text: "The US Airways flight that landed in the Hudson River in 2009 is the well-known example. The decision made in those 208 seconds, to ditch in the river instead of attempting either runway, wasn't derivable from the flight manual. It came from decades of accumulated judgment, from a felt sense of what the aircraft could and couldn't do in that moment.",
+      },
+      { type: 'p', text: 'AI is the autopilot of our era.' },
+      {
+        type: 'p',
+        text: 'It is genuinely good at what it was built for: synthesis, pattern recognition, moving fast across large amounts of information, generating competent output in domains with clear rules. I use it constantly. It has made me faster and more thorough in ways that would have seemed unrealistic five years ago.',
+      },
+      {
+        type: 'p',
+        text: "But design, at its most important, is not a domain with clear rules. It's a domain where you're often figuring out what the rules should be. And that requires something AI doesn't have: the ability to know what questions to ask before the data exists.",
+      },
+      {
+        type: 'p',
+        text: "Designing for children is the clearest example I can give. You can't run a standard user research session on a six-year-old. The methods that work for adults fall apart. A child can't articulate why a red button feels more exciting than a blue one. They can barely articulate that they have a preference at all.",
+      },
+      {
+        type: 'p',
+        text: "What you're left with is observation, inference, informal testing, and judgment calls made on the fly.",
+      },
+      {
+        type: 'p',
+        text: "You have to know what you're looking for in order to find it. AI can help you process what you find. It cannot help you know where to look.",
+      },
+      {
+        type: 'p',
+        text: 'The ceiling of AI-assisted design is set entirely by the designer directing it. Give an inexperienced designer an AI tool and you get faster mediocrity. Give a strong designer the same tool and you get leverage.',
+      },
+      { type: 'quote', text: 'The pilot still matters. Not despite autopilot. Because of it.' },
+    ],
   },
   {
     slug: 'a-design-system-is-a-contract',
     title: 'A design system is a contract, not a component library.',
     date: '2026-02',
-    stubNote: 'The full piece is still being written. Happy to talk through the idea on a call in the meantime.',
+    body: [
+      {
+        type: 'p',
+        text: "When most teams talk about a design system, they're talking about a library. A set of reusable components, documented and organised, ready to be pulled into a design file or a codebase. That's part of it. But if that's the whole definition, something important is being missed.",
+      },
+      {
+        type: 'quote',
+        text: "A design system is a contract. It's an agreement between the design team and everyone else involved in building the product.",
+      },
+      {
+        type: 'p',
+        text: 'It says: this is how this product behaves. These are the rules. This is why those rules exist, and this is what happens when you follow them consistently.',
+      },
+      { type: 'p', text: 'The component library is just the written form of that agreement.' },
+      {
+        type: 'p',
+        text: 'To understand what a real design system does, it helps to look at one that has nothing to do with screens. When an architect hands over drawings for a building, they’re handing over a design system. Every decision about columns, windows, doors, and materials has been made and documented. The structural engineer picks it up and understands it. The M&E team picks it up and understands it. The production team on site knows what’s expected of them before the first block is laid.',
+      },
+      {
+        type: 'p',
+        text: "When something can't be built exactly as drawn, the solution doesn't require starting from scratch. You pull from what the system already defines. Different window size, same window. The building still comes out looking like itself.",
+      },
+      { type: 'p', text: 'Walk through the historic centre of Paris. Look at the buildings in Prague.' },
+      {
+        type: 'p',
+        text: 'They were designed by different hands, built in different decades, occupied by different people for different purposes. And they look like they were conceived by the same mind. Not because of a mood board or a style guide. Because the rules were that well defined and that consistently applied.',
+      },
+      { type: 'p', text: "That's what a mature design system does." },
+      {
+        type: 'p',
+        text: 'Getting there takes discipline at the start. Building a design system without a clear picture of what the final product should feel like is a difficult journey. A better path is to design some of the major screens first. Rough, exploratory, good enough to reveal the patterns. Then use those to define the system. Let the design inform the system, not the other way around.',
+      },
+      {
+        type: 'p',
+        text: "The system lives in two places: in the design file and in the codebase. Both of them. If those two fall out of sync, the contract breaks. It might be something small. A caret swapped for a triangle, a radius value that drifted by two pixels. Nobody can say exactly what's wrong, but something feels off.",
+      },
+      { type: 'p', text: 'That feeling is the cost of a broken system.' },
+      {
+        type: 'p',
+        text: "Maintaining it is genuinely hard. It requires the right tooling, a clear owner, and enough communication between design and engineering that a change in one place reflects immediately in the other. When it works, new features get built faster, QA cycles get shorter, and designers stop making decisions they've already made.",
+      },
+      {
+        type: 'p',
+        text: 'The system becomes the shared language of the team. And when everyone is speaking the same language, the work shows it.',
+      },
+    ],
   },
   {
     slug: 'handoff-is-not-a-moment',
     title: 'Handoff is not a moment. It is a process.',
     date: '2026-02',
-    stubNote: 'The full piece is still being written. Happy to talk through the idea on a call in the meantime.',
+    body: [
+      {
+        type: 'p',
+        text: "There's a version of events that plays out in design teams everywhere. The work gets done. The presentation lands well. The room is energised. And then the questions start.",
+      },
+      {
+        type: 'p',
+        text: '"We\'re calling a specific API for authentication at that point. The animation you\'ve designed won\'t work in that window."',
+      },
+      { type: 'p', text: '"That interaction is possible, but the framework handles it differently."' },
+      { type: 'p', text: '"This component would need to be built from scratch. That\'s six weeks."' },
+      {
+        type: 'p',
+        text: "Each answer is fine on its own. You adjust, move on. But by the time you've moved on from twenty or thirty of those adjustments, what you're looking at in staging isn't what you designed. It's a negotiated version of it, shaped by constraints that were always there and never surfaced early enough.",
+      },
+      { type: 'p', text: "This is the handoff problem. And it's almost never about the handoff itself." },
+      {
+        type: 'p',
+        text: "The real problem starts at the beginning, when designers go into isolation to do the work. The production team doesn't know what's coming. When the design lands in their inbox, they're encountering it for the first time, and all their constraints come out as questions after the fact.",
+      },
+      {
+        type: 'p',
+        text: 'Design is the making of rules. And when you’re making rules, you need to involve the people who will implement them as early as possible.',
+      },
+      {
+        type: 'p',
+        text: "An architect who doesn't know the available materials can't write accurate specifications. If the only blocks on site are three inches wide, and your drawing calls for a curve that requires one-inch precision, the curve doesn't get built. That's not a construction problem. It was always a design problem. It just waited until the worst possible moment to surface.",
+      },
+      { type: 'p', text: 'Before the work starts, sit with the production team.' },
+      {
+        type: 'p',
+        text: "Understand the tool stack. Know what the framework handles natively and what has to be custom built. You don't need to understand every technical decision in depth. You need enough working knowledge to know whether what you're about to design is achievable with what's available.",
+      },
+      {
+        type: 'p',
+        text: "Then keep them involved as the work develops. A cold handoff at the first visual stage, while it's rough, unfinished, and clearly a work in progress, costs almost nothing. What it does is let the development team start predicting. Start flagging. Start contributing their own knowledge to the shape of the work before it's too late to change anything.",
+      },
+      { type: 'quote', text: "By the time the final handoff happens, it shouldn't feel like a handoff at all." },
+      {
+        type: 'p',
+        text: "It should feel like a confirmation of things already understood. Fewer surprises. Fewer flags in QA. Less of that particular kind of disappointment, the one where you see the work in staging and feel the gap between what you designed and what got built, and you're not sure whose fault it is.",
+      },
+      { type: 'p', text: "It isn't about fault. It's about when the conversation happened." },
+    ],
   },
 ];
 
@@ -224,7 +383,28 @@ export const site = {
   email: 'collinsnwaoyo@gmail.com',
   linkedin: 'https://www.linkedin.com/in/collinsnwaoyo/',
   linkedinLabel: '/in/collinsnwaoyo',
-  // TODO: not yet decided (PRD open items) — wire up once Collins provides them
-  cvHref: '#',
-  bookingHref: '#',
+  // Not yet decided (PRD open items): null hides the row/link entirely
+  // rather than ever rendering a dead href="#" — set the real URL once
+  // Collins provides it.
+  cvHref: null as string | null,
+  bookingHref: null as string | null,
 };
+
+// Seed list for the "what I do" industry word reel — edit freely, any
+// length. The sentence's own six words (and the reel's hidden
+// screen-reader list) are drawn from this.
+export const industries = [
+  'fintech',
+  'healthtech',
+  'proptech',
+  'mobility',
+  'logistics',
+  'energy',
+  'betting',
+  'compliance',
+  'AI',
+  'property',
+  'dining',
+  'e-commerce',
+  'SaaS',
+];

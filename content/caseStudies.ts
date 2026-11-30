@@ -10,25 +10,21 @@ export interface CaseStudy {
   meta: { label: string; value: string }[];
   heroImage: string;
   problem: {
-    eyebrow: string;
     muted: string;
     accent: string;
     stats: { number: string; label: string }[];
   };
   decisions: {
-    eyebrow: string;
     heading: string;
     items: { index: string; accent: boolean; title: string; body: string }[];
   };
   build: {
-    eyebrow: string;
     heading: string;
     headingAccent: string;
     body: string;
     log: string[];
   };
   outcome: {
-    eyebrow: string;
     stats: { value: string; label: string; accent: boolean }[];
     closing: string;
   };
@@ -51,7 +47,6 @@ export const nestwellCaseStudy: CaseStudy = {
   ],
   heroImage: '/images/nestwell-dashboard.jpg',
   problem: {
-    eyebrow: '01 / THE PROBLEM',
     muted:
       'Four properties, eleven beds, every tenant on a different due day, all tracked in spreadsheets and WhatsApp.',
     accent: 'The job was to make the one thing that needs doing today impossible to miss.',
@@ -63,7 +58,6 @@ export const nestwellCaseStudy: CaseStudy = {
     ],
   },
   decisions: {
-    eyebrow: '02 / KEY DECISIONS',
     heading: 'Four rules.',
     items: [
       {
@@ -93,7 +87,6 @@ export const nestwellCaseStudy: CaseStudy = {
     ],
   },
   build: {
-    eyebrow: '03 / THE BUILD',
     heading: 'I worked like I would with an engineering team. ',
     headingAccent: 'The AI sat in the engineer’s seat.',
     body: 'Spec first, a rules file the AI followed every session, a build log after every session, and each feature built, run, tested and committed before the next. My job was the decisions and the checking.',
@@ -107,7 +100,6 @@ export const nestwellCaseStudy: CaseStudy = {
     ],
   },
   outcome: {
-    eyebrow: '04 / OUTCOME',
     stats: [
       { value: '79', label: 'automated tests on the business rules', accent: true },
       { value: '100', label: 'Lighthouse accessibility, every page', accent: false },

@@ -19,6 +19,12 @@ export interface ClipHandle {
   seek: (t: number) => void;
   restart: () => void;
   duration: number;
+  /** Sets the voice file's src (preload="auto") without playing it, so it's
+   * already buffering by the time playback — muted — actually starts. */
+  preloadAudio: () => void;
+  /** Whether the audio element can play through right now, i.e. whether an
+   * unmute can take effect instantly rather than needing to wait. */
+  isAudioReady: () => boolean;
 }
 
 export interface NestwellClipProps {
@@ -31,6 +37,9 @@ export interface NestwellClipProps {
   captionsRef: RefObject<HTMLDivElement | null>;
   onTimeUpdate?: (t: number) => void;
   onEnded?: () => void;
+  /** Fires once the audio element becomes able to play through, so a
+   * caller that asked to unmute before it was ready can finish the job. */
+  onAudioCanPlay?: () => void;
   className?: string;
 }
 
@@ -49,7 +58,7 @@ function offsetWithin(el: HTMLElement | null, root: HTMLElement | null) {
 }
 
 const NestwellClip = forwardRef<ClipHandle, NestwellClipProps>(function NestwellClip(
-  { variant, playing, muted, captionsRef, onTimeUpdate, onEnded, className },
+  { variant, playing, muted, captionsRef, onTimeUpdate, onEnded, onAudioCanPlay, className },
   ref
 ) {
   const screenRef = useRef<HTMLDivElement>(null);
@@ -79,10 +88,13 @@ const NestwellClip = forwardRef<ClipHandle, NestwellClipProps>(function Nestwell
   );
   const bpRef = useRef({ x: 1190, y: 190 });
   const endedFiredRef = useRef(false);
+  const audioReadyRef = useRef(false);
   const onTimeUpdateRef = useRef(onTimeUpdate);
   const onEndedRef = useRef(onEnded);
+  const onAudioCanPlayRef = useRef(onAudioCanPlay);
   onTimeUpdateRef.current = onTimeUpdate;
   onEndedRef.current = onEnded;
+  onAudioCanPlayRef.current = onAudioCanPlay;
 
   function measure() {
     const btn = btnRemRef.current;
@@ -232,19 +244,30 @@ const NestwellClip = forwardRef<ClipHandle, NestwellClipProps>(function Nestwell
     onTimeUpdateRef.current?.(t);
   }
 
+  // The voice track plays — muted or not — for the whole clip, in sync
+  // with the picture, so unmuting is ever only a `vo.muted = false` on an
+  // element that's already running (see startAudio/the muted effect
+  // below): no restart, no reload, audible in well under 150ms.
   function voActive() {
     const vo = audioRef.current;
-    return !mutedRef.current && !!vo && !!vo.duration && tRef.current < vo.duration - 0.02;
+    return !!vo && !!vo.duration && !vo.paused && tRef.current < vo.duration - 0.02;
+  }
+
+  function ensureAudioLoaded() {
+    const vo = audioRef.current;
+    if (!vo || audioLoadedRef.current) return;
+    audioLoadedRef.current = true;
+    vo.preload = 'auto';
+    vo.muted = mutedRef.current;
+    vo.src = asset('/clips/nestwell/nestwell-vo.mp3');
+    vo.load();
   }
 
   function startAudio() {
     const vo = audioRef.current;
-    if (!vo || mutedRef.current) return;
-    if (!audioLoadedRef.current) {
-      vo.src = asset('/clips/nestwell/nestwell-vo.mp3');
-      vo.load();
-      audioLoadedRef.current = true;
-    }
+    if (!vo) return;
+    ensureAudioLoaded();
+    vo.muted = mutedRef.current;
     try {
       if (vo.duration && tRef.current >= vo.duration) return;
       vo.currentTime = tRef.current;
@@ -305,9 +328,26 @@ const NestwellClip = forwardRef<ClipHandle, NestwellClipProps>(function Nestwell
         render(0);
       },
       duration: DURATION,
+      preloadAudio() {
+        ensureAudioLoaded();
+      },
+      isAudioReady() {
+        return audioReadyRef.current;
+      },
     }),
     []
   );
+
+  useEffect(() => {
+    const vo = audioRef.current;
+    if (!vo) return;
+    function onCanPlay() {
+      audioReadyRef.current = true;
+      onAudioCanPlayRef.current?.();
+    }
+    vo.addEventListener('canplay', onCanPlay);
+    return () => vo.removeEventListener('canplay', onCanPlay);
+  }, []);
 
   useEffect(() => {
     measure();
@@ -331,16 +371,7 @@ const NestwellClip = forwardRef<ClipHandle, NestwellClipProps>(function Nestwell
   useEffect(() => {
     mutedRef.current = muted;
     const vo = audioRef.current;
-    if (!vo) return;
-    if (muted) {
-      try {
-        vo.pause();
-      } catch {
-        /* ignore */
-      }
-    } else if (playingRef.current) {
-      startAudio();
-    }
+    if (vo) vo.muted = muted;
   }, [muted]);
 
   useEffect(() => {

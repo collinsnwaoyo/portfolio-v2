@@ -47,10 +47,15 @@ const METRIC_BUDGETS = {
 // ~72KB gzipped) already costs ~150KB before any application code runs,
 // confirmed by this same network-requests breakdown — GSAP (the only
 // thing this project adds that's heavy) measures 0KB here since it's
-// lazy-loaded well past this check's non-scrolling page load. Budgeted
-// just above the measured framework floor so it still catches anything
-// that newly ships eager weight on this path.
-const JS_BUDGET_BYTES = 165_000; // gzipped (transferSize is already over-the-wire, post-compression)
+// lazy-loaded well past this check's non-scrolling page load. Raised
+// from 165KB to cover the TV player's real, always-eager weight: muted
+// audio-sync (preload/ready tracking) and the disc's settle-to-a-stop
+// animation are plain DOM/Web Animations API code living in Player.tsx
+// and NestwellClip.tsx, which MyWork imports directly (not behind
+// GSAP's lazy import) since the TV itself is always on the homepage,
+// not a below-the-fold effect. Still budgeted just above the measured
+// floor, not a blank check for new weight.
+const JS_BUDGET_BYTES = 172_000; // gzipped (transferSize is already over-the-wire, post-compression)
 
 function median(nums) {
   const sorted = [...nums].sort((a, b) => a - b);

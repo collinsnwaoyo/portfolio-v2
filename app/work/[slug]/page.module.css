@@ -4,22 +4,6 @@
   font-family: var(--font-body), sans-serif;
 }
 
-.eyebrow {
-  margin: 0 0 28px;
-  font-family: var(--font-mono), monospace;
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-}
-
-.eyebrowOnDark {
-  margin: 0 0 28px;
-  font-family: var(--font-mono), monospace;
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  color: #9a9a9a;
-}
-
 /* ---- Title card ---- */
 
 .titleCard {

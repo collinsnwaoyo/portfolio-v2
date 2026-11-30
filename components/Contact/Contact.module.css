@@ -4,14 +4,6 @@
   color: var(--ink);
 }
 
-.eyebrow {
-  margin: 0 0 20px;
-  font-family: var(--font-mono), monospace;
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-}
-
 .title {
   margin: 0;
   font-family: var(--font-display), sans-serif;
