@@ -1,7 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import styles from './ScrollTheme.module.css';
+import { useEffect } from 'react';
 
 const THEME_COLORS: Record<string, { bg: string; text: 'ink' | 'paper' }> = {
   light: { bg: '#ffffff', text: 'ink' },
@@ -10,16 +9,25 @@ const THEME_COLORS: Record<string, { bg: string; text: 'ink' | 'paper' }> = {
 };
 
 /**
- * The homepage's scroll theme (PRD Motion, "Elsewhere"): a fixed background
- * layer cross-fades between each section's colour as it crosses 60% of the
- * viewport, scrubbed so it reverses on scroll up; section labels/titles
- * rise line by line and body content/cards follow, then drift out as the
- * next section takes over.
+ * The homepage's scroll theme (PRD Motion, "Elsewhere"): the page's own
+ * background cross-fades between each section's colour as it crosses 60%
+ * of the viewport, scrubbed so it reverses on scroll up; section
+ * labels/titles rise line by line and body content/cards follow, then
+ * drift out as the next section takes over.
  *
- * Every section already carries its own background and starts its content
- * fully visible in plain CSS/markup, so nothing is hidden if any script
- * fails to load. GSAP (ScrollTrigger + SplitText, ~150KB) is never part of
- * the page's own bundle and isn't fetched on idle/load either — a plain
+ * The colour lives on document.body itself, not a separate fixed div:
+ * every section keeps its own static background in plain CSS as the
+ * no-JS fallback (so nothing is hidden if any script fails to load), and
+ * this effect's only job once GSAP is active is to clear that per-section
+ * background to transparent so body's single, continuously-scrubbed
+ * colour is the only thing painting behind any section — there is then
+ * nowhere for a hard edge between two sections to come from, and because
+ * body is a genuine ancestor of every section (unlike a same-level fixed
+ * sibling), a contrast checker walking the DOM can still resolve exactly
+ * what's on screen.
+ *
+ * GSAP (ScrollTrigger + SplitText, ~150KB) is never part of the page's
+ * own bundle and isn't fetched on idle/load either — a plain
  * IntersectionObserver (built into the browser, no extra bytes) watches
  * for the user actually approaching the second section, and only then are
  * the plugins imported. Someone who never scrolls past the hero never
@@ -28,22 +36,27 @@ const THEME_COLORS: Record<string, { bg: string; text: 'ink' | 'paper' }> = {
  * not an animation.
  */
 export default function ScrollTheme() {
-  const bgRef = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
-    const bg = bgRef.current;
-    if (!bg) return;
     const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-theme]'));
     if (sections.length === 0) return;
 
     // The first section's colour needs no plugin and no scroll at all.
     const first = THEME_COLORS[sections[0].dataset.theme ?? ''];
     if (first) {
-      bg.style.backgroundColor = first.bg;
-      sections[0].style.backgroundColor = first.bg;
+      document.body.style.backgroundColor = first.bg;
+      sections[0].style.background = 'transparent';
       document.body.dataset.pageTheme = first.text;
     }
     if (sections.length < 2) return;
+
+    // The second section is clear immediately too (cheap — no GSAP
+    // needed), not only once GSAP loads: it's the one peeking onto the
+    // first screen, so without this there'd be a real, visible seam
+    // between it and the hero for however long GSAP takes to load. Later
+    // sections stay on their own static background until GSAP actually
+    // wires up their transition, so a dark section's light text is never
+    // sitting on the (still-light) body colour if someone scrolls fast.
+    sections[1].style.background = 'transparent';
 
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -52,6 +65,9 @@ export default function ScrollTheme() {
       // the shared fixed layer behind it) flips the moment its top
       // crosses 60% of the viewport, matching the non-reduced version's
       // own threshold, in both scroll directions.
+      sections.slice(1).forEach((s) => {
+        s.style.background = 'transparent';
+      });
       const io = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
@@ -59,8 +75,7 @@ export default function ScrollTheme() {
             const section = entry.target as HTMLElement;
             const theme = THEME_COLORS[section.dataset.theme ?? ''];
             if (!theme) return;
-            bg.style.backgroundColor = theme.bg;
-            section.style.backgroundColor = theme.bg;
+            document.body.style.backgroundColor = theme.bg;
             document.body.dataset.pageTheme = theme.text;
           });
         },
@@ -90,14 +105,11 @@ export default function ScrollTheme() {
             const theme = THEME_COLORS[section.dataset.theme ?? ''];
             if (!theme) return;
 
-            // The fixed layer is the actual crossfade; each section's own
-            // background is kept in lockstep with it (instead of ever
-            // going transparent) purely so a contrast checker walking the
-            // DOM can still resolve what's really on screen — a
-            // transparent section relying on a sibling fixed element
-            // behind it is invisible to that kind of static analysis even
-            // though it renders correctly.
-            const targets = [bg, section];
+            // Transparent from here on: body's own background (set below)
+            // is the only thing that paints behind any section, so there
+            // is nowhere for a seam between two sections to appear.
+            section.style.background = 'transparent';
+
             const tl = gsap.timeline({
               scrollTrigger: {
                 trigger: section,
@@ -112,7 +124,7 @@ export default function ScrollTheme() {
                 },
               },
             });
-            tl.to(targets, { backgroundColor: theme.bg, ease: 'power2.inOut' });
+            tl.to(document.body, { backgroundColor: theme.bg, ease: 'power2.inOut' });
           });
 
           sections.forEach((section) => {
@@ -221,5 +233,5 @@ export default function ScrollTheme() {
     };
   }, []);
 
-  return <div ref={bgRef} className={styles.bg} aria-hidden="true" />;
+  return null;
 }

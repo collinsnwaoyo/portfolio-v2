@@ -120,9 +120,16 @@
     left: 12px;
     right: 12px;
     bottom: 16px;
-    transform: none;
     min-width: 0;
     padding: 8px 8px 8px 16px;
+    /* Starts off-screen below so it never covers My work's heading
+       peeking into the first screen; Dock.tsx slides it up once the
+       visitor has scrolled past that point. */
+    transform: translateY(160%);
+    transition:
+      transform 400ms cubic-bezier(0.22, 1, 0.36, 1),
+      background 300ms ease,
+      color 300ms ease;
   }
 
   .menu {
@@ -130,5 +137,20 @@
     right: 12px;
     transform: none;
     bottom: 88px;
+  }
+}
+
+@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+  .dock {
+    transition: none;
+  }
+}
+
+/* No JS at all means Dock.tsx's own effect never runs to manage this, so
+   the menu toggle would otherwise stay permanently unreachable below the
+   fold — this keeps it genuinely reachable for that case specifically. */
+@media (max-width: 640px) and (scripting: none) {
+  .dock {
+    transform: none;
   }
 }

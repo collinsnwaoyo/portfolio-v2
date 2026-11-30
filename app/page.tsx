@@ -16,8 +16,8 @@ export default function Home() {
         rel="preload"
         as="image"
         type="image/avif"
-        href={asset('/images/hero-face-400.avif')}
-        imageSrcSet={`${asset('/images/hero-face-400.avif')} 1x, ${asset('/images/hero-face-800.avif')} 2x`}
+        href={asset('/images/hero-face-square-400.avif')}
+        imageSrcSet={`${asset('/images/hero-face-square-400.avif')} 1x, ${asset('/images/hero-face-square-800.avif')} 2x`}
         fetchPriority="high"
       />
       <Hero />

@@ -45,15 +45,15 @@ export default function Hero() {
       <div className={styles.photo} id="hero-photo">
         <picture>
           <source
-            srcSet={`${asset('/images/hero-face-400.avif')} 1x, ${asset('/images/hero-face-800.avif')} 2x`}
+            srcSet={`${asset('/images/hero-face-square-400.avif')} 1x, ${asset('/images/hero-face-square-800.avif')} 2x`}
             type="image/avif"
           />
           <source
-            srcSet={`${asset('/images/hero-face-400.webp')} 1x, ${asset('/images/hero-face-800.webp')} 2x`}
+            srcSet={`${asset('/images/hero-face-square-400.webp')} 1x, ${asset('/images/hero-face-square-800.webp')} 2x`}
             type="image/webp"
           />
           <img
-            src={asset('/images/hero-face-400.webp')}
+            src={asset('/images/hero-face-square-400.webp')}
             alt={site.name}
             width={400}
             height={400}

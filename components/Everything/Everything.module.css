@@ -127,7 +127,10 @@
 
 .tileCover {
   position: relative;
-  height: 280px;
+  /* True masonry: each cover's own aspect ratio sets the tile's height,
+     not a fixed box every tile is forced into — tall for phone covers,
+     wide for laptop/browser ones, square for snippets and placeholders. */
+  aspect-ratio: 1 / 1;
   border-radius: var(--radius-md);
   background: #1a1a1a;
   overflow: hidden;
@@ -136,6 +139,16 @@
   justify-content: center;
   box-shadow: 0 0 0 0 var(--accent);
   transition: box-shadow 300ms ease;
+}
+
+.tileCover[data-cover='phone'] {
+  aspect-ratio: 3 / 4;
+}
+
+.tileCover[data-cover='browser'],
+.tileCover[data-cover='terminal'],
+.tileCover[data-cover='image'] {
+  aspect-ratio: 4 / 3;
 }
 
 .tileButton:hover .tileCover,
@@ -392,7 +405,6 @@
   }
 
   .tileCover {
-    height: 160px;
     border-radius: var(--radius-sm);
   }
 

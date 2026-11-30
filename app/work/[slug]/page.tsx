@@ -12,6 +12,7 @@ import { projects } from '../../../content/content';
 import { asset } from '../../../lib/paths';
 import type { Project } from '../../../content/content';
 import PlayClipButton from '../../../components/CaseStudy/PlayClipButton';
+import CaseStudyMotion from '../../../components/CaseStudy/CaseStudyMotion';
 
 const STUB_SLUGS = new Set(stubCaseStudies.map((s) => s.slug));
 
@@ -81,6 +82,7 @@ function StubCaseStudyPage({ slug, caseNumber }: { slug: string; caseNumber: num
 
   return (
     <main className={styles.page}>
+      <CaseStudyMotion />
       <section className={`page-container ${styles.titleCard}`}>
         <div className={styles.topRow}>
           <Link href="/#everything" className={styles.backLink}>
@@ -93,7 +95,7 @@ function StubCaseStudyPage({ slug, caseNumber }: { slug: string; caseNumber: num
 
         <div className={styles.stubGrid}>
           <StatusBadge confidentiality={project.confidentiality} />
-          <h1 className={styles.title}>{project.title}.</h1>
+          <h1 className={styles.title} data-anim="title">{project.title}.</h1>
           <p className={styles.intro}>{project.outcome}.</p>
           <p className={styles.stubNote}>
             The full write-up for this one is still being written. Happy to walk you through it
@@ -130,6 +132,7 @@ export default async function CaseStudyPage({
 
   return (
     <main className={styles.page}>
+      <CaseStudyMotion />
       <section className={`page-container ${styles.titleCard}`}>
         <div className={styles.topRow}>
           <Link href="/#everything" className={styles.backLink}>
@@ -146,7 +149,7 @@ export default async function CaseStudyPage({
               <span className={styles.statusDot} aria-hidden="true" />
               {study.status}
             </p>
-            <h1 className={styles.title}>{study.title}</h1>
+            <h1 className={styles.title} data-anim="title">{study.title}</h1>
             <p className={styles.intro}>
               {study.intro}
               <span className={styles.accent}>{study.introAccent}</span>
@@ -176,8 +179,8 @@ export default async function CaseStudyPage({
       </section>
 
       <section className={`page-container ${styles.heroShotSection}`}>
-        <div className={styles.heroShot}>
-          <div className={styles.heroScreen}>
+        <div className={styles.heroShot} data-reveal="image">
+          <div className={styles.heroScreen} data-parallax>
             <div className={styles.heroScreenChrome}>
               <img
                 src={asset(study.heroImage)}
@@ -187,22 +190,6 @@ export default async function CaseStudyPage({
                 className={styles.heroScreenImg}
               />
             </div>
-          </div>
-          <div className={styles.heroDisc}>
-            <img
-              src={asset('/images/objects/case.webp')}
-              alt=""
-              width={480}
-              height={480}
-              className={styles.heroDiscCase}
-            />
-            <img
-              src={asset('/images/discs/nestwell.webp')}
-              alt=""
-              width={480}
-              height={480}
-              className={styles.heroDiscDisc}
-            />
           </div>
         </div>
       </section>
@@ -215,7 +202,7 @@ export default async function CaseStudyPage({
         <div className={styles.statGrid}>
           {study.problem.stats.map((stat) => (
             <div key={stat.label} className={styles.statCol}>
-              <p className={styles.statNumber}>{stat.number}</p>
+              <p className={styles.statNumber} data-count>{stat.number}</p>
               <p className={styles.statLabel}>{stat.label}</p>
             </div>
           ))}
@@ -278,7 +265,7 @@ export default async function CaseStudyPage({
               key={stat.label}
               className={stat.accent ? styles.outcomeColAccent : styles.outcomeCol}
             >
-              <p className={stat.accent ? styles.outcomeValueAccent : styles.outcomeValue}>
+              <p className={stat.accent ? styles.outcomeValueAccent : styles.outcomeValue} data-count>
                 {stat.value}
               </p>
               <p className={styles.outcomeLabel}>{stat.label}</p>

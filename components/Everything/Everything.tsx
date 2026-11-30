@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import styles from './Everything.module.css';
 import { getGridProjects, getProjectCounts, type ProjectKind } from '../../content/content';
 import { nestwellCaseStudy, stubCaseStudies } from '../../content/caseStudies';
 import DeviceCover, { LockTag } from './DeviceCover';
+import { whenNear, prefersReducedMotion } from '../../lib/motion';
 
 type Filter = 'all' | ProjectKind;
 
@@ -24,6 +25,51 @@ export default function Everything() {
   const counts = getProjectCounts();
   const gridProjects = getGridProjects();
   const [filter, setFilter] = useState<Filter>('all');
+  const gridRef = useRef<HTMLUListElement>(null);
+
+  // Tiles start hidden and rise in as they're scrolled to — ScrollTrigger's
+  // batch() staggers each tile by when it actually crosses the trigger
+  // line, which in a column-based masonry (items fill one column before
+  // the next) reads as "by row" far more reliably than guessing row
+  // membership from DOM order would.
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const tiles = Array.from(grid.querySelectorAll<HTMLElement>(`.${styles.tile}`));
+    if (tiles.length === 0) return;
+    if (prefersReducedMotion()) return;
+
+    let cancelled = false;
+    whenNear(grid).then(({ gsap, ScrollTrigger }) => {
+      if (cancelled) return;
+      tiles.forEach((tile) => {
+        gsap.set(tile, { y: 40, clipPath: 'inset(0% 0% 100% 0%)' });
+        const cover = tile.querySelector<HTMLElement>(`.${styles.tileCoverInner}`);
+        if (cover) gsap.set(cover, { scale: 1.08 });
+      });
+      ScrollTrigger.batch(tiles, {
+        start: 'top 90%',
+        onEnter: (batch) => {
+          gsap.to(batch, {
+            y: 0,
+            clipPath: 'inset(0% 0% 0% 0%)',
+            duration: 0.8,
+            stagger: 0.08,
+            ease: 'power3.out',
+          });
+          const covers = batch
+            .map((tile) => tile.querySelector<HTMLElement>(`.${styles.tileCoverInner}`))
+            .filter((el): el is HTMLElement => !!el);
+          gsap.to(covers, { scale: 1, duration: 0.8, stagger: 0.08, ease: 'power3.out' });
+        },
+        once: true,
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <section id="everything" aria-label="All work" className={styles.everything} data-theme="dark">
@@ -54,7 +100,7 @@ export default function Everything() {
         </div>
       </div>
 
-      <ul className={styles.grid}>
+      <ul className={styles.grid} ref={gridRef}>
         {gridProjects.map((project) => {
           const matches = filter === 'all' || project.kind === filter;
           const subtitle =
@@ -65,7 +111,7 @@ export default function Everything() {
           const hasCaseStudy = HAS_CASE_STUDY.has(project.slug);
           const content = (
             <>
-              <span className={styles.tileCover}>
+              <span className={styles.tileCover} data-cover={project.cover.variant}>
                 <span className={styles.tileCoverInner}>
                   <DeviceCover project={project} />
                 </span>
@@ -86,7 +132,7 @@ export default function Everything() {
           );
 
           return (
-            <li key={project.slug} className={styles.tile} inert={!matches} data-anim="card">
+            <li key={project.slug} className={styles.tile} inert={!matches}>
               {hasCaseStudy ? (
                 <Link
                   href={`/work/${project.slug}`}

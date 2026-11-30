@@ -19,6 +19,7 @@ interface PlayerProps {
   open?: boolean;
   onClose?: () => void;
   startWithSound?: boolean;
+  onPlayingChange?: (playing: boolean) => void;
 }
 
 function useIsNarrowViewport() {
@@ -34,7 +35,7 @@ function useIsNarrowViewport() {
 }
 
 const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
-  { placement, open = true, onClose, startWithSound = false },
+  { placement, open = true, onClose, startWithSound = false, onPlayingChange },
   ref
 ) {
   const router = useRouter();
@@ -44,7 +45,12 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
   const [muted, setMuted] = useState(!startWithSound);
   const [playing, setPlaying] = useState(false);
   const [ended, setEnded] = useState(false);
+  const [poweringOn, setPoweringOn] = useState(false);
   const isNarrow = useIsNarrowViewport();
+
+  useEffect(() => {
+    onPlayingChange?.(playing);
+  }, [playing, onPlayingChange]);
 
   const variant: 'landscape' | 'portrait' =
     placement === 'mobile' ? 'portrait' : placement === 'tv' ? 'landscape' : isNarrow ? 'portrait' : 'landscape';
@@ -68,7 +74,10 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
     [ended]
   );
 
-  // TV: autoplay muted once the section scrolls into view (skip for reduced motion).
+  // TV: powers on (a brief white-line-then-static flourish), then autoplays
+  // muted, once 40% of it has scrolled into view (skip for reduced motion,
+  // which jumps straight to playing — the power-on is pure flourish, not
+  // content).
   useEffect(() => {
     if (placement !== 'tv') return;
     if (typeof window === 'undefined') return;
@@ -83,11 +92,15 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
     const io = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) {
-          setPlaying(true);
           io.disconnect();
+          setPoweringOn(true);
+          window.setTimeout(() => {
+            setPoweringOn(false);
+            setPlaying(true);
+          }, 450);
         }
       },
-      { threshold: 0.3 }
+      { threshold: 0.4 }
     );
     io.observe(el);
     return () => io.disconnect();
@@ -241,7 +254,15 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
     return (
       <div ref={rootRef} className={styles.tvWrap}>
         <div className={styles.tvBezelArea}>
-          <div className={styles.tvScreenBox}>{clipChrome}</div>
+          <div className={styles.tvScreenBox}>
+            {clipChrome}
+            {poweringOn && (
+              <div className={styles.tvPowerOn} aria-hidden="true">
+                <span className={styles.tvPowerLine} />
+                <span className={styles.tvStatic} />
+              </div>
+            )}
+          </div>
           {captionBand}
         </div>
         <img
@@ -297,7 +318,9 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
             <li key={project.slug}>
               <button
                 type="button"
-                className={`${styles.discStripItem} ${project.slug === 'nestwell' ? styles.active : ''}`}
+                className={`${styles.discStripItem} ${project.slug === 'nestwell' ? styles.active : ''} ${
+                  project.slug === 'nestwell' && playing ? styles.spinning : ''
+                }`}
                 style={project.discImage ? { backgroundImage: `url(${asset(project.discImage)})` } : undefined}
                 onClick={() => pickDisc(project.slug)}
                 aria-label={project.shortTitle ?? project.title}

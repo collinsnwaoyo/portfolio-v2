@@ -74,7 +74,11 @@ export default function Loader() {
       }
       const heroPhoto = document.getElementById('hero-photo');
       if (heroPhoto) heroPhoto.style.opacity = '1';
-      document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => {
+      // Not the dock: on mobile it owns its own transform from here on
+      // (hidden until the visitor scrolls past the My work peek, see
+      // Dock.tsx), which this blanket reset would otherwise clobber back
+      // to visible every time.
+      document.querySelectorAll<HTMLElement>('[data-reveal]:not([data-reveal="dock"])').forEach((el) => {
         el.style.opacity = '1';
         el.style.transform = 'none';
       });
@@ -243,7 +247,7 @@ export default function Loader() {
           }}
           className={`${styles.slide} ${styles.sFace}`}
         >
-          <img src={asset('/images/hero-face-400.webp')} alt="" />
+          <img src={asset('/images/hero-face-square-400.webp')} alt="" />
         </div>
       </div>
       <div className={styles.meta} aria-hidden="true">

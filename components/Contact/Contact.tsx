@@ -1,12 +1,50 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
 import styles from './Contact.module.css';
 import { site } from '../../content/content';
+import { whenNear, prefersReducedMotion } from '../../lib/motion';
 
 export default function Contact() {
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  // "Let's build." rises letter by letter — distinct from every other
+  // section's line-by-line title treatment, as the page's closing beat.
+  useEffect(() => {
+    const el = titleRef.current;
+    if (!el || prefersReducedMotion()) return;
+
+    let cancelled = false;
+    let cleanup: (() => void) | undefined;
+    whenNear(el).then(({ gsap, ScrollTrigger, SplitText }) => {
+      if (cancelled) return;
+      const split = new SplitText(el, { type: 'chars', mask: 'chars', charsClass: 'split-char' });
+      gsap.set(split.chars, { yPercent: 100 });
+      const trigger = ScrollTrigger.create({
+        trigger: el,
+        start: 'top 85%',
+        once: true,
+        onEnter: () => {
+          gsap.to(split.chars, { yPercent: 0, duration: 0.7, stagger: 0.02, ease: 'power3.out' });
+        },
+      });
+      cleanup = () => {
+        trigger.kill();
+        split.revert();
+      };
+    });
+
+    return () => {
+      cancelled = true;
+      cleanup?.();
+    };
+  }, []);
+
   return (
     <section id="contact" className={styles.section} aria-labelledby="contact-heading" data-theme="light">
       <div className="page-container">
       <p className={styles.eyebrow} data-anim="label">04 / CONTACT</p>
-      <h2 id="contact-heading" className={styles.title} data-anim="title">
+      <h2 id="contact-heading" className={styles.title} ref={titleRef}>
         Let&rsquo;s build.
       </h2>
       <div className={styles.links}>

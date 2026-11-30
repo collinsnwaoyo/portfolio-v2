@@ -199,31 +199,6 @@
   object-fit: cover;
 }
 
-.heroDisc {
-  position: absolute;
-  right: 40px;
-  top: 40px;
-  width: 150px;
-  height: 150px;
-  transform: rotate(6deg);
-}
-
-.heroDiscCase {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.heroDiscDisc {
-  position: absolute;
-  left: 52.86%;
-  top: 50.27%;
-  width: 75%;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-}
-
 /* ---- Problem ---- */
 
 .problemSection {
@@ -545,13 +520,6 @@
 
   .heroShot {
     height: 420px;
-  }
-
-  .heroDisc {
-    width: 100px;
-    height: 100px;
-    right: 20px;
-    top: 20px;
   }
 
   .statGrid,

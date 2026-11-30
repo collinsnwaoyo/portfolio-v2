@@ -13,8 +13,45 @@ const MENU_LINKS = [
 
 export default function Dock() {
   const [open, setOpen] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
+
+  // Mobile only (see Dock.module.css): the dock starts hidden so it never
+  // covers My work's heading peeking into the first screen, then slides
+  // up once the visitor has actually scrolled past it. Done as a direct
+  // inline style (not a class toggle) because the loader's own handover
+  // (Loader.tsx finish()/handleSkip()) resets every [data-reveal]
+  // element's inline transform once it's done — this effect re-asserts
+  // the dock's own state right after that happens too, so whichever runs
+  // last doesn't just win by accident.
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+
+    function applyState() {
+      if (!nav) return;
+      const isMobile = window.matchMedia('(max-width: 640px)').matches;
+      if (!isMobile) {
+        nav.style.transform = '';
+        return;
+      }
+      const scrolled = window.scrollY > 120;
+      nav.style.transform = scrolled ? 'translateY(0)' : 'translateY(160%)';
+    }
+
+    applyState();
+    window.addEventListener('scroll', applyState, { passive: true });
+    window.addEventListener('resize', applyState);
+    const observer = new MutationObserver(applyState);
+    observer.observe(document.documentElement, { attributeFilter: ['data-loader'] });
+
+    return () => {
+      window.removeEventListener('scroll', applyState);
+      window.removeEventListener('resize', applyState);
+      observer.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -52,7 +89,7 @@ export default function Dock() {
       {open && (
         <div className={styles.overlay} onClick={() => setOpen(false)} aria-hidden="true" />
       )}
-      <nav className={styles.dock} aria-label="Site" data-reveal="dock">
+      <nav ref={navRef} className={styles.dock} aria-label="Site" data-reveal="dock">
         <span className={styles.identity}>
           <span className={styles.name}>{site.name}</span>
           <span className={styles.role}>{site.role.toUpperCase()}</span>

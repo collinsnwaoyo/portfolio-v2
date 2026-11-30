@@ -15,6 +15,12 @@
   background: #000;
   display: flex;
   flex-direction: column;
+  /* The picture+caption group is sized by content (aspect-ratio drives
+     the picture, the band is only as tall as its text needs), not
+     stretched to fill the bezel — centering the group here is what
+     splits any leftover height evenly above and below instead of all of
+     it landing in the caption band. */
+  justify-content: center;
   overflow: hidden;
 }
 
@@ -30,10 +36,12 @@
 }
 
 /* The rest of the bezel below the 16:9 picture: a real letterbox band for
-   captions, never overlapping the clip itself. */
+   captions, never overlapping the clip itself. Sized to its own content
+   (not stretched to fill the bezel) so the picture+band group can be
+   centred as a single block by .tvBezelArea above. */
 .tvCaptionBand {
-  flex: 1;
-  min-height: 0;
+  flex: 0 0 auto;
+  min-height: 52px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -48,6 +56,79 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+
+/* ---- TV power-on flourish: white line, then static, then the picture ---- */
+
+.tvPowerOn {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.tvPowerLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  background: #fff;
+  box-shadow: 0 0 16px 3px rgba(255, 255, 255, 0.85);
+  transform: translateY(-50%) scaleY(1);
+  animation: tvPowerLine 150ms ease-in forwards;
+}
+
+@keyframes tvPowerLine {
+  0% {
+    transform: translateY(-50%) scaleY(0);
+    opacity: 1;
+  }
+  60% {
+    transform: translateY(-50%) scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-50%) scaleY(90);
+    opacity: 0;
+  }
+}
+
+.tvStatic {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.22) 0px,
+    rgba(255, 255, 255, 0.22) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  animation:
+    tvStaticIn 80ms linear 150ms forwards,
+    tvStaticFlicker 70ms steps(2) 150ms infinite,
+    tvStaticOut 120ms linear 300ms forwards;
+}
+
+@keyframes tvStaticIn {
+  to {
+    opacity: 0.6;
+  }
+}
+@keyframes tvStaticFlicker {
+  to {
+    transform: translateY(-6px);
+  }
+}
+@keyframes tvStaticOut {
+  to {
+    opacity: 0;
+  }
 }
 
 /* ---- Shared screen chrome (clip fills this box, any placement) ---- */
@@ -332,6 +413,27 @@
 .discStripItem:focus-visible {
   outline: 2px solid var(--accent-on-dark);
   outline-offset: 3px;
+}
+
+@keyframes discStripSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.discStripItem.spinning {
+  animation: discStripSpin 2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tvPowerOn,
+  .tvPowerLine,
+  .tvStatic {
+    display: none;
+  }
+  .discStripItem.spinning {
+    animation: none;
+  }
 }
 
 @media (max-width: 640px) {

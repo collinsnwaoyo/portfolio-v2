@@ -34,6 +34,18 @@ pre {
   opacity: 0;
 }
 
+/* SplitText's line mask (ScrollTheme.tsx, lib/motion.ts) sizes each line's
+   clipping box to the line-height box alone; several headings set a
+   line-height tighter than the font's own metrics for a denser display
+   look, which otherwise clips descenders (the "y" in "My work.", the "g"
+   in "Everything."). The padding gives the glyph room below the
+   baseline; the matching negative margin cancels it back out of the
+   layout so sibling spacing is unaffected. */
+.split-line-mask {
+  padding-bottom: 0.15em;
+  margin-bottom: -0.15em;
+}
+
 /* Shared content column: every section's header and body line up inside
    this on wide screens instead of stretching to the viewport edge. */
 .page-container {

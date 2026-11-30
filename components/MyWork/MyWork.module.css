@@ -119,6 +119,15 @@
 .discCase {
   position: relative;
   animation: float 6.5s ease-in-out infinite;
+  /* Held paused until the entrance settles (MyWork.tsx flips
+     data-float-on once the tilt-in finishes), so the idle float never
+     fights the entrance tween. A no-JS visitor just gets it immediately
+     via the fallback rule further down. */
+  animation-play-state: paused;
+}
+
+.discRow[data-float-on] .discCase {
+  animation-play-state: running;
 }
 
 .caseImg {

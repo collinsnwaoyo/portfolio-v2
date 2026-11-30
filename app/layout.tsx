@@ -64,10 +64,14 @@ export default function RootLayout({
       <body>
         <script
           // Runs before paint so the hero never flashes visible then hides:
-          // decides up front whether the loader will play at all.
+          // decides up front whether the loader will play at all (a
+          // ?intro query param always forces it, for testing/sharing),
+          // and takes scroll restoration back from the browser so a
+          // smooth-scroll library is never fighting it on back/forward —
+          // every load starts at the top unless the URL carries a hash.
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){try{var played=localStorage.getItem('loader-played')==='1';var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;document.documentElement.dataset.loader=(played||reduce)?'done':'pending';}catch(e){document.documentElement.dataset.loader='done';}})();",
+              "(function(){try{if('scrollRestoration' in history){history.scrollRestoration='manual';}if(!location.hash){window.scrollTo(0,0);}}catch(e){}try{var forced=new URLSearchParams(location.search).get('intro')!==null;if(forced){document.documentElement.dataset.loader='pending';}else{var played=localStorage.getItem('loader-played')==='1';var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;document.documentElement.dataset.loader=(played||reduce)?'done':'pending';}}catch(e){document.documentElement.dataset.loader='done';}})();",
           }}
         />
         <ScrollTheme />

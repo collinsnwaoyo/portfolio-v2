@@ -98,6 +98,9 @@ test('the top of My work peeks into the first screen', async ({ page }) => {
 
 test('dock menu opens, traps focus, and closes on Escape', async ({ page }) => {
   await page.goto('./');
+  // On mobile the dock stays off-screen until scrolled past, so it never
+  // covers My work's heading peeking into the first screen.
+  await page.evaluate(() => window.scrollBy(0, 200));
   const toggle = page.getByRole('button', { name: 'Open menu' });
   await toggle.click();
 
