@@ -104,6 +104,20 @@
   transition: opacity 400ms ease;
 }
 
+/* Hidden starting state applied by CSS the moment html.js exists (added
+   before first paint), never by a useEffect's gsap.set() once the grid
+   has already rendered — see the comment in Everything.tsx. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .tile {
+    transform: translateY(40px);
+    clip-path: inset(0% 0% 100% 0%);
+  }
+
+  html.js .tileCoverInner {
+    transform: scale(1.08);
+  }
+}
+
 .tileButton {
   display: block;
   width: 100%;

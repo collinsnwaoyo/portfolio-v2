@@ -47,6 +47,27 @@ export function whenNear(el: Element, options?: IntersectionObserverInit) {
 }
 
 /**
+ * SplitText's own `mask` option clips each line/char to its box with
+ * overflow:hidden — tight enough to cut a tall ascender or a descender on
+ * some headings. This replaces that with clip-path on the same wrapper,
+ * inset *outward* (negative on every side) so the clip box is always a
+ * little larger than the glyph's own box, never smaller: nothing above,
+ * below, left or right of the line is ever cut, only the sliding motion
+ * itself is still visually contained to roughly that area.
+ */
+export function useClipPathMasks(maskedEls: HTMLElement[]) {
+  const wrappers = new Set<HTMLElement>();
+  maskedEls.forEach((el) => {
+    const wrapper = el.parentElement;
+    if (wrapper) wrappers.add(wrapper);
+  });
+  wrappers.forEach((wrapper) => {
+    wrapper.style.overflow = 'visible';
+    wrapper.style.clipPath = 'inset(-0.35em -0.1em -0.25em -0.1em)';
+  });
+}
+
+/**
  * Splits [data-anim] elements within `root` into lines (SplitText) and
  * reveals them line by line on scroll — the same treatment ScrollTheme
  * uses for section labels/titles, lifted out so case-study pages (which
@@ -67,6 +88,7 @@ export function revealLines(
     const split = new SplitText(el, { type: 'lines', mask: 'lines', linesClass: 'split-line' });
     splits.push(split);
     if (el.tagName === 'P') el.setAttribute('role', 'text');
+    useClipPathMasks(split.lines as HTMLElement[]);
     gsap.set(split.lines, { yPercent: 100 });
     triggers.push(
       ScrollTrigger.create({

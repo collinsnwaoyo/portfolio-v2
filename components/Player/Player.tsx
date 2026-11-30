@@ -42,7 +42,6 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
   const clipRef = useRef<ClipHandle>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const captionsRef = useRef<HTMLDivElement>(null);
-  const discStripRef = useRef<HTMLButtonElement | null>(null);
   const [muted, setMuted] = useState(!startWithSound);
   const [playing, setPlaying] = useState(false);
   const [ended, setEnded] = useState(false);
@@ -181,32 +180,7 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [placement, effectiveOpen, onClose]);
 
-  // Reads the disc's live mid-spin angle (whatever CSS's infinite
-  // keyframe animation has it at right now) before the "spinning" class
-  // comes off, and eases it forward — never backward, which would read
-  // as the spin reversing — to the next full turn, where it holds.
-  function settleDiscSpin() {
-    const el = discStripRef.current;
-    if (!el || typeof window === 'undefined') return;
-    const transform = window.getComputedStyle(el).transform;
-    let angle = 0;
-    const match = transform.match(/^matrix\(([^)]+)\)$/);
-    if (match) {
-      const [a, b] = match[1].split(',').map(Number);
-      angle = (Math.atan2(b, a) * 180) / Math.PI;
-      if (angle < 0) angle += 360;
-    }
-    el.getAnimations().forEach((a) => a.cancel());
-    el.style.transform = `rotate(${angle}deg)`;
-    el.animate([{ transform: `rotate(${angle}deg)` }, { transform: 'rotate(360deg)' }], {
-      duration: 800,
-      easing: 'cubic-bezier(0.215, 0.61, 0.355, 1)',
-      fill: 'forwards',
-    });
-  }
-
   function handleEnded() {
-    settleDiscSpin();
     setEnded(true);
     setPlaying(false);
   }
@@ -390,7 +364,6 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
           {featured.map((project) => (
             <li key={project.slug}>
               <button
-                ref={project.slug === 'nestwell' ? discStripRef : undefined}
                 type="button"
                 className={`${styles.discStripItem} ${project.slug === 'nestwell' ? styles.active : ''} ${
                   project.slug === 'nestwell' && playing ? styles.spinning : ''

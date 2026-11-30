@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import styles from './Contact.module.css';
 import { site } from '../../content/content';
-import { whenNear, prefersReducedMotion } from '../../lib/motion';
+import { whenNear, prefersReducedMotion, useClipPathMasks } from '../../lib/motion';
 
 export default function Contact() {
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -19,6 +19,7 @@ export default function Contact() {
     whenNear(el).then(({ gsap, ScrollTrigger, SplitText }) => {
       if (cancelled) return;
       const split = new SplitText(el, { type: 'chars', mask: 'chars', charsClass: 'split-char' });
+      useClipPathMasks(split.chars as HTMLElement[]);
       gsap.set(split.chars, { yPercent: 100 });
       const trigger = ScrollTrigger.create({
         trigger: el,

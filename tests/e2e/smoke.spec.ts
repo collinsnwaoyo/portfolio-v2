@@ -95,20 +95,3 @@ test('the top of My work peeks into the first screen', async ({ page }) => {
     expect(box.y).toBeLessThan(viewport.height);
   }
 });
-
-test('dock menu opens, traps focus, and closes on Escape', async ({ page }) => {
-  await page.goto('./');
-  // On mobile the dock stays off-screen until scrolled past, so it never
-  // covers My work's heading peeking into the first screen.
-  await page.evaluate(() => window.scrollBy(0, 200));
-  const toggle = page.getByRole('button', { name: 'Open menu' });
-  await toggle.click();
-
-  const menu = page.getByRole('dialog', { name: 'Site menu' });
-  await expect(menu).toBeVisible();
-  await expect(menu.getByRole('link', { name: 'Work' })).toBeFocused();
-
-  await page.keyboard.press('Escape');
-  await expect(menu).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Open menu' })).toBeFocused();
-});

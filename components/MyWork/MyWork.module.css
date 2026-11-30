@@ -9,10 +9,15 @@
 }
 
 .work {
-  /* Short top padding on purpose: the heading needs to peek into the
-     first screen, just under the hero. */
+  /* Pulled up to overlap the hero's own empty tail space (the hero is
+     now min-height:100svh, tall enough that this title would otherwise
+     render entirely below the fold): this negative margin is tuned so
+     only the top half of "My work." sits in the first screen, never the
+     whole heading. Seamless because both sections share the same
+     painted background (the fixed scroll-theme layer, document.body) —
+     there's nothing for an overlap seam to come from. */
+  margin-top: -67px;
   padding: 24px 0 110px;
-  background: var(--panel);
 }
 
 .header {
@@ -28,6 +33,24 @@
   font-size: 96px;
   line-height: 0.9;
   letter-spacing: -0.06em;
+}
+
+/* Rises in with the hero at the end of the loader (Loader.tsx heroIn()),
+   the same clipped-line technique as the hero's own kicker/sub — not a
+   scroll reveal, since the heading's top half is already in the first
+   screen. */
+.titleClip {
+  display: block;
+  overflow: visible;
+  /* Not overflow:hidden — the title's 0.9 line-height is tighter than the
+     font's own metrics, and a tight overflow box clips the "y" descender
+     mid-reveal. clip-path contains the slide the same way but with room
+     on every side for the glyphs themselves, never the text. */
+  clip-path: inset(-0.35em -0.1em -0.25em -0.1em);
+}
+
+.titleInner {
+  display: block;
 }
 
 .desc {
@@ -86,9 +109,27 @@
 
 .discStage {
   display: inline-flex;
+  transform-origin: 50% 100%;
   transition:
     transform 0.3s cubic-bezier(0.215, 0.61, 0.355, 1),
     filter 0.3s cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+/* Entrance hidden-state: applied by CSS the moment html.js exists (the
+   blocking head script adds that class before first paint), never by a
+   useEffect's gsap.set() once the row has already painted — the GSAP
+   entrance tween in MyWork.tsx animates FROM this exact CSS state TO
+   rest and clears its own inline style on completion, so there is never
+   a frame where the disc is visible, then snaps hidden, then reveals. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js [data-anim='disc'] {
+    opacity: 0;
+    transform: translateY(140px) rotate(-14deg) scale(0.8);
+  }
+
+  html.js [data-anim='disc-outcome'] {
+    opacity: 0;
+  }
 }
 
 .discLink:hover .discStage,
@@ -129,25 +170,45 @@
   height: 100%;
 }
 
-.discImg {
+/* Split in two on purpose: the outer handles position and the hover
+   slide-out, the inner only ever spins. Nothing but the @keyframes
+   below and the animation-play-state toggle next to it ever touches
+   the inner element's transform — no GSAP, no other tween, so pausing
+   simply freezes it exactly where it is; it never resets to 0deg and
+   never "catches up" by spinning an extra turn when it resumes. */
+.discImgOuter {
   position: absolute;
   left: 52.86%;
   top: 50.27%;
   width: 75%;
-  height: auto;
   transform: translate(-50%, -50%);
-  border-radius: 50%;
   transition: transform 0.3s cubic-bezier(0.215, 0.61, 0.355, 1);
 }
 
 /* The hover slide-out only applies to a disc that isn't currently
-   playing — the active disc's own spin effect holds its img at an
-   inline x:0 for the whole time it plays, which already overrides this
-   (inline style always wins over a class/pseudo-class rule), but the
-   :not() keeps the CSS honest about the same intent. */
-.discLink:not([data-playing]):hover .discImg,
-.discLink:not([data-playing]):focus-visible .discImg {
+   playing. */
+.discLink:not([data-playing]):hover .discImgOuter,
+.discLink:not([data-playing]):focus-visible .discImgOuter {
   transform: translate(calc(-50% + 12%), -50%);
+}
+
+.discImgInner {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 50%;
+  animation: discSpin 1.2s linear infinite;
+  animation-play-state: paused;
+}
+
+.discLink[data-playing] .discImgInner {
+  animation-play-state: running;
+}
+
+@keyframes discSpin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* Visually hidden but still read: gives each disc/card button's computed
@@ -191,8 +252,12 @@
   }
 
   .discStage,
-  .discImg {
+  .discImgOuter {
     transition: none;
+  }
+
+  .discImgInner {
+    animation: none;
   }
 
   .discLink:hover .discStage,
@@ -202,8 +267,8 @@
     filter: none;
   }
 
-  .discLink:hover .discImg,
-  .discLink:focus-visible .discImg {
+  .discLink:hover .discImgOuter,
+  .discLink:focus-visible .discImgOuter {
     transform: translate(-50%, -50%);
   }
 }
@@ -230,6 +295,7 @@
 
 @media (max-width: 640px) {
   .work {
+    margin-top: -53px;
     padding: 28px 0 44px;
   }
 

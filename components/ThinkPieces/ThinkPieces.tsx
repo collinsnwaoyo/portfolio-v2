@@ -18,10 +18,19 @@ export default function ThinkPieces() {
     let cancelled = false;
     whenNear(container).then(({ gsap, ScrollTrigger }) => {
       if (cancelled) return;
-      gsap.set(rows, { x: -24, opacity: 0 });
+      // Hidden starting state lives in CSS (ThinkPieces.module.css,
+      // html.js .row), applied before first paint.
       ScrollTrigger.batch(rows, {
         start: 'top 85%',
-        onEnter: (batch) => gsap.to(batch, { x: 0, opacity: 1, duration: 0.7, stagger: 0.08, ease: 'power3.out' }),
+        onEnter: (batch) =>
+          gsap.to(batch, {
+            x: 0,
+            opacity: 1,
+            duration: 0.7,
+            stagger: 0.08,
+            ease: 'power3.out',
+            onComplete: () => gsap.set(batch, { clearProps: 'transform,opacity' }),
+          }),
         once: true,
       });
     });

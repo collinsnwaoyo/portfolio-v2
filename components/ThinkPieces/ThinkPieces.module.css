@@ -52,6 +52,16 @@
   outline-offset: 4px;
 }
 
+/* Hidden starting state applied by CSS the moment html.js exists (added
+   before first paint), never by a useEffect's gsap.set() once the rows
+   have already rendered — see the comment in ThinkPieces.tsx. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .row {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+}
+
 @media (max-width: 640px) {
   .section {
     padding: 52px 0;

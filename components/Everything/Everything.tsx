@@ -53,11 +53,11 @@ export default function Everything() {
     let cancelled = false;
     whenNear(grid).then(({ gsap, ScrollTrigger }) => {
       if (cancelled) return;
-      tiles.forEach((tile) => {
-        gsap.set(tile, { y: 40, clipPath: 'inset(0% 0% 100% 0%)' });
-        const cover = tile.querySelector<HTMLElement>(`.${styles.tileCoverInner}`);
-        if (cover) gsap.set(cover, { scale: 1.08 });
-      });
+      // Hidden starting state (translateY + clip-path, cover scaled up)
+      // lives in CSS (Everything.module.css, html.js .tile), applied
+      // before first paint — not set here after the grid has already
+      // rendered, which would flash the tiles visible then snap them
+      // hidden the moment GSAP finally loads.
       ScrollTrigger.batch(tiles, {
         start: 'top 90%',
         onEnter: (batch) => {
@@ -67,11 +67,18 @@ export default function Everything() {
             duration: 0.8,
             stagger: 0.08,
             ease: 'power3.out',
+            onComplete: () => gsap.set(batch, { clearProps: 'transform,clipPath' }),
           });
           const covers = batch
             .map((tile) => tile.querySelector<HTMLElement>(`.${styles.tileCoverInner}`))
             .filter((el): el is HTMLElement => !!el);
-          gsap.to(covers, { scale: 1, duration: 0.8, stagger: 0.08, ease: 'power3.out' });
+          gsap.to(covers, {
+            scale: 1,
+            duration: 0.8,
+            stagger: 0.08,
+            ease: 'power3.out',
+            onComplete: () => gsap.set(covers, { clearProps: 'transform' }),
+          });
         },
         once: true,
       });

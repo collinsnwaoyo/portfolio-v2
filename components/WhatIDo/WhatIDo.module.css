@@ -21,7 +21,11 @@
 .reel {
   display: inline-block;
   position: relative;
-  overflow: hidden;
+  overflow: visible;
+  /* Not overflow:hidden — clip-path contains the roll the same way, with
+     room on every side for the glyphs themselves (an ascender/descender
+     can exceed the line-height box a touch), never the text. */
+  clip-path: inset(-0.35em -0.1em -0.25em -0.1em);
   vertical-align: bottom;
   cursor: pointer;
 }

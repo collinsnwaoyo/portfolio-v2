@@ -1,11 +1,17 @@
 .hero {
   --sq: clamp(180px, min(22vw, 32vh), 400px);
   position: relative;
-  /* Short enough that My work's heading peeks into the first screen. */
-  height: calc(100vh - 170px);
+  /* At least a full screen tall — My work's title then overlaps its
+     empty tail space by exactly enough (a negative margin on .work) that
+     only the title's top half shows on load, never the whole thing. The
+     hero's own content group is positioned by percentage (.marquee,
+     .photo, .below all key off this element's own height), so it stays
+     centred automatically as this height changes. No background colour:
+     the fixed scroll-theme layer (document.body) paints behind both this
+     and My work, so there's nothing for a hard edge to come from. */
+  min-height: 100svh;
   box-sizing: border-box;
   overflow: hidden;
-  background: var(--paper);
   color: var(--ink);
 }
 
@@ -215,9 +221,6 @@
 @media (max-width: 700px) {
   .hero {
     --sq: min(62vw, 34vh);
-    /* Short enough that the "My work." heading clears the fixed dock bar
-       (which sits over the last ~80px of the viewport) in the first screen. */
-    height: calc(100vh - 170px);
   }
 
   .topBand {

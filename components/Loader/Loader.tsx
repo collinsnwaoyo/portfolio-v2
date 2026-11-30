@@ -74,11 +74,7 @@ export default function Loader() {
       }
       const heroPhoto = document.getElementById('hero-photo');
       if (heroPhoto) heroPhoto.style.opacity = '1';
-      // Not the dock: on mobile it owns its own transform from here on
-      // (hidden until the visitor scrolls past the My work peek, see
-      // Dock.tsx), which this blanket reset would otherwise clobber back
-      // to visible every time.
-      document.querySelectorAll<HTMLElement>('[data-reveal]:not([data-reveal="dock"])').forEach((el) => {
+      document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => {
         el.style.opacity = '1';
         el.style.transform = 'none';
       });
@@ -88,11 +84,12 @@ export default function Loader() {
     function heroIn(base: number) {
       const kicker = document.querySelector<HTMLElement>('[data-reveal="kicker"]');
       const sub = document.querySelector<HTMLElement>('[data-reveal="sub"]');
-      const dock = document.querySelector<HTMLElement>('[data-reveal="dock"]');
-      // Kicker and sub are transform-only too, each clipped by its own
-      // overflow:hidden wrapper (Hero.module.css .lineClip): the line is
-      // genuinely hidden off the bottom of its box, not merely faded, so
-      // there is no partly-transparent frame to ever fail contrast.
+      const myWorkTitle = document.querySelector<HTMLElement>('[data-reveal="mywork-title"]');
+      // Each is transform-only too, clipped by its own overflow:hidden
+      // wrapper (Hero.module.css .lineClip / MyWork.module.css
+      // .titleClip): the line is genuinely hidden off the bottom of its
+      // box, not merely faded, so there is no partly-transparent frame to
+      // ever fail contrast.
       if (kicker) {
         kicker.style.opacity = '1';
         kicker.style.transform = 'translateY(110%)';
@@ -111,16 +108,16 @@ export default function Loader() {
           easing: OUT,
         });
       }
-      if (dock) {
-        // Transform-only (no opacity): moved fully off-screen below the
-        // viewport up front, so it needs no fade to stay out of sight, and
-        // never blends its high-contrast chrome with the page behind it
-        // mid-transition the way an opacity fade would.
-        dock.style.opacity = '1';
-        dock.style.transform = 'translateY(160%)';
-        anim(dock, [{ transform: 'translateY(160%)' }, { transform: 'translateY(0)' }], {
-          duration: 800,
-          delay: base + 260,
+      if (myWorkTitle) {
+        // The "My work." heading's top half sits in the first screen
+        // (Hero's height), so it rises in here, with the hero — never as
+        // a scroll reveal, which would otherwise fire on content that's
+        // already visible.
+        myWorkTitle.style.opacity = '1';
+        myWorkTitle.style.transform = 'translateY(110%)';
+        anim(myWorkTitle, [{ transform: 'translateY(110%)' }, { transform: 'translateY(0)' }], {
+          duration: 700,
+          delay: base + 180,
           easing: OUT,
         });
       }

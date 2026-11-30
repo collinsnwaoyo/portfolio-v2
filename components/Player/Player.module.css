@@ -416,6 +416,11 @@
   overflow-x: auto;
 }
 
+/* Always-on animation, only ever toggled via animation-play-state — never
+   added/removed as a class bundled with the animation shorthand itself,
+   which would restart it from 0deg every time and read as "spins, then
+   skips backward" the moment it resumes after a pause. Pausing simply
+   freezes it exactly where it is; nothing else ever touches its transform. */
 .discStripItem {
   flex: 0 0 auto;
   width: 52px;
@@ -427,9 +432,14 @@
   background-color: #2a2a2a;
   cursor: pointer;
   padding: 0;
+  animation: discStripSpin 1.2s linear infinite;
+  animation-play-state: paused;
 }
 .discStripItem.active {
   border-color: var(--accent-on-dark);
+}
+.discStripItem.active.spinning {
+  animation-play-state: running;
 }
 .discStripItem:focus-visible {
   outline: 2px solid var(--accent-on-dark);
@@ -442,17 +452,13 @@
   }
 }
 
-.discStripItem.spinning {
-  animation: discStripSpin 4s linear infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .tvPowerOn,
   .tvPowerLine,
   .tvStatic {
     display: none;
   }
-  .discStripItem.spinning {
+  .discStripItem {
     animation: none;
   }
 }

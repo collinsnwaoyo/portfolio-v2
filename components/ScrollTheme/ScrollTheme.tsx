@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { useClipPathMasks } from '../../lib/motion';
 
 const THEME_COLORS: Record<string, { bg: string; text: 'ink' | 'paper' }> = {
   light: { bg: '#ffffff', text: 'ink' },
@@ -150,12 +151,16 @@ export default function ScrollTheme() {
               // node" situation — adding it to a heading too would itself
               // be an invalid role for that element.
               if (el.tagName === 'P') el.setAttribute('role', 'text');
+              useClipPathMasks(split.lines as HTMLElement[]);
               gsap.set(split.lines, { yPercent: 100 });
               lineEls.push(...(split.lines as HTMLElement[]));
             });
 
-            if (body.length) gsap.set(body, { y: 24, opacity: 0 });
-            if (cards.length) gsap.set(cards, { y: 24, opacity: 0 });
+            // Hidden starting state for body/card content lives in CSS
+            // (globals.css, html.js [data-anim='body'|'card']), applied
+            // before first paint — not set here via gsap.set() after the
+            // section has already rendered, which would otherwise flash
+            // visible-then-hidden the moment GSAP finally loads.
 
             triggers.push(
               ScrollTrigger.create({

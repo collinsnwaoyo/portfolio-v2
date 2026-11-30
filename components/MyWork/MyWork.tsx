@@ -6,20 +6,18 @@ import styles from './MyWork.module.css';
 import { getFeaturedProjects } from '../../content/content';
 import { asset } from '../../lib/paths';
 import Player, { type PlayerHandle } from '../Player/Player';
-import { loadMotion, whenNear, prefersReducedMotion } from '../../lib/motion';
+import { whenNear, prefersReducedMotion } from '../../lib/motion';
 
 function DiscCase({
   discImage,
   alt,
   size,
   floatDelay,
-  discImgRef,
 }: {
   discImage: string;
   alt: string;
   size: number;
   floatDelay?: string;
-  discImgRef?: (el: HTMLImageElement | null) => void;
 }) {
   return (
     <div
@@ -35,16 +33,19 @@ function DiscCase({
         decoding="async"
         className={styles.caseImg}
       />
-      <img
-        ref={discImgRef}
-        src={asset(discImage)}
-        alt={alt}
-        width={480}
-        height={480}
-        loading="lazy"
-        decoding="async"
-        className={styles.discImg}
-      />
+      {/* Outer: position, hover slide-out. Inner: spin, pure CSS, and
+          nothing else ever touches its transform — see MyWork.module.css. */}
+      <span className={styles.discImgOuter}>
+        <img
+          src={asset(discImage)}
+          alt={alt}
+          width={480}
+          height={480}
+          loading="lazy"
+          decoding="async"
+          className={styles.discImgInner}
+        />
+      </span>
     </div>
   );
 }
@@ -59,10 +60,6 @@ export default function MyWork() {
   const [nestwellPlaying, setNestwellPlaying] = useState(false);
 
   const discRowRef = useRef<HTMLUListElement>(null);
-  const nestwellDiscImgRef = useRef<HTMLImageElement | null>(null);
-  const spinTweenRef = useRef<ReturnType<Awaited<ReturnType<typeof loadMotion>>['gsap']['timeline']> | null>(
-    null
-  );
 
   // Avoids useSearchParams(), which would force this whole section out of
   // the static export's prerendered HTML and into a client-only Suspense
@@ -77,9 +74,18 @@ export default function MyWork() {
     return () => window.removeEventListener('popstate', syncFromUrl);
   }, []);
 
-  // Entrance: the five discs rise with a slight tilt, outcomes follow,
-  // then (only once settled) the idle float kicks in — CSS keeps the
-  // float animation paused by default specifically so this can gate it.
+  // Entrance: the five discs rise strongly (y 140, tilted -14deg, scaled
+  // down, back.out overshoot) with their outcome labels following 0.15s
+  // behind each one, then (only once settled) the idle float kicks in —
+  // CSS keeps the float animation paused by default specifically so this
+  // can gate it. The hidden starting state lives in CSS (MyWork.module.css,
+  // html.js [data-anim='disc']), applied before first paint, never set
+  // here after the row has already rendered — this tween only ever
+  // animates FROM that CSS state TO rest, and clears its own inline style
+  // on completion so nothing lingers to fight the hover/idle-float CSS.
+  // Fires the moment the row is 25% visible, including immediately on
+  // mount if it's already that visible when the loader hands over — never
+  // waiting for a later scroll past an already-visible row.
   useEffect(() => {
     const row = discRowRef.current;
     if (!row) return;
@@ -93,71 +99,40 @@ export default function MyWork() {
     if (discs.length === 0) return;
 
     let cancelled = false;
-    whenNear(row).then(({ gsap, ScrollTrigger }) => {
+    let io: IntersectionObserver | undefined;
+    whenNear(row).then(({ gsap }) => {
       if (cancelled) return;
-      gsap.set(discs, { y: 60, rotate: 6, opacity: 0, transformOrigin: '50% 100%' });
-      gsap.set(outcomes, { opacity: 0 });
-
-      ScrollTrigger.create({
-        trigger: row,
-        start: 'top 75%',
-        once: true,
-        onEnter: () => {
+      io = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((e) => e.isIntersecting)) return;
+          io?.disconnect();
           const tl = gsap.timeline({
             onComplete: () => {
               row.dataset.floatOn = '1';
+              gsap.set([...discs, ...outcomes], { clearProps: 'opacity,transform' });
             },
           });
-          tl.to(discs, { y: 0, rotate: 0, opacity: 1, duration: 0.9, stagger: 0.1, ease: 'power3.out' });
-          tl.to(outcomes, { opacity: 1, duration: 0.4, stagger: 0.1 }, '-=0.5');
+          tl.to(discs, {
+            y: 0,
+            rotate: 0,
+            scale: 1,
+            opacity: 1,
+            duration: 1.0,
+            stagger: 0.12,
+            ease: 'back.out(1.6)',
+          });
+          tl.to(outcomes, { opacity: 1, duration: 0.4, stagger: 0.12, delay: 0.15 }, 0);
         },
-      });
+        { threshold: 0.25 }
+      );
+      io.observe(row);
     });
 
     return () => {
       cancelled = true;
+      io?.disconnect();
     };
   }, []);
-
-  // The active (Nestwell) disc stays seated in its case the whole time —
-  // it never slides out while playing, only the CSS hover affordance does
-  // that, and only when nothing is playing (see data-playing in the JSX
-  // below and the matching :not([data-playing]) rule in the module CSS).
-  // While playing it spins clockwise in place, one turn every 4s, linear.
-  // On pause or end it eases forward (never back towards 0, which would
-  // read as the spin reversing) to the next full turn and stops there.
-  useEffect(() => {
-    const img = nestwellDiscImgRef.current;
-    if (!img || prefersReducedMotion()) return;
-    // Nothing to do yet on mount (not playing, no tween to stop) — don't
-    // fetch GSAP until there's an actual reason to, i.e. the clip has
-    // actually started at least once.
-    if (!nestwellPlaying && !spinTweenRef.current) return;
-
-    let cancelled = false;
-    loadMotion().then(({ gsap }) => {
-      if (cancelled) return;
-      spinTweenRef.current?.kill();
-      if (nestwellPlaying) {
-        const tl = gsap.timeline();
-        // Settles back to centred first (undoes any CSS hover slide-out
-        // still showing from the click that started playback), then spins.
-        tl.to(img, { x: 0, duration: 0.3, ease: 'power2.out' });
-        tl.to(img, { rotation: '+=360', duration: 4, ease: 'none', repeat: -1 });
-        spinTweenRef.current = tl;
-      } else {
-        spinTweenRef.current = gsap.timeline().to(img, {
-          rotation: (_i, target) => Math.ceil(Number(gsap.getProperty(target, 'rotation')) / 360) * 360,
-          duration: 0.8,
-          ease: 'power2.out',
-        });
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [nestwellPlaying]);
 
   function pickDesktopDisc(slug: string) {
     if (slug === nestwell.slug) {
@@ -186,7 +161,20 @@ export default function MyWork() {
       <div className="page-container">
       <div className={styles.header}>
         <div>
-          <h2 className={styles.title} data-anim="title">My work.</h2>
+          {/* The heading's top half sits in the first screen (see Hero's
+              height), so it rises in with the hero at the end of the
+              loader (Loader.tsx heroIn()) rather than as a scroll reveal —
+              it would already be on screen when any scroll-based trigger
+              could fire. Same hidden-until-loader mechanism as the hero's
+              own kicker/sub: [data-reveal] is opacity:0 while
+              data-loader='pending' (globals.css), set before first paint. */}
+          <h2 className={styles.title}>
+            <span className={styles.titleClip}>
+              <span className={styles.titleInner} data-reveal="mywork-title">
+                My work.
+              </span>
+            </span>
+          </h2>
         </div>
         <p className={styles.desc} data-anim="body">
           Tap a case for a 30-second walkthrough, in my own voice.
@@ -205,18 +193,13 @@ export default function MyWork() {
               data-playing={nestwellPlaying || undefined}
             >
               <span className={styles.srOnly}>Play {nestwell.title} clip</span>
-              <span className={styles.discStage} aria-hidden="true">
-                <DiscCase
-                  discImage={nestwell.discImage!}
-                  alt=""
-                  size={170}
-                  discImgRef={(el) => {
-                    nestwellDiscImgRef.current = el;
-                  }}
-                />
+              <span className={styles.discStage} data-anim="disc" aria-hidden="true">
+                <DiscCase discImage={nestwell.discImage!} alt="" size={170} />
               </span>
               <span className={styles.nowPlaying}>● NOW PLAYING</span>
-              <span className={styles.discOutcome}>{nestwell.outcome}</span>
+              <span className={styles.discOutcome} data-anim="disc-outcome">
+                {nestwell.outcome}
+              </span>
             </button>
           </li>
           {rest.map((project, i) => (
@@ -227,7 +210,7 @@ export default function MyWork() {
                 className={styles.discLink}
               >
                 <span className={styles.srOnly}>Open {project.title} case study</span>
-                <span className={styles.discStage} aria-hidden="true">
+                <span className={styles.discStage} data-anim="disc" aria-hidden="true">
                   <DiscCase
                     discImage={project.discImage!}
                     alt=""
@@ -239,7 +222,9 @@ export default function MyWork() {
                   {String(i + 2).padStart(2, '0')}{' '}
                   {(project.shortTitle ?? project.title).toUpperCase()}
                 </span>
-                <span className={styles.discOutcome}>{project.outcome}</span>
+                <span className={styles.discOutcome} data-anim="disc-outcome">
+                  {project.outcome}
+                </span>
               </button>
             </li>
           ))}

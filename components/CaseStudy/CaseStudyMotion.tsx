@@ -23,14 +23,20 @@ export default function CaseStudyMotion() {
 
       cleanups.push(revealLines(document, gsap, ScrollTrigger, SplitText, '[data-anim="title"]'));
 
+      // Hidden starting state (clip-path) lives in CSS (globals.css,
+      // html.js [data-reveal='image']), applied before first paint.
       document.querySelectorAll<HTMLElement>('[data-reveal="image"]').forEach((el) => {
-        gsap.set(el, { clipPath: 'inset(0% 0% 100% 0%)' });
         const trigger = ScrollTrigger.create({
           trigger: el,
           start: 'top 85%',
           once: true,
           onEnter: () => {
-            gsap.to(el, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1, ease: 'power3.out' });
+            gsap.to(el, {
+              clipPath: 'inset(0% 0% 0% 0%)',
+              duration: 1,
+              ease: 'power3.out',
+              onComplete: () => gsap.set(el, { clearProps: 'clipPath' }),
+            });
           },
         });
         cleanups.push(() => trigger.kill());
