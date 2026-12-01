@@ -66,6 +66,28 @@ async function installMilestoneObserver(page: import('@playwright/test').Page) {
         for (const m of muts) rec(`${m.attributeName}=${html.getAttribute(m.attributeName!)}`);
       });
       mo.observe(html, { attributes: true, attributeFilter: ['data-loader', 'data-handover', 'data-motion-go'] });
+
+      // Frame-flip milestones too — a gap turned out to land during the
+      // loader's own early frame-cycling (frames 0-2), not just around
+      // the handover, so both need to be in the same correlated log.
+      const tryAttachWin = () => {
+        const win = document.querySelector('[class*="win"]:not([class*="window"])');
+        if (!win || win.children.length === 0) {
+          requestAnimationFrame(tryAttachWin);
+          return;
+        }
+        const wmo = new MutationObserver((muts) => {
+          for (const m of muts) {
+            if (m.type === 'attributes' && m.attributeName === 'class') {
+              const target = m.target as Element;
+              const isOn = target.className.split(' ').some((c) => c.endsWith('_on'));
+              if (isOn) rec(`frame[${Array.from(win.children).indexOf(target)}]-on`);
+            }
+          }
+        });
+        Array.from(win.children).forEach((child) => wmo.observe(child, { attributes: true, attributeFilter: ['class'] }));
+      };
+      requestAnimationFrame(tryAttachWin);
     };
     if (document.documentElement) attach();
     else document.addEventListener('DOMContentLoaded', attach);

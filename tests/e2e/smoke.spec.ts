@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { waitForLoaderState, LoaderState } from './helpers/state';
 
 test('home page loads with the right fonts and no accessibility violations', async ({ page }) => {
   await page.goto('./');
@@ -19,10 +20,15 @@ test('home page loads with the right fonts and no accessibility violations', asy
   expect(bodyFamily).toMatch(/Inter/i);
   expect(monoFamily).toMatch(/JetBrains/i);
 
-  // Above-the-fold sections run a GSAP entrance fade on load (ScrollTheme);
-  // give it a moment to settle so the scan checks resting contrast, not a
-  // mid-fade frame.
-  await page.waitForTimeout(1500);
+  // A fresh context plays the loader's full ~3.8s sequence (no ?intro,
+  // no Skip intro click, nothing in localStorage) — a flat 1500ms wait
+  // here used to run the scan while the loader's own curtain+meta text
+  // were still on screen, and axe correctly flagged their (real, if
+  // transient) insufficient contrast. Wait for the loader to actually
+  // finish, then for fonts to settle, so the scan checks the page's
+  // resting state, not a mid-sequence or mid-fade frame.
+  await waitForLoaderState(page, LoaderState.Done, 10_000);
+  await page.evaluate(() => document.fonts.ready);
 
   const results = await new AxeBuilder({ page })
     // My work's title/explainer sit at opacity 0.2 at rest — a deliberate

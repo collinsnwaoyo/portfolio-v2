@@ -44,6 +44,7 @@ const GROUP_SERIAL = [
   'tests/e2e/dither-interaction.spec.ts',
   'tests/e2e/motion-conflicts.spec.ts',
   'tests/e2e/unmute-latency.spec.ts',
+  'tests/e2e/grid-hover-ring-edges.spec.ts',
 ];
 
 try {

@@ -407,6 +407,12 @@
   margin: 28px 0 0;
   font-family: var(--font-mono), monospace;
   font-size: 11px;
+  /* #8e8e8e reads ~5.95:1 against this section's real, intended
+     background (--ink, #0e0e0e) — comfortably WCAG AA compliant for its
+     actual design. Darkening it (an earlier, mistaken fix in this same
+     pass) would have made it fail against that real background instead
+     (~3.82:1) while only "fixing" a transient false state — see the
+     note on ScrollTheme's background-ownership below. */
   color: #8e8e8e;
 }
 

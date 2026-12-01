@@ -241,7 +241,10 @@ export function revealText(el: HTMLElement, { gsap, ScrollTrigger, SplitText }: 
       duration: type === 'chars' ? DURATION.base : DURATION.slow,
       stagger: type === 'chars' ? STAGGER.tight : STAGGER.base,
       ease: EASE.out,
-      onComplete: () => split.revert(),
+      onComplete: () => {
+        el.dataset.revealed = DOM_FLAG_SET;
+        split.revert();
+      },
     });
   });
 
@@ -289,6 +292,11 @@ export function revealFadeUp(els: HTMLElement[], { gsap, ScrollTrigger }: Loaded
           duration: DURATION.base,
           stagger: { each: STAGGER.loose, grid: 'auto', axis: 'y' },
           ease: EASE.out,
+          onComplete: () => {
+            group.forEach((el) => {
+              el.dataset.revealed = DOM_FLAG_SET;
+            });
+          },
         });
       })
     );
@@ -320,7 +328,17 @@ function revealEach(
   return () => cancels.forEach((c) => c());
 }
 
-/** Masonry/grid tiles: clip-path + rise, with their own cover image zoom. */
+/**
+ * Masonry/grid tiles: clip-path + rise, with their own cover image zoom.
+ * `clipPath: 'inset(0% 0% 0% 0%)'` is the *animated* end-state, not a
+ * genuine "no clip" — it still clips anything that later moves outside
+ * the tile's own (un-transformed) box, which the cover's hover-lift
+ * (translateY(-4px), Everything.module.css) and its hover ring do. Found
+ * via a hover test on every cover type at 1440px: the ring's top edge
+ * came back unpainted every time. onComplete drops the clip-path
+ * entirely once the reveal is actually done, so nothing inside the tile
+ * can ever be clipped by it again.
+ */
 export function revealTiles(tiles: HTMLElement[], { gsap, ScrollTrigger }: Loaded) {
   return revealEach(tiles, ScrollTrigger, 0.9, (tile) => {
     gsap.to(tile, {
@@ -328,10 +346,21 @@ export function revealTiles(tiles: HTMLElement[], { gsap, ScrollTrigger }: Loade
       clipPath: 'inset(0% 0% 0% 0%)',
       duration: DURATION.base,
       ease: EASE.out,
+      onComplete: () => {
+        tile.dataset.revealed = DOM_FLAG_SET;
+        tile.style.clipPath = 'none';
+      },
     });
     const cover = tile.querySelector<HTMLElement>('[data-anim="tile-cover"]');
     if (cover) {
-      gsap.to(cover, { scale: 1, duration: DURATION.base, ease: EASE.out });
+      gsap.to(cover, {
+        scale: 1,
+        duration: DURATION.base,
+        ease: EASE.out,
+        onComplete: () => {
+          cover.dataset.revealed = DOM_FLAG_SET;
+        },
+      });
     }
   });
 }
@@ -339,14 +368,34 @@ export function revealTiles(tiles: HTMLElement[], { gsap, ScrollTrigger }: Loade
 /** List rows: slide in from the left + fade. */
 export function revealRows(rows: HTMLElement[], { gsap, ScrollTrigger }: Loaded) {
   return revealEach(rows, ScrollTrigger, 0.85, (row) => {
-    gsap.to(row, { x: 0, opacity: 1, duration: DURATION.base, ease: EASE.out });
+    gsap.to(row, {
+      x: 0,
+      opacity: 1,
+      duration: DURATION.base,
+      ease: EASE.out,
+      onComplete: () => {
+        row.dataset.revealed = DOM_FLAG_SET;
+      },
+    });
   });
 }
 
-/** A hero/detail image: clip-path reveal, optionally with a scrub parallax child. */
+/**
+ * A hero/detail image: clip-path reveal, optionally with a scrub
+ * parallax child. Same "inset(0) still clips" trap as revealTiles above
+ * — dropped to clip-path:none on completion for the same reason.
+ */
 export function revealImage(el: HTMLElement, { gsap, ScrollTrigger }: Loaded) {
   return revealOnEnter(el, ScrollTrigger, 0.85, () => {
-    gsap.to(el, { clipPath: 'inset(0% 0% 0% 0%)', duration: DURATION.slow, ease: EASE.out });
+    gsap.to(el, {
+      clipPath: 'inset(0% 0% 0% 0%)',
+      duration: DURATION.slow,
+      ease: EASE.out,
+      onComplete: () => {
+        el.dataset.revealed = DOM_FLAG_SET;
+        el.style.clipPath = 'none';
+      },
+    });
   });
 }
 

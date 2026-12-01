@@ -42,25 +42,40 @@ export default function Motion() {
 
     if (prefersReducedMotion()) {
       // Clean final states, no movement — a direct style write, no GSAP.
+      // data-revealed is set here too, not just by the animated reveals
+      // in motion/reveal.ts: the pre-paint CSS these elements start
+      // under (globals.css) only applies under
+      // `prefers-reduced-motion: no-preference` anyway, so it's not
+      // strictly needed to keep them visible, but setting it keeps every
+      // "has this element's reveal completed" check consistent
+      // regardless of which path revealed it.
       [...titles, ...bodyCards, ...images].forEach((el) => {
         el.style.opacity = '1';
         el.style.transform = 'none';
         el.style.clipPath = 'none';
+        el.dataset.revealed = DOM_FLAG_SET;
       });
       tiles.forEach((el) => {
         el.style.transform = 'none';
         el.style.clipPath = 'none';
-        el.querySelector<HTMLElement>('[data-anim="tile-cover"]')?.style.setProperty('transform', 'none');
+        el.dataset.revealed = DOM_FLAG_SET;
+        const cover = el.querySelector<HTMLElement>('[data-anim="tile-cover"]');
+        if (cover) {
+          cover.style.setProperty('transform', 'none');
+          cover.dataset.revealed = DOM_FLAG_SET;
+        }
       });
       rows.forEach((el) => {
         el.style.opacity = '1';
         el.style.transform = 'none';
+        el.dataset.revealed = DOM_FLAG_SET;
       });
       discRows.forEach((row) => {
         row.dataset.floatOn = DOM_FLAG_SET;
         row.querySelectorAll<HTMLElement>(`[data-anim="${DiscAnim.Disc}"], [data-anim="${DiscAnim.Outcome}"]`).forEach((el) => {
           el.style.opacity = '1';
           el.style.transform = 'none';
+          el.dataset.revealed = DOM_FLAG_SET;
         });
       });
       return;

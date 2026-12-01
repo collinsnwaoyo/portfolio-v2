@@ -79,6 +79,28 @@ export default function Loader() {
     const timers: number[] = [];
     const anims: Animation[] = [];
     let raf = 0;
+    let handoverRaf1 = 0;
+    let handoverRaf2 = 0;
+
+    // The handover's own FLIP rects, measured during the last frame's
+    // quiet hold (well before the handover itself starts) and re-measured
+    // only on resize — never inside the handover tick. Reading
+    // win.getBoundingClientRect() / heroPhoto.getBoundingClientRect() at
+    // handover start, alongside six animations starting in the same
+    // synchronous tick, forced a layout right when the most work was
+    // already happening and stalled a painted frame by ~260ms (measured
+    // under both 4x CPU throttle and no throttle at all — see the
+    // regression-safety pass that replaced the old inline-measurement
+    // version of this callback; KNOWN_ISSUES.md #3 before the fix).
+    let cachedWinRect: DOMRect | null = null;
+    let cachedTargetRect: DOMRect | null = null;
+    function measureHandoverRects() {
+      const heroPhoto = document.getElementById('hero-photo');
+      if (!heroPhoto) return;
+      cachedWinRect = win.getBoundingClientRect();
+      cachedTargetRect = heroPhoto.getBoundingClientRect();
+    }
+    window.addEventListener('resize', measureHandoverRects);
 
     // Hands off from the SSR cobalt overlay (app/layout.tsx — paints on
     // frame one, before this component has even mounted) to this
@@ -122,6 +144,9 @@ export default function Loader() {
       timers.forEach(clearTimeout);
       anims.forEach((a) => a.cancel());
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(handoverRaf1);
+      cancelAnimationFrame(handoverRaf2);
+      window.removeEventListener('resize', measureHandoverRects);
       document.documentElement.dataset.loader = LoaderState.Done;
       delete document.documentElement.dataset.handover;
       delete document.documentElement.dataset.motionGo;
@@ -248,50 +273,66 @@ export default function Loader() {
         loadMotion();
       });
 
+      // Measured here — inside the same quiet hold as the motion-go
+      // signal above, well clear of the handover itself — so the
+      // handover tick has nothing left to read from the DOM, only
+      // cached numbers (see measureHandoverRects above).
+      after(end - 150, measureHandoverRects);
+
       scheduleHandover(end);
     }
 
     function scheduleHandover(end: number) {
       after(end, () => {
-        // A real, DOM-observable signal that the handover is actively
-        // playing — cleared in finish(), below, once the whole sequence
-        // is genuinely over. Skipping the intro never sets this at all.
-        document.documentElement.dataset.handover = DOM_FLAG_SET;
+        // setTimeout fires at an arbitrary point inside a frame, not
+        // aligned to the browser's own paint cycle — rAF-align the burst
+        // below so it starts exactly when a new frame is actually being
+        // produced, and split it across two frames rather than one: the
+        // FLIP-critical curtain lift and window transform first, the
+        // meta fade and hero text reveals (each already delayed well
+        // past this point — 300/560/940/1300ms — so moving their own
+        // *setup* one frame later changes nothing anyone can see) second.
+        handoverRaf1 = requestAnimationFrame(() => {
+          // A real, DOM-observable signal that the handover is actively
+          // playing — cleared in finish(), below, once the whole
+          // sequence is genuinely over. Skipping the intro never sets
+          // this at all.
+          document.documentElement.dataset.handover = DOM_FLAG_SET;
 
-        // The curtain lifts like a blue sheet pulled up and off —
-        // transform only (translateY), never clip-path.
-        anim(curtain, [{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], {
-          duration: 1100,
-          easing: HOP,
-        });
-        anim(meta, [{ opacity: 0.9 }, { opacity: 0 }], { duration: 300 });
-
-        const heroPhoto = document.getElementById('hero-photo');
-        if (heroPhoto) {
-          // A genuine FLIP from win's live rect to the hero photo's live
-          // rect, computed here rather than hard-coded, so it lands
-          // correctly whatever the viewport size or layout — and a
-          // single uniform scale, never scaleX/scaleY separately: win
-          // is square (Loader.module.css) and #hero-photo is square
-          // (Hero.module.css's --sq), so one ratio covers both axes and
-          // nothing stretches mid-flight (Step 9).
-          const winRect = win.getBoundingClientRect();
-          const targetRect = heroPhoto.getBoundingClientRect();
-          const s = targetRect.width / winRect.width;
-          const dx = targetRect.left + targetRect.width / 2 - (winRect.left + winRect.width / 2);
-          const dy = targetRect.top + targetRect.height / 2 - (winRect.top + winRect.height / 2);
-          // win stays fully opaque for the entire flight — no fade, no
-          // crossfade with #hero-photo underneath (Step 9: "the hero
-          // portrait stays hidden during the flight... no frame where
-          // both are visible"). #hero-photo's own opacity is flipped in
-          // one hard swap below, exactly when win lands.
-          anim(win, [{ transform: 'translate(0, 0) scale(1)' }, { transform: `translate(${dx}px, ${dy}px) scale(${s})` }], {
+          // The curtain lifts like a blue sheet pulled up and off —
+          // transform only (translateY), never clip-path.
+          anim(curtain, [{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], {
             duration: 1100,
             easing: HOP,
           });
-        }
 
-        heroIn();
+          // A genuine FLIP from win's rect to the hero photo's rect, both
+          // cached by measureHandoverRects() during the quiet hold above
+          // — never read here. A single uniform scale, never scaleX/
+          // scaleY separately: win is square (Loader.module.css) and
+          // #hero-photo is square (Hero.module.css's --sq), so one ratio
+          // covers both axes and nothing stretches mid-flight (Step 9).
+          if (cachedWinRect && cachedTargetRect) {
+            const s = cachedTargetRect.width / cachedWinRect.width;
+            const dx = cachedTargetRect.left + cachedTargetRect.width / 2 - (cachedWinRect.left + cachedWinRect.width / 2);
+            const dy = cachedTargetRect.top + cachedTargetRect.height / 2 - (cachedWinRect.top + cachedWinRect.height / 2);
+            // win stays fully opaque for the entire flight — no fade, no
+            // crossfade with #hero-photo underneath (Step 9: "the hero
+            // portrait stays hidden during the flight... no frame where
+            // both are visible"). #hero-photo's own opacity is flipped
+            // in one hard swap below, exactly when win lands.
+            anim(
+              win,
+              [{ transform: 'translate(0, 0) scale(1)' }, { transform: `translate(${dx}px, ${dy}px) scale(${s})` }],
+              { duration: 1100, easing: HOP }
+            );
+          }
+
+          handoverRaf2 = requestAnimationFrame(() => {
+            anim(meta, [{ opacity: 0.9 }, { opacity: 0 }], { duration: 300 });
+            heroIn();
+          });
+        });
       });
 
       // The window lands exactly on the portrait's rect at end+1100 —
@@ -322,6 +363,9 @@ export default function Loader() {
       anims.forEach((a) => a.cancel());
       cancelAnimationFrame(raf);
       cancelAnimationFrame(handoffRaf);
+      cancelAnimationFrame(handoverRaf1);
+      cancelAnimationFrame(handoverRaf2);
+      window.removeEventListener('resize', measureHandoverRects);
     };
   }, [active]);
 

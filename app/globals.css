@@ -51,48 +51,56 @@ pre {
    (MyWork, Everything, ThinkPieces) before consolidating every such rule
    here, where that class of bug can't recur. */
 @media (prefers-reduced-motion: no-preference) {
+  /* :not([data-revealed]) guards every rule below (Part 3, regression-
+     safety insurance pass) — not because any of these reveals currently
+     clearProps's its own inline end-state the way wireDiscRow's disc
+     entrance does (none of them do, today), but because that is exactly
+     the shape of bug that already happened once, silently, for discs:
+     an unconditional pre-paint rule that re-matches and re-hides a
+     revealed element the instant something else (a future hover/idle
+     rule needing clearProps, say) removes its inline override. Each
+     reveal in motion/reveal.ts sets data-revealed on an element the
+     moment its own animation completes, so this can't recur for any of
+     them, not just discs. */
+
   /* Section titles and labels, and body/card groups — motion/'s
      revealText and revealFadeUp. Titles/labels keep their layout (no
      transform) since SplitText determines the hidden *line* position at
      runtime; revealText flips this back to visible in the same tick it
      sets each line/char's own transform-hidden state, so nothing
      unsplit is ever shown. */
-  html.js [data-anim='title'],
-  html.js [data-anim='label'] {
+  html.js [data-anim='title']:not([data-revealed]),
+  html.js [data-anim='label']:not([data-revealed]) {
     opacity: 0;
   }
 
-  html.js [data-anim='body'],
-  html.js [data-anim='card'] {
+  html.js [data-anim='body']:not([data-revealed]),
+  html.js [data-anim='card']:not([data-revealed]) {
     opacity: 0;
     transform: translateY(24px);
   }
 
   /* Masonry/grid tiles and their cover image zoom — motion/'s revealTiles. */
-  html.js [data-anim='tile'] {
+  html.js [data-anim='tile']:not([data-revealed]) {
     transform: translateY(40px);
     clip-path: inset(0% 0% 100% 0%);
   }
 
-  html.js [data-anim='tile-cover'] {
+  html.js [data-anim='tile-cover']:not([data-revealed]) {
     transform: scale(1.08);
   }
 
   /* List rows — motion/'s revealRows. */
-  html.js [data-anim='row'] {
+  html.js [data-anim='row']:not([data-revealed]) {
     transform: translateX(-24px);
     opacity: 0;
   }
 
-  /* The disc row's entrance — motion/'s wireDiscRow. :not([data-revealed])
-     matters here in a way it doesn't for any other rule in this block:
-     wireDiscRow is the one reveal that clearProps's its inline
-     opacity/transform afterward (needed to hand transform back to the
-     disc's own :hover rule — an inline style would permanently block
-     it). Without this guard, the moment that inline override is
-     removed, this unconditional rule matched again and silently
-     re-hid every disc, every time (Part 3, Step 10) — data-revealed is
-     set, in the same tick, just before clearProps runs. */
+  /* The disc row's entrance — motion/'s wireDiscRow. This is the one
+     reveal that clearProps's its inline opacity/transform afterward
+     (needed to hand transform back to the disc's own :hover rule — an
+     inline style would permanently block it) — data-revealed is set, in
+     the same tick, just before clearProps runs (Part 3, Step 10). */
   html.js [data-anim='disc']:not([data-revealed]) {
     opacity: 0;
     transform: translateY(140px) rotate(-14deg) scale(0.8);
@@ -103,7 +111,7 @@ pre {
   }
 
   /* Case-study hero/body images — motion/'s revealImage. */
-  html.js [data-reveal='image'] {
+  html.js [data-reveal='image']:not([data-revealed]) {
     clip-path: inset(0% 0% 100% 0%);
   }
 
@@ -113,7 +121,8 @@ pre {
      scrubGhostReveal) rather than triggered once. Deliberately
      unconditional (not gated on data-loader), unlike every rule above:
      this is their state until the user actually scrolls, loader or not,
-     not just a pre-paint guard. */
+     not just a pre-paint guard — there is no "revealed" moment to mark,
+     so :not([data-revealed]) does not apply here. */
   html.js [data-scrub] {
     opacity: 0.2;
     transform: translateY(60px);
