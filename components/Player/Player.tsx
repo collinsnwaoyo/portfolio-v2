@@ -42,6 +42,7 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
   const clipRef = useRef<ClipHandle>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const captionsRef = useRef<HTMLDivElement>(null);
+  const discStripRef = useRef<HTMLButtonElement>(null);
   const [muted, setMuted] = useState(!startWithSound);
   const [playing, setPlaying] = useState(false);
   const [ended, setEnded] = useState(false);
@@ -54,6 +55,17 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
   useEffect(() => {
     onPlayingChange?.(playing);
   }, [playing, onPlayingChange]);
+
+  // Same reasoning as MyWork's own disc: an imperative attribute write on
+  // the actual play/pause boundary, never a value baked into className on
+  // every render, so nothing but this toggle ever touches the spinning
+  // disc and its CSS animation's clock is never disturbed.
+  useEffect(() => {
+    const el = discStripRef.current;
+    if (!el) return;
+    if (playing) el.setAttribute('data-spinning', 'true');
+    else el.removeAttribute('data-spinning');
+  }, [playing]);
 
   const variant: 'landscape' | 'portrait' =
     placement === 'mobile' ? 'portrait' : placement === 'tv' ? 'landscape' : isNarrow ? 'portrait' : 'landscape';
@@ -364,10 +376,9 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
           {featured.map((project) => (
             <li key={project.slug}>
               <button
+                ref={project.slug === 'nestwell' ? discStripRef : undefined}
                 type="button"
-                className={`${styles.discStripItem} ${project.slug === 'nestwell' ? styles.active : ''} ${
-                  project.slug === 'nestwell' && playing ? styles.spinning : ''
-                }`}
+                className={`${styles.discStripItem} ${project.slug === 'nestwell' ? styles.active : ''}`}
                 style={project.discImage ? { backgroundImage: `url(${asset(project.discImage)})` } : undefined}
                 onClick={() => pickDisc(project.slug)}
                 aria-label={project.shortTitle ?? project.title}

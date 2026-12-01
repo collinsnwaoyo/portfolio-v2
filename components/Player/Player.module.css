@@ -438,7 +438,7 @@
 .discStripItem.active {
   border-color: var(--accent-on-dark);
 }
-.discStripItem.active.spinning {
+.discStripItem.active[data-spinning] {
   animation-play-state: running;
 }
 .discStripItem:focus-visible {

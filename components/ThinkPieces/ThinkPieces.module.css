@@ -54,9 +54,12 @@
 
 /* Hidden starting state applied by CSS the moment html.js exists (added
    before first paint), never by a useEffect's gsap.set() once the rows
-   have already rendered — see the comment in ThinkPieces.tsx. */
+   have already rendered — see the comment in ThinkPieces.tsx.
+   :global(.js) — not plain .js — because CSS modules otherwise hash
+   ".js" into a scoped local class that never matches the literal "js"
+   class the head script actually adds to <html>. */
 @media (prefers-reduced-motion: no-preference) {
-  html.js .row {
+  html:global(.js) .row {
     transform: translateX(-24px);
     opacity: 0;
   }

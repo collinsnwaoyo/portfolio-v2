@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import styles from './MyWork.module.css';
 import { getFeaturedProjects } from '../../content/content';
@@ -8,7 +8,12 @@ import { asset } from '../../lib/paths';
 import Player, { type PlayerHandle } from '../Player/Player';
 import { whenNear, prefersReducedMotion } from '../../lib/motion';
 
-function DiscCase({
+// Memoised so a MyWork re-render for an unrelated reason (e.g. the mobile
+// player's open/close state) can never touch this subtree — its props
+// never change for a given disc, so there is nothing to re-render for in
+// the first place, but the spinning disc's DOM node staying untouched is
+// exactly what keeps its CSS animation's own clock running undisturbed.
+const DiscCase = memo(function DiscCase({
   discImage,
   alt,
   size,
@@ -48,7 +53,7 @@ function DiscCase({
       </span>
     </div>
   );
-}
+});
 
 export default function MyWork() {
   const featured = getFeaturedProjects();
@@ -60,6 +65,20 @@ export default function MyWork() {
   const [nestwellPlaying, setNestwellPlaying] = useState(false);
 
   const discRowRef = useRef<HTMLUListElement>(null);
+  const nestwellButtonRef = useRef<HTMLButtonElement>(null);
+
+  // The one and only place data-playing is ever written: an imperative
+  // DOM write on the actual play/pause boundary, not a value baked into
+  // JSX on every render. The CSS spin (MyWork.module.css) keys off this
+  // attribute via animation-play-state — toggling it is the only thing
+  // ever allowed to touch the spinning disc or its ancestors, so the
+  // animation's own clock is never disturbed by anything else re-rendering.
+  useEffect(() => {
+    const btn = nestwellButtonRef.current;
+    if (!btn) return;
+    if (nestwellPlaying) btn.setAttribute('data-playing', 'true');
+    else btn.removeAttribute('data-playing');
+  }, [nestwellPlaying]);
 
   // Avoids useSearchParams(), which would force this whole section out of
   // the static export's prerendered HTML and into a client-only Suspense
@@ -187,10 +206,10 @@ export default function MyWork() {
         <ul className={styles.discRow} ref={discRowRef}>
           <li className={styles.discItem}>
             <button
+              ref={nestwellButtonRef}
               type="button"
               onClick={() => pickDesktopDisc(nestwell.slug)}
               className={styles.discLink}
-              data-playing={nestwellPlaying || undefined}
             >
               <span className={styles.srOnly}>Play {nestwell.title} clip</span>
               <span className={styles.discStage} data-anim="disc" aria-hidden="true">

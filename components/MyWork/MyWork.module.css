@@ -120,14 +120,17 @@
    useEffect's gsap.set() once the row has already painted — the GSAP
    entrance tween in MyWork.tsx animates FROM this exact CSS state TO
    rest and clears its own inline style on completion, so there is never
-   a frame where the disc is visible, then snaps hidden, then reveals. */
+   a frame where the disc is visible, then snaps hidden, then reveals.
+   :global(.js) — not plain .js — because CSS modules otherwise hash
+   ".js" into a scoped local class that never matches the literal "js"
+   class the head script actually adds to <html>. */
 @media (prefers-reduced-motion: no-preference) {
-  html.js [data-anim='disc'] {
+  html:global(.js) [data-anim='disc'] {
     opacity: 0;
     transform: translateY(140px) rotate(-14deg) scale(0.8);
   }
 
-  html.js [data-anim='disc-outcome'] {
+  html:global(.js) [data-anim='disc-outcome'] {
     opacity: 0;
   }
 }
