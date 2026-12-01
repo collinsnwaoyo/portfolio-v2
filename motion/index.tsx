@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { loadMotion, prefersReducedMotion } from './engine';
 import { revealText, revealFadeUp, revealTiles, revealRows, revealImage, parallax, countUp, wireDiscRow } from './reveal';
+import { DiscAnim, DOM_FLAG_SET } from './state';
 
 /**
  * The single owner of every page-level entrance animation (Part 3, Step
@@ -36,7 +37,7 @@ export default function Motion() {
     const images = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal="image"]'));
     const parallaxEls = Array.from(document.querySelectorAll<HTMLElement>('[data-parallax]'));
     const counts = Array.from(document.querySelectorAll<HTMLElement>('[data-count]'));
-    const discRows = Array.from(document.querySelectorAll<HTMLElement>('[data-anim="disc-row"]'));
+    const discRows = Array.from(document.querySelectorAll<HTMLElement>(`[data-anim="${DiscAnim.Row}"]`));
     const all = [...titles, ...bodyCards, ...tiles, ...rows, ...images, ...parallaxEls, ...counts, ...discRows];
 
     if (prefersReducedMotion()) {
@@ -56,8 +57,8 @@ export default function Motion() {
         el.style.transform = 'none';
       });
       discRows.forEach((row) => {
-        row.dataset.floatOn = '1';
-        row.querySelectorAll<HTMLElement>('[data-anim="disc"], [data-anim="disc-outcome"]').forEach((el) => {
+        row.dataset.floatOn = DOM_FLAG_SET;
+        row.querySelectorAll<HTMLElement>(`[data-anim="${DiscAnim.Disc}"], [data-anim="${DiscAnim.Outcome}"]`).forEach((el) => {
           el.style.opacity = '1';
           el.style.transform = 'none';
         });

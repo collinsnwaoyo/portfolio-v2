@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { waitForLoaderState, LoaderState, DOM_FLAG_SET, HeroReveal } from './helpers/state';
 
 // Step 7 (Part 3): the loader is a precise port of the prototype's
 // version B — every frame-change timestamp and the curtain/handover
@@ -80,7 +81,7 @@ test.describe('Step 7: loader sequence timing', () => {
     test.setTimeout(30_000);
     await traceLoader(page);
     await page.goto('./?intro');
-    await page.waitForFunction(() => document.documentElement.dataset.loader === 'done', { timeout: 10_000 });
+    await waitForLoaderState(page, LoaderState.Done, 10_000);
 
     const log = await page.evaluate(() => window.__loaderLog);
 
@@ -98,8 +99,8 @@ test.describe('Step 7: loader sequence timing', () => {
     // own start time from it, since that's not independently observable.
     const runStart = frameTimes[0]! - 150;
 
-    const handoverAt = entry(log, 'data-handover=1')?.t;
-    expect(handoverAt, `data-handover=1 was never recorded — log: ${JSON.stringify(log)}`).toBeDefined();
+    const handoverAt = entry(log, `data-handover=${DOM_FLAG_SET}`)?.t;
+    expect(handoverAt, `data-handover=${DOM_FLAG_SET} was never recorded — log: ${JSON.stringify(log)}`).toBeDefined();
 
     // end = 150 + 5*300 + 250 = 1900ms after run() starts (the spec's
     // "at 1900ms the blue lifts").
@@ -116,13 +117,13 @@ test.describe('Step 7: loader sequence timing', () => {
     test.setTimeout(30_000);
     await traceLoader(page);
     await page.goto('./?intro');
-    await page.waitForFunction(() => document.documentElement.dataset.loader === 'done', { timeout: 10_000 });
+    await waitForLoaderState(page, LoaderState.Done, 10_000);
 
     const log = await page.evaluate(() => window.__loaderLog);
-    const motionGoAt = entry(log, 'data-motion-go=1')?.t;
-    const handoverAt = entry(log, 'data-handover=1')?.t;
-    expect(motionGoAt, `data-motion-go=1 was never recorded — log: ${JSON.stringify(log)}`).toBeDefined();
-    expect(handoverAt, `data-handover=1 was never recorded — log: ${JSON.stringify(log)}`).toBeDefined();
+    const motionGoAt = entry(log, `data-motion-go=${DOM_FLAG_SET}`)?.t;
+    const handoverAt = entry(log, `data-handover=${DOM_FLAG_SET}`)?.t;
+    expect(motionGoAt, `data-motion-go=${DOM_FLAG_SET} was never recorded — log: ${JSON.stringify(log)}`).toBeDefined();
+    expect(handoverAt, `data-handover=${DOM_FLAG_SET} was never recorded — log: ${JSON.stringify(log)}`).toBeDefined();
 
     // Scheduled at end-250 (i.e. 250ms before the handover, inside the
     // portrait hold) — never mid-sequence, never during the handover.
@@ -137,7 +138,9 @@ test.describe('Step 7: loader sequence timing', () => {
   test('the curtain starts lifting right as the handover begins and takes ~1100ms', async ({ page }) => {
     test.setTimeout(30_000);
     await page.goto('./?intro');
-    await page.waitForFunction(() => document.documentElement.dataset.handover === '1', { timeout: 10_000 });
+    await page.waitForFunction((flagSet) => document.documentElement.dataset.handover === flagSet, DOM_FLAG_SET, {
+      timeout: 10_000,
+    });
 
     const curtain = page.locator('[class*="curtain"]');
     const startBox = await curtain.boundingBox();
@@ -173,13 +176,15 @@ test.describe('Step 7: loader sequence timing', () => {
     page,
   }) => {
     test.setTimeout(30_000);
-    await page.addInitScript(() => {
+    await page.addInitScript(
+      (args) => {
+      const { flagSet, kickerAttr } = args;
       window.__handoffLog = [];
       const sampleFor = (ms: number) => {
         const t0 = performance.now();
         const tick = () => {
           const curtain = document.querySelector('[class*="curtain"]') as HTMLElement | null;
-          const kicker = document.querySelector('[data-reveal="kicker"]') as HTMLElement | null;
+          const kicker = document.querySelector(`[data-reveal="${kickerAttr}"]`) as HTMLElement | null;
           const curtainBottom = curtain ? curtain.getBoundingClientRect().bottom : null;
           let kickerTy: number | null = null;
           let kickerHeight: number | null = null;
@@ -201,7 +206,7 @@ test.describe('Step 7: loader sequence timing', () => {
       const attach = () => {
         const html = document.documentElement;
         const mo = new MutationObserver(() => {
-          if (html.dataset.handover === '1') {
+          if (html.dataset.handover === flagSet) {
             mo.disconnect();
             sampleFor(1250);
           }
@@ -210,10 +215,12 @@ test.describe('Step 7: loader sequence timing', () => {
       };
       if (document.documentElement) attach();
       else document.addEventListener('DOMContentLoaded', attach);
-    });
+      },
+      { flagSet: DOM_FLAG_SET, kickerAttr: HeroReveal.Kicker }
+    );
 
     await page.goto('./?intro');
-    await page.waitForFunction(() => document.documentElement.dataset.loader === 'done', { timeout: 10_000 });
+    await waitForLoaderState(page, LoaderState.Done, 10_000);
     await page.waitForTimeout(100);
 
     const log = await page.evaluate(() => window.__handoffLog);
@@ -276,7 +283,7 @@ test.describe('Step 7: loader sequence timing', () => {
   }) => {
     test.setTimeout(30_000);
     await page.goto('./?intro');
-    await page.waitForFunction(() => document.documentElement.dataset.loader === 'running', { timeout: 10_000 });
+    await waitForLoaderState(page, LoaderState.Running, 10_000);
 
     const currentTime = await page.evaluate(() => {
       const mask = document.querySelector('[class*="winMask"]') as HTMLElement | null;
@@ -295,12 +302,12 @@ test.describe('Step 7: loader sequence timing', () => {
 
   test('the FLIP window centre moves toward the hero portrait centre during the handover', async ({ page }) => {
     test.setTimeout(30_000);
-    await page.addInitScript(() => {
+    await page.addInitScript((flagSet) => {
       window.__flipLog = [];
       const attach = () => {
         const html = document.documentElement;
         const mo = new MutationObserver(() => {
-          if (html.dataset.handover === '1') {
+          if (html.dataset.handover === flagSet) {
             mo.disconnect();
             sample();
           }
@@ -328,10 +335,10 @@ test.describe('Step 7: loader sequence timing', () => {
         };
         tick();
       }
-    });
+    }, DOM_FLAG_SET);
 
     await page.goto('./?intro');
-    await page.waitForFunction(() => document.documentElement.dataset.loader === 'done', { timeout: 10_000 });
+    await waitForLoaderState(page, LoaderState.Done, 10_000);
     await page.waitForTimeout(100);
 
     const log = await page.evaluate(() => window.__flipLog);

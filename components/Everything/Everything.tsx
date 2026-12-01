@@ -6,6 +6,7 @@ import styles from './Everything.module.css';
 import { getGridProjects, getProjectCounts, type ProjectKind } from '../../content/content';
 import { nestwellCaseStudy, stubCaseStudies } from '../../content/caseStudies';
 import DeviceCover, { LockTag } from './DeviceCover';
+import { ThemeKey } from '../../motion/state';
 
 type Filter = 'all' | ProjectKind;
 
@@ -47,7 +48,7 @@ export default function Everything() {
   // "tile-cover" attributes below.
 
   return (
-    <section id="case-studies" aria-label="Case studies" className={styles.everything} data-theme="dark">
+    <section id="case-studies" aria-label="Case studies" className={styles.everything} data-theme={ThemeKey.Dark}>
       <div className="page-container">
       <div className={styles.header}>
         <div>

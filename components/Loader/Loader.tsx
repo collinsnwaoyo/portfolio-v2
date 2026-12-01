@@ -5,6 +5,7 @@ import styles from './Loader.module.css';
 import { asset } from '../../lib/paths';
 import { loaderFrames } from '../../content/content';
 import { loadMotion, dispatchHeroPhotoLanded } from '../../motion/engine';
+import { LoaderState, HeroReveal, DOM_FLAG_SET, LOADER_PLAYED_STORAGE_KEY } from '../../motion/state';
 
 // Ported exactly from the prototype's version B (Part 3, Step 7), with
 // two deliberate departures from the prototype's own demo values: every
@@ -18,7 +19,6 @@ const HOP = 'cubic-bezier(0.9, 0, 0.1, 1)';
 const OUT = 'cubic-bezier(0.215, 0.61, 0.355, 1)';
 const SCALES = [0.6, 0.7, 0.8, 0.9, 1];
 const FLIP_MS = 300;
-const STORAGE_KEY = 'loader-played';
 
 /**
  * Loads and decodes every frame's image(s) up front, so the timed
@@ -57,7 +57,7 @@ export default function Loader() {
   // that first paint ever happens, so the very first frame the browser
   // paints already has the window-open animation under way.
   useLayoutEffect(() => {
-    if (document.documentElement.dataset.loader !== 'pending') return;
+    if (document.documentElement.dataset.loader !== LoaderState.Pending) return;
     setActive(true);
   }, []);
 
@@ -90,7 +90,7 @@ export default function Loader() {
     // (it only lifts at 'done', the very end) and everything below,
     // including the handover, plays invisibly underneath it.
     const handoffRaf = requestAnimationFrame(() => {
-      document.documentElement.dataset.loader = 'running';
+      document.documentElement.dataset.loader = LoaderState.Running;
     });
 
     function after(ms: number, fn: () => void) {
@@ -122,11 +122,11 @@ export default function Loader() {
       timers.forEach(clearTimeout);
       anims.forEach((a) => a.cancel());
       cancelAnimationFrame(raf);
-      document.documentElement.dataset.loader = 'done';
+      document.documentElement.dataset.loader = LoaderState.Done;
       delete document.documentElement.dataset.handover;
       delete document.documentElement.dataset.motionGo;
       try {
-        localStorage.setItem(STORAGE_KEY, '1');
+        localStorage.setItem(LOADER_PLAYED_STORAGE_KEY, DOM_FLAG_SET);
       } catch {
         /* ignore */
       }
@@ -145,9 +145,9 @@ export default function Loader() {
     // delays are relative to the handover's own start (Step 9: "kicker
     // rises at +560ms, intro at +940ms, cue at +1300ms").
     function heroIn() {
-      const kicker = document.querySelector<HTMLElement>('[data-reveal="kicker"]');
-      const sub = document.querySelector<HTMLElement>('[data-reveal="sub"]');
-      const cue = document.querySelector<HTMLElement>('[data-reveal="cue"]');
+      const kicker = document.querySelector<HTMLElement>(`[data-reveal="${HeroReveal.Kicker}"]`);
+      const sub = document.querySelector<HTMLElement>(`[data-reveal="${HeroReveal.Sub}"]`);
+      const cue = document.querySelector<HTMLElement>(`[data-reveal="${HeroReveal.Cue}"]`);
       if (kicker) {
         kicker.style.opacity = '1';
         kicker.style.transform = 'translateY(110%)';
@@ -244,7 +244,7 @@ export default function Loader() {
       // too just covers the case where nothing else has yet.
       after(end - 250, () => {
         if (doneRef.current) return;
-        document.documentElement.dataset.motionGo = '1';
+        document.documentElement.dataset.motionGo = DOM_FLAG_SET;
         loadMotion();
       });
 
@@ -256,7 +256,7 @@ export default function Loader() {
         // A real, DOM-observable signal that the handover is actively
         // playing — cleared in finish(), below, once the whole sequence
         // is genuinely over. Skipping the intro never sets this at all.
-        document.documentElement.dataset.handover = '1';
+        document.documentElement.dataset.handover = DOM_FLAG_SET;
 
         // The curtain lifts like a blue sheet pulled up and off —
         // transform only (translateY), never clip-path.
@@ -326,11 +326,11 @@ export default function Loader() {
   }, [active]);
 
   function handleSkip() {
-    document.documentElement.dataset.loader = 'done';
+    document.documentElement.dataset.loader = LoaderState.Done;
     delete document.documentElement.dataset.handover;
     delete document.documentElement.dataset.motionGo;
     try {
-      localStorage.setItem(STORAGE_KEY, '1');
+      localStorage.setItem(LOADER_PLAYED_STORAGE_KEY, DOM_FLAG_SET);
     } catch {
       /* ignore */
     }

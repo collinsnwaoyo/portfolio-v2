@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { waitForLoaderState, LoaderState, PageTheme, HeroReveal } from './helpers/state';
 
 // A theme-layer regression found while verifying Part 3, Step 7/8: the
 // page could go dark during and after the loader (hero shown on the
@@ -26,7 +27,7 @@ declare global {
 const WHITE = 'rgb(255, 255, 255)';
 
 async function instrumentThemeSampling(page: Page) {
-  await page.addInitScript(() => {
+  await page.addInitScript((doneState) => {
     window.__t0 = performance.now();
     window.__themeLog = [];
     const sample = () => {
@@ -47,7 +48,7 @@ async function instrumentThemeSampling(page: Page) {
       // still actively mid-sequence — only 'done' means it's actually
       // over, same reasoning as the null-document-element guard above.
       const loaderState = document.documentElement?.dataset.loader;
-      if (window.__loaderDoneAt === undefined && loaderState === 'done') {
+      if (window.__loaderDoneAt === undefined && loaderState === doneState) {
         window.__loaderDoneAt = performance.now();
       }
       const doneLongEnough = window.__loaderDoneAt !== undefined && performance.now() - window.__loaderDoneAt > 1000;
@@ -55,7 +56,7 @@ async function instrumentThemeSampling(page: Page) {
       if (!doneLongEnough && !hardCap) setTimeout(poll, 100);
     };
     poll();
-  });
+  }, LoaderState.Done);
 }
 
 function assertNeverDarkAtScrollZero(log: Sample[]) {
@@ -63,13 +64,13 @@ function assertNeverDarkAtScrollZero(log: Sample[]) {
   // (the very first sample or two, before the parser gets there) — not
   // yet measurable, not a wrong value, so not an offender.
   const measurable = log.filter((s) => s.bg !== null);
-  const offenders = measurable.filter((s) => s.bg !== WHITE || (s.theme !== null && s.theme !== 'ink'));
+  const offenders = measurable.filter((s) => s.bg !== WHITE || (s.theme !== null && s.theme !== PageTheme.Ink));
   expect(measurable.length, `no sample ever saw a rendered body — log: ${JSON.stringify(log)}`).toBeGreaterThan(0);
   expect(offenders, `theme/bg strayed from white/ink at scroll 0: ${JSON.stringify(offenders)}`).toEqual([]);
 }
 
 async function assertHeroContrastPasses(page: Page) {
-  const contrast = await page.evaluate(() => {
+  const contrast = await page.evaluate((kickerAttr) => {
     function luminance(r: number, g: number, b: number) {
       const [rs, gs, bs] = [r, g, b].map((c) => {
         const v = c / 255;
@@ -82,7 +83,7 @@ async function assertHeroContrastPasses(page: Page) {
       if (!m) return [255, 255, 255];
       return m[1].split(',').map((n) => parseFloat(n));
     }
-    const kicker = document.querySelector('[data-reveal="kicker"], .hero p, h1') as HTMLElement | null;
+    const kicker = document.querySelector(`[data-reveal="${kickerAttr}"], .hero p, h1`) as HTMLElement | null;
     const textColor = kicker ? getComputedStyle(kicker).color : getComputedStyle(document.body).color;
     const bgColor = getComputedStyle(document.body).backgroundColor;
     const [tr, tg, tb] = parseRgb(textColor);
@@ -92,7 +93,7 @@ async function assertHeroContrastPasses(page: Page) {
     const lighter = Math.max(lt, lb);
     const darker = Math.min(lt, lb);
     return (lighter + 0.05) / (darker + 0.05);
-  });
+  }, HeroReveal.Kicker);
   // WCAG AA for normal text is 4.5:1 — ink-on-white comfortably clears it.
   expect(contrast, `hero text/background contrast ratio was ${contrast}`).toBeGreaterThan(4.5);
 }
@@ -102,7 +103,7 @@ test.describe('theme never goes dark around the loader (at scroll 0)', () => {
     test.setTimeout(30_000);
     await instrumentThemeSampling(page);
     await page.goto('./?intro');
-    await page.waitForFunction(() => document.documentElement.dataset.loader === 'done', { timeout: 10_000 });
+    await waitForLoaderState(page, LoaderState.Done, 10_000);
     await page.waitForTimeout(1100);
     const log = await page.evaluate(() => window.__themeLog);
     expect(log.length).toBeGreaterThan(5);
@@ -114,7 +115,7 @@ test.describe('theme never goes dark around the loader (at scroll 0)', () => {
     test.setTimeout(30_000);
     await instrumentThemeSampling(page);
     await page.goto('./');
-    await page.waitForFunction(() => document.documentElement.dataset.loader === 'done', { timeout: 10_000 });
+    await waitForLoaderState(page, LoaderState.Done, 10_000);
     await page.waitForTimeout(1100);
     const log = await page.evaluate(() => window.__themeLog);
     expect(log.length).toBeGreaterThan(5);
@@ -126,11 +127,11 @@ test.describe('theme never goes dark around the loader (at scroll 0)', () => {
     test.setTimeout(30_000);
     await page.goto('./');
     await page.getByRole('button', { name: 'Skip intro' }).click().catch(() => {});
-    await page.waitForFunction(() => document.documentElement.dataset.loader === 'done', { timeout: 10_000 });
+    await waitForLoaderState(page, LoaderState.Done, 10_000);
 
     await instrumentThemeSampling(page);
     await page.reload();
-    await page.waitForFunction(() => document.documentElement.dataset.loader === 'done', { timeout: 10_000 });
+    await waitForLoaderState(page, LoaderState.Done, 10_000);
     await page.waitForTimeout(1100);
     const log = await page.evaluate(() => window.__themeLog);
     expect(log.length).toBeGreaterThan(5);

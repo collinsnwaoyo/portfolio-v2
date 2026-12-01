@@ -1,5 +1,6 @@
 import { loadMotion } from './engine';
 import { EASE, DURATION, STAGGER } from './tokens';
+import { LoaderState, DOM_FLAG_SET, DiscAnim } from './state';
 
 type Gsap = Awaited<ReturnType<typeof loadMotion>>['gsap'];
 type ScrollTrigger = Awaited<ReturnType<typeof loadMotion>>['ScrollTrigger'];
@@ -166,7 +167,7 @@ function ensureGlobalListeners(ScrollTrigger: ScrollTrigger) {
   // ghost-scrub heading moving the whole section underneath everything
   // below it. Each of these re-measures every still-pending reveal, not
   // just whichever one happened to be "near" the change.
-  if (document.documentElement.dataset.loader === 'pending') {
+  if (document.documentElement.dataset.loader === LoaderState.Pending) {
     // 'done' specifically, not merely "not pending": 'running' fires
     // almost immediately (Loader.tsx hands off from the SSR overlay one
     // rAF after mount), long before the hero reveal it drives — the
@@ -174,7 +175,7 @@ function ensureGlobalListeners(ScrollTrigger: ScrollTrigger) {
     // actually finished moving things around underneath it. 'done' is
     // the loader's own genuine end.
     const loaderObserver = new MutationObserver(() => {
-      if (document.documentElement.dataset.loader === 'done') {
+      if (document.documentElement.dataset.loader === LoaderState.Done) {
         loaderObserver.disconnect();
         recacheAllStartYs();
       }
@@ -371,14 +372,14 @@ export function parallax(el: HTMLElement, { gsap }: Loaded) {
  * touched here — this only ever moves the outer wrapper.
  */
 export function wireDiscRow(row: HTMLElement, { gsap, ScrollTrigger }: Loaded) {
-  const discs = Array.from(row.querySelectorAll<HTMLElement>('[data-anim="disc"]'));
-  const outcomes = Array.from(row.querySelectorAll<HTMLElement>('[data-anim="disc-outcome"]'));
+  const discs = Array.from(row.querySelectorAll<HTMLElement>(`[data-anim="${DiscAnim.Disc}"]`));
+  const outcomes = Array.from(row.querySelectorAll<HTMLElement>(`[data-anim="${DiscAnim.Outcome}"]`));
   if (discs.length === 0) return () => {};
 
   return revealOnEnter(row, ScrollTrigger, 0.8, () => {
     const tl = gsap.timeline({
       onComplete: () => {
-        row.dataset.floatOn = '1';
+        row.dataset.floatOn = DOM_FLAG_SET;
         // Step 10's real, 100%-reproducing bug: clearProps removes the
         // inline opacity/transform GSAP had been holding, and
         // globals.css's [data-anim='disc']/[data-anim='disc-outcome']
@@ -390,7 +391,7 @@ export function wireDiscRow(row: HTMLElement, { gsap, ScrollTrigger }: Loaded) {
         // is removed, globals.css's own :not([data-revealed]) guard
         // already excludes these elements, and nothing hides them.
         [...discs, ...outcomes].forEach((el) => {
-          el.dataset.revealed = '1';
+          el.dataset.revealed = DOM_FLAG_SET;
         });
         gsap.set([...discs, ...outcomes], { clearProps: 'opacity,transform' });
       },

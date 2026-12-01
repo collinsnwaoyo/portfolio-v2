@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { waitForLoaderState, LoaderState } from './helpers/state';
 
 // Requirement C (Part 3 standing requirements): no frame over 50ms,
 // at 4x CPU throttle, across the loader, the hero handover, and a full
@@ -48,6 +49,29 @@ async function readLongestTask(page: import('@playwright/test').Page, since = 0,
   );
 }
 
+type Milestone = { label: string; wallClockMs: number };
+
+async function installMilestoneObserver(page: import('@playwright/test').Page) {
+  await page.addInitScript(() => {
+    (window as unknown as { __milestones: Milestone[] }).__milestones = [];
+    const rec = (label: string) =>
+      (window as unknown as { __milestones: Milestone[] }).__milestones.push({
+        label,
+        wallClockMs: performance.timeOrigin + performance.now(),
+      });
+    const attach = () => {
+      const html = document.documentElement;
+      rec(`data-loader=${html.dataset.loader}`);
+      const mo = new MutationObserver((muts) => {
+        for (const m of muts) rec(`${m.attributeName}=${html.getAttribute(m.attributeName!)}`);
+      });
+      mo.observe(html, { attributes: true, attributeFilter: ['data-loader', 'data-handover', 'data-motion-go'] });
+    };
+    if (document.documentElement) attach();
+    else document.addEventListener('DOMContentLoaded', attach);
+  });
+}
+
 test.describe('C: no frame over 50ms at 4x CPU throttle', () => {
   // The loader itself is a deliberate, documented exception (Round B's
   // follow-up to requirement C): the GSAP parse is scheduled inside the
@@ -57,15 +81,95 @@ test.describe('C: no frame over 50ms at 4x CPU throttle', () => {
   // hard longest-task ceiling, this proves the thing that was actually
   // asked for: the *visible* animation never drops a frame despite that
   // task, via a CDP screencast (real painted output, not a timer) sampled
-  // across the whole loader. A generous gap between frames is fine under
-  // 4x throttle; a multi-hundred-ms gap — a genuine stall — is not.
-  test('the loader never visibly drops a frame, even though the GSAP parse blocks the main thread', async ({
+  // across the whole loader.
+  //
+  // Budget tightened from 300ms to 100ms (regression-safety request): a
+  // 300ms gap is a visible stutter, not a generous allowance. Milestones
+  // (data-loader/data-handover/data-motion-go, each stamped with
+  // performance.timeOrigin + performance.now() — the same wall-clock
+  // epoch Date.now() uses) are logged alongside the screencast's own
+  // Date.now() frame timestamps specifically so a failure here reports
+  // *which moment* produced the gap, rather than just a number.
+  test('the loader never visibly drops a frame by more than 100ms, even though the GSAP parse blocks the main thread', async ({
     page,
     context,
   }) => {
     test.setTimeout(30_000);
     const client = await context.newCDPSession(page);
     await client.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await installLongTaskObserver(page);
+    await installMilestoneObserver(page);
+
+    const frameTimes: number[] = [];
+    client.on('Page.screencastFrame', (params) => {
+      frameTimes.push(Date.now());
+      client.send('Page.screencastFrameAck', { sessionId: params.sessionId }).catch(() => {});
+    });
+    await client.send('Page.startScreencast', { format: 'png', everyNthFrame: 1, quality: 30 });
+
+    await page.goto('./?intro');
+    await waitForLoaderState(page, LoaderState.Done, 20_000).catch(() => {});
+    const doneAt = await page.evaluate(() => performance.now());
+    await page.waitForTimeout(300);
+    await client.send('Page.stopScreencast');
+
+    const longest = await readLongestTask(page, 0, doneAt + 50);
+    const milestones = await page.evaluate(
+      () => (window as unknown as { __milestones: Milestone[] }).__milestones
+    );
+    const longTasks = await page.evaluate(
+      () => (window as unknown as { __longTasks: LongTask[] }).__longTasks
+    );
+    const timeOrigin = await page.evaluate(() => performance.timeOrigin);
+    const longestTask = longTasks.reduce((a, b) => (b.duration > (a?.duration ?? -1) ? b : a), undefined as LongTask | undefined);
+    if (longestTask) {
+      const taskStartWall = timeOrigin + longestTask.at;
+      const before2 = milestones.filter((m) => m.wallClockMs <= taskStartWall).pop();
+      console.log(
+        `Loader: longest main-thread task = ${longest.toFixed(1)}ms, starting ${Math.round(taskStartWall - (before2?.wallClockMs ?? taskStartWall))}ms after "${before2?.label ?? '(none)'}"`
+      );
+    } else {
+      console.log(`Loader: longest main-thread task = ${longest.toFixed(1)}ms`);
+    }
+
+    // Drop the first handful of frames (navigation/blank-tab noise, not
+    // the loader's own animation) before measuring gaps.
+    const settled = frameTimes.slice(5);
+    expect(settled.length, 'too few screencast frames captured to judge continuity').toBeGreaterThan(10);
+    let maxGap = 0;
+    let maxGapStart = -1; // wall-clock ms (Date.now() epoch) of the frame right before the gap.
+    for (let i = 1; i < settled.length; i++) {
+      const gap = settled[i] - settled[i - 1];
+      if (gap > maxGap) {
+        maxGap = gap;
+        maxGapStart = settled[i - 1];
+      }
+    }
+    // Which milestone the gap started right after, and which it ended
+    // right before — both wall-clock timestamps, directly comparable to
+    // maxGapStart/maxGapStart+maxGap since both sides use the same
+    // Date.now() epoch (performance.timeOrigin + performance.now() on
+    // the page side).
+    const before = milestones.filter((m) => m.wallClockMs <= maxGapStart).pop();
+    const after = milestones.find((m) => m.wallClockMs >= maxGapStart + maxGap);
+    console.log(
+      `Loader: largest gap between painted frames = ${maxGap}ms, right after "${before?.label ?? '(none)'}" ` +
+        `(${before ? Math.round(maxGapStart - before.wallClockMs) : '?'}ms before the gap) and before "${
+          after?.label ?? '(none)'
+        }" (${after ? Math.round(after.wallClockMs - (maxGapStart + maxGap)) : '?'}ms after the gap)`
+    );
+    expect(
+      maxGap,
+      `a ${maxGap}ms gap between painted frames (right after "${before?.label}", before "${after?.label}") means the loader visibly stalled`
+    ).toBeLessThan(100);
+  });
+
+  test('the loader never visibly drops a frame by more than 50ms with no CPU throttling', async ({
+    page,
+    context,
+  }) => {
+    test.setTimeout(30_000);
+    const client = await context.newCDPSession(page);
     await installLongTaskObserver(page);
 
     const frameTimes: number[] = [];
@@ -76,26 +180,18 @@ test.describe('C: no frame over 50ms at 4x CPU throttle', () => {
     await client.send('Page.startScreencast', { format: 'png', everyNthFrame: 1, quality: 30 });
 
     await page.goto('./?intro');
-    await page
-      .waitForFunction(() => document.documentElement.dataset.loader === 'done', { timeout: 20_000 })
-      .catch(() => {});
-    const doneAt = await page.evaluate(() => performance.now());
+    await waitForLoaderState(page, LoaderState.Done, 20_000).catch(() => {});
     await page.waitForTimeout(300);
     await client.send('Page.stopScreencast');
 
-    const longest = await readLongestTask(page, 0, doneAt + 50);
-    console.log(`Loader: longest main-thread task = ${longest.toFixed(1)}ms (expected, inside the portrait hold)`);
-
-    // Drop the first handful of frames (navigation/blank-tab noise, not
-    // the loader's own animation) before measuring gaps.
     const settled = frameTimes.slice(5);
     expect(settled.length, 'too few screencast frames captured to judge continuity').toBeGreaterThan(10);
     let maxGap = 0;
     for (let i = 1; i < settled.length; i++) {
       maxGap = Math.max(maxGap, settled[i] - settled[i - 1]);
     }
-    console.log(`Loader: largest gap between painted frames = ${maxGap}ms`);
-    expect(maxGap, `a ${maxGap}ms gap between painted frames means the loader visibly stalled`).toBeLessThan(300);
+    console.log(`Loader (unthrottled): largest gap between painted frames = ${maxGap}ms`);
+    expect(maxGap, `a ${maxGap}ms gap between painted frames with no throttling means the loader visibly stalled`).toBeLessThan(50);
   });
 
   test('the hero handover specifically (last ~1.4s of the loader)', async ({ page, context }) => {
@@ -131,9 +227,7 @@ test.describe('C: no frame over 50ms at 4x CPU throttle', () => {
         }, 15_000);
       });
     });
-    await page
-      .waitForFunction(() => document.documentElement.dataset.loader === 'done', { timeout: 20_000 })
-      .catch(() => {});
+    await waitForLoaderState(page, LoaderState.Done, 20_000).catch(() => {});
     const doneAt = await page.evaluate(() => performance.now());
     // Settle briefly before reading the log — not part of the window
     // itself (bounded explicitly below by doneAt), just letting anything

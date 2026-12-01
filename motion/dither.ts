@@ -6,6 +6,8 @@
 // keyboard focus, resize and the settle animation all live here, not
 // scattered across the component.
 
+import { DOM_FLAG_SET } from './state';
+
 const INK = '#0E0E0E';
 const CELL_CSS_PX = 2;
 const HOVER_RADIUS_CSS = 72;
@@ -191,7 +193,7 @@ export function wireDitherPortrait(opts: WireDitherPortraitOptions): () => void 
     // whether that took the full 950ms animation or was instant
     // (reduced motion, skip, a return visit).
     canvas.dataset.progress = String(settled);
-    if (settled >= 1) canvas.dataset.settled = '1';
+    if (settled >= 1) canvas.dataset.settled = DOM_FLAG_SET;
   }
 
   // Drives both the settle animation and the hover-tracking redraw loop

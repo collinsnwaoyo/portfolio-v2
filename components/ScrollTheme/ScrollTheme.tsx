@@ -3,11 +3,12 @@
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { loadMotion } from '../../motion/engine';
+import { LoaderState, ThemeKey, PageTheme } from '../../motion/state';
 
-const THEME_COLORS: Record<string, { bg: string; text: 'ink' | 'paper' }> = {
-  light: { bg: '#ffffff', text: 'ink' },
-  panel: { bg: '#f3f3f1', text: 'ink' },
-  dark: { bg: '#0e0e0e', text: 'paper' },
+const THEME_COLORS: Record<string, { bg: string; text: PageTheme }> = {
+  [ThemeKey.Light]: { bg: '#ffffff', text: PageTheme.Ink },
+  [ThemeKey.Panel]: { bg: '#f3f3f1', text: PageTheme.Ink },
+  [ThemeKey.Dark]: { bg: '#0e0e0e', text: PageTheme.Paper },
 };
 
 const SCROLL_KEY_PREFIX = 'scrollpos:';
@@ -106,10 +107,10 @@ function waitForLoaderToEnd(): Promise<void> {
   // the window this function exists to wait out. Only 'done' (finish()
   // or handleSkip()) — or the loader never having been pending in the
   // first place, which never passes through 'running' at all — resolves.
-  if (html.dataset.loader !== 'pending' && html.dataset.loader !== 'running') return Promise.resolve();
+  if (html.dataset.loader !== LoaderState.Pending && html.dataset.loader !== LoaderState.Running) return Promise.resolve();
   return new Promise((resolve) => {
     const observer = new MutationObserver(() => {
-      if (html.dataset.loader !== 'pending' && html.dataset.loader !== 'running') {
+      if (html.dataset.loader !== LoaderState.Pending && html.dataset.loader !== LoaderState.Running) {
         observer.disconnect();
         resolve();
       }
@@ -147,7 +148,7 @@ async function performReturn() {
   const sections = getSections();
   if (sections.length === 0) return;
 
-  document.documentElement.dataset.loader = 'done';
+  document.documentElement.dataset.loader = LoaderState.Done;
   try {
     await document.fonts?.ready;
   } catch {
@@ -219,7 +220,7 @@ if (typeof window !== 'undefined') {
     const next = document.documentElement.dataset.loader;
     if (next === lastLoaderState) return;
     lastLoaderState = next;
-    if (next === 'done') {
+    if (next === LoaderState.Done) {
       const sections = getSections();
       if (sections.length > 0) recomputeTheme(sections);
     }

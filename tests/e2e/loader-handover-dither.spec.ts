@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { waitForLoaderState, LoaderState, DOM_FLAG_SET } from './helpers/state';
 
 // Step 9 (Part 3), ported from docs/prototypes/handover-dither-prototype.html:
 // the loader window is square so the handover FLIP is a single uniform
@@ -19,12 +20,12 @@ declare global {
 }
 
 async function instrumentHandover(page: Page) {
-  await page.addInitScript(() => {
+  await page.addInitScript((flagSet) => {
     window.__handoverSamples = [];
     const attach = () => {
       const html = document.documentElement;
       const mo = new MutationObserver(() => {
-        if (html.dataset.handover === '1') {
+        if (html.dataset.handover === flagSet) {
           mo.disconnect();
           sample();
         }
@@ -51,7 +52,7 @@ async function instrumentHandover(page: Page) {
       };
       tick();
     }
-  });
+  }, DOM_FLAG_SET);
 }
 
 test.describe('Step 9: handover FLIP and dither settle', () => {
@@ -59,7 +60,7 @@ test.describe('Step 9: handover FLIP and dither settle', () => {
     test.setTimeout(30_000);
     await instrumentHandover(page);
     await page.goto('./?intro');
-    await page.waitForFunction(() => document.documentElement.dataset.loader === 'done', { timeout: 10_000 });
+    await waitForLoaderState(page, LoaderState.Done, 10_000);
     await page.waitForTimeout(100);
 
     const log = await page.evaluate(() => window.__handoverSamples);
@@ -84,7 +85,7 @@ test.describe('Step 9: handover FLIP and dither settle', () => {
     test.setTimeout(30_000);
     await instrumentHandover(page);
     await page.goto('./?intro');
-    await page.waitForFunction(() => document.documentElement.dataset.loader === 'done', { timeout: 10_000 });
+    await waitForLoaderState(page, LoaderState.Done, 10_000);
     await page.waitForTimeout(100);
 
     const log = await page.evaluate(() => window.__handoverSamples);
@@ -103,12 +104,12 @@ test.describe('Step 9: handover FLIP and dither settle', () => {
 
   test('the dither canvas exists and has finished settling by 4400ms', async ({ page }) => {
     test.setTimeout(30_000);
-    await page.addInitScript(() => {
+    await page.addInitScript((flagSet) => {
       window.__t0 = performance.now();
       const attach = () => {
         const html = document.documentElement;
         const mo = new MutationObserver(() => {
-          if (html.dataset.handover === '1') {
+          if (html.dataset.handover === flagSet) {
             mo.disconnect();
             window.__handoverAt = performance.now() - window.__t0;
           }
@@ -117,10 +118,10 @@ test.describe('Step 9: handover FLIP and dither settle', () => {
       };
       if (document.documentElement) attach();
       else document.addEventListener('DOMContentLoaded', attach);
-    });
+    }, DOM_FLAG_SET);
 
     await page.goto('./?intro');
-    await page.waitForFunction(() => document.documentElement.dataset.loader === 'done', { timeout: 10_000 });
+    await waitForLoaderState(page, LoaderState.Done, 10_000);
 
     const canvas = page.locator('#hero-photo canvas');
     await expect(canvas).toHaveCount(1);
@@ -129,7 +130,8 @@ test.describe('Step 9: handover FLIP and dither settle', () => {
     expect(handoverAt, 'data-handover was never observed').not.toBeUndefined();
 
     await page.waitForFunction(
-      () => (document.querySelector('#hero-photo canvas') as HTMLElement | null)?.dataset.settled === '1',
+      (flagSet) => (document.querySelector('#hero-photo canvas') as HTMLElement | null)?.dataset.settled === flagSet,
+      DOM_FLAG_SET,
       { timeout: 10_000 }
     );
     const settledAt = await page.evaluate(() => performance.now() - window.__t0);

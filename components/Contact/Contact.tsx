@@ -2,6 +2,7 @@
 
 import styles from './Contact.module.css';
 import { site } from '../../content/content';
+import { ThemeKey } from '../../motion/state';
 
 // "Let's build." rises char by char — distinct from every other
 // section's line-by-line title treatment, as the page's closing beat.
@@ -9,7 +10,7 @@ import { site } from '../../content/content';
 
 export default function Contact() {
   return (
-    <section id="contact" className={styles.section} aria-labelledby="contact-heading" data-theme="light">
+    <section id="contact" className={styles.section} aria-labelledby="contact-heading" data-theme={ThemeKey.Light}>
       <div className="page-container">
       <h2 id="contact-heading" className={styles.title} data-anim="title" data-split="chars">
         Let&rsquo;s build.

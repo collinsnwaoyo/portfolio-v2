@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { DiscAnim } from './helpers/state';
 
 // One test per conflict flagged in MOTION_AUDIT.md §3 (A-F), each written
 // to fail today and pass once Part 3 fixes it — except where noted, since
@@ -133,7 +134,7 @@ test('G: an instant jump to the bottom of the page reveals every tile, card and 
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await page.waitForTimeout(1200);
 
-  const stuck = await page.evaluate(() => {
+  const stuck = await page.evaluate((discAttr) => {
     const bad: string[] = [];
     // offsetParent is null for a display:none element (or ancestor) — on
     // narrow viewports the desktop disc row is display:none (the mobile
@@ -151,12 +152,12 @@ test('G: an instant jump to the bottom of the page reveals every tile, card and 
       if (el.offsetParent === null) return;
       if (Number(getComputedStyle(el).opacity) < 0.9) bad.push(`row: ${el.className}`);
     });
-    document.querySelectorAll<HTMLElement>('[data-anim="disc"]').forEach((el) => {
+    document.querySelectorAll<HTMLElement>(`[data-anim="${discAttr}"]`).forEach((el) => {
       if (el.offsetParent === null) return;
       if (Number(getComputedStyle(el).opacity) < 0.9) bad.push(`disc: ${el.className}`);
     });
     return bad;
-  });
+  }, DiscAnim.Disc);
 
   expect(stuck).toEqual([]);
 });

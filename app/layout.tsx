@@ -5,6 +5,7 @@ import './globals.css';
 import Loader from '../components/Loader/Loader';
 import ScrollTheme from '../components/ScrollTheme/ScrollTheme';
 import Motion from '../motion';
+import { LoaderState, DOM_FLAG_SET, LOADER_PLAYED_STORAGE_KEY } from '../motion/state';
 
 const interTight = Inter_Tight({
   subsets: ['latin'],
@@ -77,8 +78,11 @@ export default function RootLayout({
             reading as a dead hold followed by a hard cut. */}
         <style
           dangerouslySetInnerHTML={{
-            __html:
-              "#loader-overlay{position:fixed;inset:0;z-index:500;background:#2440ff;pointer-events:none}html[data-loader='running'] #loader-overlay,html[data-loader='done'] #loader-overlay{display:none}",
+            // Baked in at build time from motion/state.ts's own
+            // LoaderState — the one source for these values, even
+            // though this has to ship as a plain string (it runs
+            // before any bundle, including this one, has loaded).
+            __html: `#loader-overlay{position:fixed;inset:0;z-index:500;background:#2440ff;pointer-events:none}html[data-loader='${LoaderState.Running}'] #loader-overlay,html[data-loader='${LoaderState.Done}'] #loader-overlay{display:none}`,
           }}
         />
         <script
@@ -97,8 +101,10 @@ export default function RootLayout({
           // style above keys off of to show or hide the cobalt overlay
           // before anything else paints.
           dangerouslySetInnerHTML={{
-            __html:
-              "document.documentElement.classList.add('js');(function(){try{if('scrollRestoration' in history){history.scrollRestoration='manual';}}catch(e){}try{var forced=new URLSearchParams(location.search).get('intro')!==null;if(forced){document.documentElement.dataset.loader='pending';}else{var played=localStorage.getItem('loader-played')==='1';var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;document.documentElement.dataset.loader=(played||reduce)?'done':'pending';}}catch(e){document.documentElement.dataset.loader='done';}})();",
+            // Same build-time interpolation as the <style> above —
+            // motion/state.ts is the one source, baked into this
+            // otherwise-unavoidable plain string.
+            __html: `document.documentElement.classList.add('js');(function(){try{if('scrollRestoration' in history){history.scrollRestoration='manual';}}catch(e){}try{var forced=new URLSearchParams(location.search).get('intro')!==null;if(forced){document.documentElement.dataset.loader='${LoaderState.Pending}';}else{var played=localStorage.getItem('${LOADER_PLAYED_STORAGE_KEY}')==='${DOM_FLAG_SET}';var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;document.documentElement.dataset.loader=(played||reduce)?'${LoaderState.Done}':'${LoaderState.Pending}';}}catch(e){document.documentElement.dataset.loader='${LoaderState.Done}';}})();`,
           }}
         />
       </head>

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { nestwellCaseStudy, stubCaseStudies } from '../../content/caseStudies';
 import { thinkPieces } from '../../content/content';
+import { waitForLoaderState, LoaderState } from './helpers/state';
 
 // Every route that renders an h1 or h2: the homepage (all six sections),
 // every case study (the full Nestwell page and the four stub pages),
@@ -117,9 +118,7 @@ for (const route of ROUTES) {
     await page.evaluate(() => document.fonts.ready);
     if (route === './') {
       await page.getByRole('button', { name: 'Skip intro' }).click().catch(() => {});
-      await page
-        .waitForFunction(() => document.documentElement.dataset.loader === 'done', { timeout: 5000 })
-        .catch(() => {});
+      await waitForLoaderState(page, LoaderState.Done, 5000).catch(() => {});
     }
 
     await scrollThroughPage(page);

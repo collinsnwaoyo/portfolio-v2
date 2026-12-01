@@ -1,3 +1,5 @@
+import { LoaderState, DOM_FLAG_SET } from './state';
+
 // Shared GSAP loader: every component that needs scroll-driven motion
 // calls loadMotion() instead of importing gsap itself, so the ~150KB of
 // gsap/ScrollTrigger/SplitText is fetched (and registered) exactly once,
@@ -46,7 +48,8 @@ function waitForLoaderClear(): Promise<void> {
     // out. Only data-motion-go (the portrait-hold signal) or the loader
     // never having been pending in the first place (skip/return/no-loader
     // — none of which ever pass through 'running' at all) release it.
-    const isGo = () => html.dataset.loader === 'done' || html.dataset.loader === undefined || html.dataset.motionGo === '1';
+    const isGo = () =>
+      html.dataset.loader === LoaderState.Done || html.dataset.loader === undefined || html.dataset.motionGo === DOM_FLAG_SET;
     loaderClear = isGo()
       ? Promise.resolve()
       : new Promise<void>((resolve) => {
@@ -124,7 +127,7 @@ export function waitForHeroPhotoLanding(): Promise<{ animate: boolean }> {
   // 'pending' and 'running' genuinely have a landing still to come;
   // everything else (done, skipped, never pending at all) means there
   // is no handover left to wait for.
-  if (state !== 'pending' && state !== 'running') {
+  if (state !== LoaderState.Pending && state !== LoaderState.Running) {
     return Promise.resolve({ animate: false });
   }
   return ensureHeroPhotoLandedPromise();

@@ -6,6 +6,7 @@ import { site } from '../../content/content';
 import { asset } from '../../lib/paths';
 import { prefersReducedMotion, waitForHeroPhotoLanding } from '../../motion/engine';
 import { wireDitherPortrait, wireBandAlignment } from '../../motion/dither';
+import { ThemeKey, HeroReveal } from '../../motion/state';
 
 const SKILLS = [
   'Product strategy',
@@ -72,7 +73,7 @@ export default function Hero() {
   }, []);
 
   return (
-    <section ref={heroRef} className={styles.hero} data-theme="light">
+    <section ref={heroRef} className={styles.hero} data-theme={ThemeKey.Light}>
       <div ref={bandRef} className={styles.marquee} aria-hidden="true">
         <Track />
       </div>
@@ -138,16 +139,16 @@ export default function Hero() {
       <div className={styles.below}>
         <h1 className={styles.kicker}>
           <span className={styles.lineClip}>
-            <span className={styles.lineInner} data-testid="font-mono" data-reveal="kicker">
+            <span className={styles.lineInner} data-testid="font-mono" data-reveal={HeroReveal.Kicker}>
               A senior product designer who also ships
             </span>
           </span>
         </h1>
-        <p className={styles.sub} data-testid="font-body" data-reveal="sub">
+        <p className={styles.sub} data-testid="font-body" data-reveal={HeroReveal.Sub}>
           Nine years turning messy, rule-heavy products into simple ones. Fintech, proptech,
           compliance and AI tools. Now I build them too.
         </p>
-        <span className={styles.scroll} data-reveal="cue">
+        <span className={styles.scroll} data-reveal={HeroReveal.Cue}>
           Scroll to view my work
         </span>
       </div>

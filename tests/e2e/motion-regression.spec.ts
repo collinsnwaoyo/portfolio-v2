@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { LoaderState, PageTheme, DiscAnim } from './helpers/state';
 
 // Part 2 of the motion audit: encodes every behaviour agreed in the audit
 // (MOTION_AUDIT.md) as a Playwright test. Run at 1440x900 and 390x844 via
@@ -39,7 +40,7 @@ test('loader overlay structurally covers the whole page before data-loader flips
   });
 
   // Fresh visitor: nothing played yet, loader is pending.
-  expect(state.loaderState).toBe('pending');
+  expect(state.loaderState).toBe(LoaderState.Pending);
   expect(state.overlayExists).toBe(true);
   expect(state.display).not.toBe('none');
   expect(state.position).toBe('fixed');
@@ -81,7 +82,7 @@ test('a direct #case-studies load lands on the grid with the dark theme applied'
   if (box) expect(box.y).toBeLessThan(150);
 
   const theme = await page.evaluate(() => document.body.dataset.pageTheme);
-  expect(theme).toBe('paper'); // dark section => light (paper) text on body
+  expect(theme).toBe(PageTheme.Paper); // dark section => light (paper) text on body
 });
 
 test('browser back from a case study returns to the grid with the dark theme applied', async ({ page }) => {
@@ -107,7 +108,7 @@ test('browser back from a case study returns to the grid with the dark theme app
   if (box) expect(box.y).toBeGreaterThan(-500);
   if (box) expect(box.y).toBeLessThan(500);
   const theme = await page.evaluate(() => document.body.dataset.pageTheme);
-  expect(theme).toBe('paper');
+  expect(theme).toBe(PageTheme.Paper);
 });
 
 // ---- 4. The first screen genuinely cuts through "My work." ----
@@ -132,13 +133,13 @@ test('below-the-fold body/card/disc/tile/row reveal targets are not visible at f
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(50); // after the blocking head script runs, before any scroll
 
-  const offenders = await page.evaluate(() => {
+  const offenders = await page.evaluate((discAttrs) => {
     const vh = window.innerHeight;
     const selectors = [
       '[data-anim="body"]',
       '[data-anim="card"]',
-      '[data-anim="disc"]',
-      '[data-anim="disc-outcome"]',
+      `[data-anim="${discAttrs.disc}"]`,
+      `[data-anim="${discAttrs.outcome}"]`,
       '[data-reveal="image"]',
     ];
     const bad: string[] = [];
@@ -151,7 +152,7 @@ test('below-the-fold body/card/disc/tile/row reveal targets are not visible at f
       if (!hidden) bad.push(`${el.tagName}.${el.className} opacity=${opacity} clip-path=${cs.clipPath}`);
     });
     return bad;
-  });
+  }, { disc: DiscAnim.Disc, outcome: DiscAnim.Outcome });
 
   expect(offenders).toEqual([]);
 });
@@ -210,65 +211,53 @@ test('desktop: the Nestwell disc stays visible and its spin never jumps backward
 });
 
 // ---- 7. Unmute is under 150ms with no restart ----
+// Moved to its own file, tests/e2e/unmute-latency.spec.ts, and into the
+// serial motion gate (regression-safety request #1): check:motion's
+// --repeat-each=10 caught this failing 2/10 times here, under the same
+// multi-worker contention as every other sub-150ms budget in this
+// pass — confirmed by a clean 10/10 once run alone.
 
-test('unmuting the TV is near-instant and never restarts the clip', async ({ page }) => {
-  test.skip(!isDesktop(page), 'TV placement is desktop-only');
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Skip intro' }).click().catch(() => {});
-  await page.locator('#work').scrollIntoViewIfNeeded();
+// ---- 8. Grid hover ring is complete, and the cover image zooms ----
 
-  const audio = page.locator('#work audio');
-  await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.paused), { timeout: 5000 }).toBe(false);
-  await page.waitForTimeout(1500); // let it play forward a bit so currentTime > 0
-
-  const before = await audio.evaluate((el: HTMLAudioElement) => el.currentTime);
-  expect(before).toBeGreaterThan(0.3);
-
-  // Measured in-page (rAF polling) rather than round-tripping through
-  // Playwright's own expect.poll, which adds Node<->browser IPC latency to
-  // every check and would overstate the real unmute delay.
-  const measurePromise = page.evaluate(() => {
-    return new Promise<number>((resolve) => {
-      const audioEl = document.querySelector('#work audio') as HTMLAudioElement;
-      const t0 = performance.now();
-      function check() {
-        if (!audioEl.muted) {
-          resolve(performance.now() - t0);
-        } else {
-          requestAnimationFrame(check);
-        }
-      }
-      requestAnimationFrame(check);
-    });
-  });
-  await page.getByRole('button', { name: 'Turn sound on' }).click();
-  const elapsed = await measurePromise;
-
-  const after = await audio.evaluate((el: HTMLAudioElement) => el.currentTime);
-  expect(after).toBeGreaterThanOrEqual(before - 0.05); // continuous, not reset to 0
-  expect(elapsed).toBeLessThan(150);
-});
-
-// ---- 8. Grid hover ring is complete ----
-
-test('a hovered grid tile shows a complete, unclipped focus ring', async ({ page }) => {
+test('a hovered grid tile shows a complete, unclipped focus ring, and its cover image zooms', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Skip intro' }).click().catch(() => {});
   await page.locator('#case-studies').scrollIntoViewIfNeeded();
   const firstTileButton = page.locator('#case-studies li a, #case-studies li button').first();
   const cover = firstTileButton.locator('[class*="tileCover"]').first();
+  // Everything.module.css: the browser/phone/disc cover image itself zooms
+  // on hover (scale(1.05)), separately from the device mock's own lift —
+  // a GAP found while writing BEHAVIOURS.md (only the ring was tested).
+  const coverImg = firstTileButton
+    .locator('[class*="browserImg"], [class*="coverImageTag"], [class*="coverDiscDisc"]')
+    .first();
 
   const before = await cover.evaluate((el) => getComputedStyle(el, '::after').opacity);
+  const scaleBefore = await coverImg.evaluate((el) => getComputedStyle(el).transform);
   await firstTileButton.hover();
   await page.waitForTimeout(400);
   const after = await cover.evaluate((el) => {
     const cs = getComputedStyle(el, '::after');
     return { opacity: cs.opacity, boxShadow: cs.boxShadow, overflowAncestorHidden: getComputedStyle(el).overflow };
   });
+  const scaleAfter = await coverImg.evaluate((el) => getComputedStyle(el).transform);
 
   expect(Number(before)).toBeLessThan(1);
   expect(Number(after.opacity)).toBe(1);
   expect(after.boxShadow).toMatch(/inset/);
+
+  function scaleXOf(transform: string): number {
+    if (transform === 'none') return 1;
+    const m = transform.match(/matrix\(([^)]+)\)/);
+    return m ? Number(m[1].split(',')[0].trim()) : 1;
+  }
+  const scaleXBefore = scaleXOf(scaleBefore);
+  const scaleXAfter = scaleXOf(scaleAfter);
+  expect(scaleXBefore, `cover image was already scaled before hover: ${scaleBefore}`).toBeLessThan(1.02);
+  expect(
+    scaleXAfter,
+    `cover image did not zoom on hover — before: ${scaleBefore}, after: ${scaleAfter}`
+  ).toBeGreaterThan(1.02);
 });
 
 // ---- 10. No href="#" anywhere in the hydrated DOM ----

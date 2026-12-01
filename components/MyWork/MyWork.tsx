@@ -8,6 +8,7 @@ import { asset } from '../../lib/paths';
 import Player, { type PlayerHandle } from '../Player/Player';
 import { loadMotion, prefersReducedMotion } from '../../motion/engine';
 import { scrubGhostReveal } from '../../motion/reveal';
+import { ThemeKey, ScrubTarget, DiscAnim } from '../../motion/state';
 
 // Memoised so a MyWork re-render for an unrelated reason (e.g. the mobile
 // player's open/close state) can never touch this subtree — its props
@@ -163,7 +164,7 @@ export default function MyWork() {
   }
 
   return (
-    <section id="work" className={styles.work} aria-label="My work" data-theme="panel">
+    <section id="work" className={styles.work} aria-label="My work" data-theme={ThemeKey.Panel}>
       <div className="page-container">
       <div className={styles.header}>
         <div>
@@ -177,11 +178,11 @@ export default function MyWork() {
               elsewhere): a 60px translate would run past the old
               titleClip wrapper's own (much narrower) clip region, which
               only ever needed to cover a descender, not a 60px offset. */}
-          <h2 ref={titleRef} className={styles.title} data-scrub="mywork-title">
+          <h2 ref={titleRef} className={styles.title} data-scrub={ScrubTarget.MyworkTitle}>
             My work.
           </h2>
         </div>
-        <p ref={descRef} className={styles.desc} data-scrub="mywork-desc">
+        <p ref={descRef} className={styles.desc} data-scrub={ScrubTarget.MyworkDesc}>
           Tap a case for a 30-second walkthrough, in my own voice.
         </p>
       </div>
@@ -189,7 +190,7 @@ export default function MyWork() {
       <div className={styles.bodyDesktop}>
         <Player ref={playerRef} placement="tv" startWithSound={startWithSound} onPlayingChange={setNestwellPlaying} />
 
-        <ul className={styles.discRow} ref={discRowRef} data-anim="disc-row">
+        <ul className={styles.discRow} ref={discRowRef} data-anim={DiscAnim.Row}>
           <li className={styles.discItem}>
             <button
               ref={nestwellButtonRef}
@@ -198,11 +199,11 @@ export default function MyWork() {
               className={styles.discLink}
             >
               <span className={styles.srOnly}>Play {nestwell.title} clip</span>
-              <span className={styles.discStage} data-anim="disc" aria-hidden="true">
+              <span className={styles.discStage} data-anim={DiscAnim.Disc} aria-hidden="true">
                 <DiscCase discImage={nestwell.discImage!} alt="" />
               </span>
               <span className={styles.nowPlaying}>● NOW PLAYING</span>
-              <span className={styles.discOutcome} data-anim="disc-outcome">
+              <span className={styles.discOutcome} data-anim={DiscAnim.Outcome}>
                 {nestwell.outcome}
               </span>
             </button>
@@ -215,7 +216,7 @@ export default function MyWork() {
                 className={styles.discLink}
               >
                 <span className={styles.srOnly}>Open {project.title} case study</span>
-                <span className={styles.discStage} data-anim="disc" aria-hidden="true">
+                <span className={styles.discStage} data-anim={DiscAnim.Disc} aria-hidden="true">
                   <DiscCase
                     discImage={project.discImage!}
                     alt=""
@@ -226,7 +227,7 @@ export default function MyWork() {
                   {String(i + 2).padStart(2, '0')}{' '}
                   {(project.shortTitle ?? project.title).toUpperCase()}
                 </span>
-                <span className={styles.discOutcome} data-anim="disc-outcome">
+                <span className={styles.discOutcome} data-anim={DiscAnim.Outcome}>
                   {project.outcome}
                 </span>
               </button>

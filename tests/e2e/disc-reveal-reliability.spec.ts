@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { DiscAnim, discAnimSelector } from './helpers/state';
 
 // Part 3, Step 10: discs intermittently stayed invisible after a cold
 // load (labels visible — plain text, never hidden — discs not). 60 cold
@@ -54,7 +55,7 @@ for (const size of WIDTHS) {
         });
         await page.waitForTimeout(1500);
 
-        const discs = page.locator('[data-anim="disc"]');
+        const discs = page.locator(discAnimSelector(DiscAnim.Disc));
         const count = await discs.count();
         expect(count, 'no discs found on the page').toBeGreaterThan(0);
 

@@ -5,6 +5,7 @@ import styles from './WhatIDo.module.css';
 import { whenNear, loadMotion, prefersReducedMotion } from '../../motion/engine';
 import { FLAGS } from '../../motion/flags';
 import { industries } from '../../content/content';
+import { ThemeKey } from '../../motion/state';
 
 const INITIAL_WORDS = ['logistics', 'energy', 'betting', 'compliance', 'AI', 'property'];
 
@@ -160,7 +161,7 @@ export default function WhatIDo() {
   }, []);
 
   return (
-    <section ref={sectionRef} className={styles.section} aria-labelledby="what-i-do-heading" data-theme="light">
+    <section ref={sectionRef} className={styles.section} aria-labelledby="what-i-do-heading" data-theme={ThemeKey.Light}>
       <div className="page-container">
       <h2 className={styles.statement} id="what-i-do-heading">
         <span className={styles.muted}>
