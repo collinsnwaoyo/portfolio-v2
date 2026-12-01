@@ -19,8 +19,12 @@
      only the top half of "My work." sits in the first screen, never the
      whole heading. Seamless because both sections share the same
      painted background (the fixed scroll-theme layer, document.body) —
-     there's nothing for an overlap seam to come from. */
-  margin-top: -67px;
+     there's nothing for an overlap seam to come from.
+     Retuned for Part 3, Step 8's extra space above the scroll cue (48px
+     desktop / 32px mobile, up from a bare 12px/10px gap) — that grows
+     the hero's own rendered height by the same amount, which this value
+     has to pull back out, or the heading drops entirely below the fold. */
+  margin-top: -131px;
   padding: 24px 0 110px;
 }
 
@@ -39,24 +43,6 @@
   letter-spacing: -0.06em;
 }
 
-/* Rises in with the hero at the end of the loader (Loader.tsx heroIn()),
-   the same clipped-line technique as the hero's own kicker/sub — not a
-   scroll reveal, since the heading's top half is already in the first
-   screen. */
-.titleClip {
-  display: block;
-  overflow: visible;
-  /* Not overflow:hidden — the title's 0.9 line-height is tighter than the
-     font's own metrics, and a tight overflow box clips the "y" descender
-     mid-reveal. clip-path contains the slide the same way but with room
-     on every side for the glyphs themselves, never the text. */
-  clip-path: inset(-0.35em -0.1em -0.25em -0.1em);
-}
-
-.titleInner {
-  display: block;
-}
-
 .desc {
   margin: 0;
   max-width: 360px;
@@ -71,12 +57,22 @@
   align-items: center;
   gap: 40px;
   margin-top: 56px;
-  /* The TV (680px) and disc row (~954px) are fixed-width; below that,
-     scroll internally instead of forcing the page wider. contain stops
-     that scrollable width from leaking into the document's own. */
   max-width: 100%;
-  overflow-x: auto;
-  contain: layout;
+  /* Never overflow:auto/scroll here — no element on the page may create
+     its own scroll bars (every scroll happens at the document level,
+     ScrollTheme.tsx's job). This used to scroll internally rather than
+     force the page wider (the TV at 680px and disc row at ~954px are
+     both fixed-width), but overflow-x:auto also computes overflow-y to
+     auto per the CSS spec (one axis auto, the other left as its
+     default 'visible', isn't allowed — the visible one becomes auto
+     too) — and the disc row's own entrance (globals.css's
+     [data-anim='disc']: translateY(140px) rotate(-14deg) scale(0.8))
+     overflows that auto *vertically*, which is what was producing a
+     vertical scroll bar here, with every disc scrolled out of view
+     behind it. Plain overflow:visible instead: anything genuinely wider
+     than the viewport is clipped by html/body's own overflow-x:hidden
+     (globals.css) further up, same as the marquee already relies on. */
+  overflow: visible;
 }
 
 .discRow {
@@ -286,7 +282,7 @@
 
 @media (max-width: 640px) {
   .work {
-    margin-top: -53px;
+    margin-top: -113px;
     padding: 28px 0 44px;
   }
 

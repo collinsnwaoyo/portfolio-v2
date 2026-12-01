@@ -74,6 +74,50 @@ function applyInstantTheme(sections: HTMLElement[], index: number) {
   document.body.dataset.pageTheme = theme.text;
 }
 
+// Plain JS, no GSAP: the one function that decides which theme is
+// correct for the current scroll position. This is the actual source of
+// truth on load, on a bfcache pageshow, and once the loader ends (see
+// the module-level listeners below) — never something that waits on
+// loadMotion(). ScrollTrigger (startCrossfade, further down) only takes
+// over the smooth scrubbed cross-fade between sections once GSAP has
+// actually loaded; until then, and at each of those three moments, this
+// is what keeps the body's colour and data-pageTheme correct.
+function recomputeTheme(sections: HTMLElement[]) {
+  applyInstantTheme(sections, currentSectionIndex(sections));
+}
+
+// The crossfade's own ScrollTrigger setup (startCrossfade, further down)
+// waits for this before it ever creates a single trigger. Nothing
+// *needs* it before the loader ends — nothing can have scrolled yet,
+// scroll position is still 0, and recomputeTheme (the plain-JS function
+// above) is already keeping body's colour correct the whole time — so
+// setting it up early just means GSAP is evaluating every section's
+// ScrollTrigger and rendering a body-backgroundColor tween for each one
+// while the loader is still mid-sequence, for no benefit. That turned
+// out not to be free: with every section's crossfade live that early,
+// axe flagged a genuine color-contrast false positive on later sections
+// styled for their own (not-yet-applied) dark theme (smoke.spec.ts) —
+// found and fixed in the same round this comment was added.
+function waitForLoaderToEnd(): Promise<void> {
+  const html = document.documentElement;
+  // 'running' (Loader.tsx's own hand-off from the SSR overlay, set one
+  // rAF after mount) is deliberately not treated as "ended" — a genuine
+  // play-through is still actively mid-sequence then, which is exactly
+  // the window this function exists to wait out. Only 'done' (finish()
+  // or handleSkip()) — or the loader never having been pending in the
+  // first place, which never passes through 'running' at all — resolves.
+  if (html.dataset.loader !== 'pending' && html.dataset.loader !== 'running') return Promise.resolve();
+  return new Promise((resolve) => {
+    const observer = new MutationObserver(() => {
+      if (html.dataset.loader !== 'pending' && html.dataset.loader !== 'running') {
+        observer.disconnect();
+        resolve();
+      }
+    });
+    observer.observe(html, { attributes: true, attributeFilter: ['data-loader'] });
+  });
+}
+
 function resolveReturnTarget(): HTMLElement | number | null {
   if (location.hash) {
     const el = document.getElementById(location.hash.slice(1));
@@ -126,7 +170,7 @@ async function performReturn() {
     else target.scrollIntoView();
   }
 
-  applyInstantTheme(sections, currentSectionIndex(sections));
+  recomputeTheme(sections);
   sections.forEach((s) => {
     s.style.background = 'transparent';
   });
@@ -159,6 +203,27 @@ if (typeof window !== 'undefined') {
       performReturn();
     }
   });
+
+  // Re-derives the theme, plain JS, the moment the loader actually ends
+  // (a genuine play-through's finish(), or handleSkip() — both flip
+  // data-loader to 'done') — a real signal, not a guessed delay, and
+  // independent of whether GSAP/ScrollTrigger has loaded yet. 'running'
+  // (set one rAF after Loader.tsx mounts, handing off from the SSR
+  // overlay to its own curtain) is deliberately not "ended" — the
+  // sequence is still actively playing then. Module-level, not routed
+  // through the component effect below: the loader can finish well
+  // after mount, and nothing about its own lifecycle is tied to a React
+  // re-render.
+  let lastLoaderState = document.documentElement.dataset.loader;
+  new MutationObserver(() => {
+    const next = document.documentElement.dataset.loader;
+    if (next === lastLoaderState) return;
+    lastLoaderState = next;
+    if (next === 'done') {
+      const sections = getSections();
+      if (sections.length > 0) recomputeTheme(sections);
+    }
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-loader'] });
 }
 
 export default function ScrollTheme() {
@@ -183,7 +248,7 @@ export default function ScrollTheme() {
         await performReturn();
         if (cancelled) return;
       } else {
-        applyInstantTheme(sections, 0);
+        recomputeTheme(sections);
       }
       if (cancelled) return;
 
@@ -215,7 +280,11 @@ export default function ScrollTheme() {
       function startCrossfade() {
         if (started) return;
         started = true;
-        loadMotion().then(({ gsap, ScrollTrigger }) => {
+        // Resolves instantly for a return/skip (data-loader is already
+        // not 'pending' by the time either reaches here) — only a
+        // genuine play-through actually waits, and only until the
+        // loader's own data-loader flip, not an arbitrary delay.
+        waitForLoaderToEnd().then(loadMotion).then(({ gsap, ScrollTrigger }) => {
           if (cancelled) return;
           const triggers: InstanceType<typeof ScrollTrigger>[] = [];
           sections.forEach((section, i) => {
@@ -245,26 +314,21 @@ export default function ScrollTheme() {
         });
       }
 
-      // A return (or a landing already past section 1) needs the
-      // crossfade's triggers set up immediately — section 1 may already
-      // be scrolled out of view, so a lazy observer watching it would
-      // never fire.
-      if (isReturn || startIndex > 0) {
-        startCrossfade();
-        return;
-      }
-
-      const gsapIO = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((e) => e.isIntersecting)) {
-            gsapIO.disconnect();
-            startCrossfade();
-          }
-        },
-        { threshold: sections.length > 1 ? 0.5 : 0 }
-      );
-      gsapIO.observe(sections[Math.min(1, sections.length - 1)]);
-      cleanup = () => gsapIO.disconnect();
+      // Used to wait for section 1 to scroll into view before setting the
+      // crossfade's triggers up, on the assumption that GSAP itself was
+      // still being lazily loaded at that point. That's no longer true —
+      // the loader now always loads GSAP eagerly (Part 3, Step 7's
+      // portrait-hold prefetch, and MyWork's own ghost-scrub wiring on
+      // mount), every single visit, loader or not — so scroll position
+      // is no longer a meaningful signal for "is GSAP ready". The actual
+      // gate that matters now lives inside startCrossfade() itself
+      // (waitForLoaderToEnd): creating every section's ScrollTrigger
+      // while the loader is still playing turned out not to be free —
+      // that's what was producing a resting-state axe color-contrast
+      // false positive on sections styled for a theme that hadn't been
+      // crossfaded in yet (smoke.spec.ts), found and fixed in the same
+      // round this comment was added.
+      startCrossfade();
     }
 
     init();

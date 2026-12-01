@@ -323,3 +323,41 @@ export function countUp(el: HTMLElement, { gsap, ScrollTrigger }: Loaded) {
     });
   });
 }
+
+/**
+ * The first screen's "ghost" entrance (Part 3, Step 8): My work's title
+ * and its explainer paragraph sit below the fold at opacity 0.2,
+ * translateY(60px) on load (the CSS pre-paint state — see globals.css's
+ * [data-scrub] rule, which applies unconditionally, not just while
+ * html.js — this is their resting ghost state, not just a pre-paint
+ * flash guard). Scrubbed, not triggered: from the very top of the page
+ * (scrollY 0) to the moment the title's own top reaches 30% of the
+ * viewport, they animate up to full opacity/position in lockstep with
+ * scroll position — scroll back up and they return to the ghost state,
+ * exactly like any other scrub (ScrollTrigger's own scrub option, not a
+ * once:true trigger). The explainer runs the same range but starts 10%
+ * into it, ending at the same point, so it visibly follows the title in.
+ * Everything else in the section (the TV, the discs) is unaffected —
+ * motion/index.tsx's own ordinary once:true reveals still own those.
+ */
+export function scrubGhostReveal(titleEl: HTMLElement, descEl: HTMLElement | null, { gsap }: Loaded) {
+  const endY = Math.max(1, titleEl.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.3);
+
+  const tl = gsap.timeline({
+    scrollTrigger: {
+      trigger: document.body,
+      start: 0,
+      end: endY,
+      scrub: 0.6,
+    },
+  });
+  tl.fromTo(titleEl, { opacity: 0.2, y: 60 }, { opacity: 1, y: 0, ease: 'none', duration: 1 }, 0);
+  if (descEl) {
+    tl.fromTo(descEl, { opacity: 0.2, y: 60 }, { opacity: 1, y: 0, ease: 'none', duration: 0.9 }, 0.1);
+  }
+
+  return () => {
+    tl.scrollTrigger?.kill();
+    tl.kill();
+  };
+}

@@ -98,6 +98,18 @@ pre {
   html.js [data-reveal='image'] {
     clip-path: inset(0% 0% 100% 0%);
   }
+
+  /* My work's title and explainer (Part 3, Step 8): a "ghost" resting
+     state, not fully hidden — they must show, faintly, on load, since
+     they're scrubbed to scroll position (motion/reveal.ts's
+     scrubGhostReveal) rather than triggered once. Deliberately
+     unconditional (not gated on data-loader), unlike every rule above:
+     this is their state until the user actually scrolls, loader or not,
+     not just a pre-paint guard. */
+  html.js [data-scrub] {
+    opacity: 0.2;
+    transform: translateY(60px);
+  }
 }
 
 /* Shared content column: every section's header and body line up inside

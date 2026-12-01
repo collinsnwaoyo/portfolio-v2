@@ -1,10 +1,19 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import styles from './Loader.module.css';
 import { asset } from '../../lib/paths';
 import { loaderFrames } from '../../content/content';
+import { loadMotion } from '../../motion/engine';
 
+// Ported exactly from the prototype's version B (Part 3, Step 7), with
+// two deliberate departures from the prototype's own demo values: every
+// movement here is transform/opacity only — the prototype's window-open
+// and curtain are both clip-path, replaced below with a scaled mask and
+// a translateY curtain — and the handover is a genuine FLIP computed
+// from #hero-photo's real rect, not the prototype's hard-coded
+// translate/scale numbers (which only existed because its own decorative
+// portrait has no equivalent to measure).
 const HOP = 'cubic-bezier(0.9, 0, 0.1, 1)';
 const OUT = 'cubic-bezier(0.215, 0.61, 0.355, 1)';
 const SCALES = [0.6, 0.7, 0.8, 0.9, 1];
@@ -32,27 +41,54 @@ function preloadFrames(): Promise<void> {
 export default function Loader() {
   const [active, setActive] = useState(false);
   const winRef = useRef<HTMLDivElement>(null);
+  const maskRef = useRef<HTMLDivElement>(null);
+  const curtainRef = useRef<HTMLDivElement>(null);
   const countRef = useRef<HTMLSpanElement>(null);
   const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
   const doneRef = useRef(false);
 
-  useEffect(() => {
+  // useLayoutEffect, not useEffect, on both of these: the window must
+  // start opening at 0ms from mount, not 0ms-plus-a-wasted-paint. With
+  // useEffect, this mount check and the run()-triggering effect below
+  // each wait for a browser paint before firing — active flips true,
+  // the browser paints the still-closed window, *then* run() starts.
+  // useLayoutEffect runs both synchronously in the same commit, before
+  // that first paint ever happens, so the very first frame the browser
+  // paints already has the window-open animation under way.
+  useLayoutEffect(() => {
     if (document.documentElement.dataset.loader !== 'pending') return;
     setActive(true);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active) return;
 
     const winMaybe = winRef.current;
+    const maskMaybe = maskRef.current;
+    const curtainMaybe = curtainRef.current;
     const countMaybe = countRef.current;
-    if (!winMaybe || !countMaybe) return;
+    if (!winMaybe || !maskMaybe || !curtainMaybe || !countMaybe) return;
     const win: HTMLDivElement = winMaybe;
+    const mask: HTMLDivElement = maskMaybe;
+    const curtain: HTMLDivElement = curtainMaybe;
     const count: HTMLSpanElement = countMaybe;
 
     const timers: number[] = [];
     const anims: Animation[] = [];
     let raf = 0;
+
+    // Hands off from the SSR cobalt overlay (app/layout.tsx — paints on
+    // frame one, before this component has even mounted) to this
+    // component's own curtain: one rAF after mount, so the curtain has
+    // genuinely painted at least once (never a flash of whatever's
+    // underneath), the overlay's own CSS rule hides it on 'running' too,
+    // not just 'done'. From here the curtain is the only blue layer —
+    // without this handoff the overlay stays up for the whole sequence
+    // (it only lifts at 'done', the very end) and everything below,
+    // including the handover, plays invisibly underneath it.
+    const handoffRaf = requestAnimationFrame(() => {
+      document.documentElement.dataset.loader = 'running';
+    });
 
     function after(ms: number, fn: () => void) {
       timers.push(window.setTimeout(fn, ms));
@@ -85,6 +121,7 @@ export default function Loader() {
       cancelAnimationFrame(raf);
       document.documentElement.dataset.loader = 'done';
       delete document.documentElement.dataset.handover;
+      delete document.documentElement.dataset.motionGo;
       try {
         localStorage.setItem(STORAGE_KEY, '1');
       } catch {
@@ -99,122 +136,158 @@ export default function Loader() {
       setActive(false);
     }
 
+    // Hero's kicker and My work's title are translateY(110%)-clipped line
+    // reveals; the intro paragraph is a plain fade + 12px rise instead —
+    // two different treatments for two different kinds of text, both
+    // transform/opacity only.
     function heroIn(base: number) {
       const kicker = document.querySelector<HTMLElement>('[data-reveal="kicker"]');
       const sub = document.querySelector<HTMLElement>('[data-reveal="sub"]');
-      const myWorkTitle = document.querySelector<HTMLElement>('[data-reveal="mywork-title"]');
-      // Each is transform-only too, clipped by its own overflow:hidden
-      // wrapper (Hero.module.css .lineClip / MyWork.module.css
-      // .titleClip): the line is genuinely hidden off the bottom of its
-      // box, not merely faded, so there is no partly-transparent frame to
-      // ever fail contrast.
       if (kicker) {
         kicker.style.opacity = '1';
         kicker.style.transform = 'translateY(110%)';
         anim(kicker, [{ transform: 'translateY(110%)' }, { transform: 'translateY(0)' }], {
-          duration: 700,
+          duration: 1000,
           delay: base,
           easing: OUT,
         });
       }
       if (sub) {
-        sub.style.opacity = '1';
-        sub.style.transform = 'translateY(110%)';
-        anim(sub, [{ transform: 'translateY(110%)' }, { transform: 'translateY(0)' }], {
-          duration: 700,
-          delay: base + 120,
-          easing: OUT,
-        });
-      }
-      if (myWorkTitle) {
-        // The "My work." heading's top half sits in the first screen
-        // (Hero's height), so it rises in here, with the hero — never as
-        // a scroll reveal, which would otherwise fire on content that's
-        // already visible.
-        myWorkTitle.style.opacity = '1';
-        myWorkTitle.style.transform = 'translateY(110%)';
-        anim(myWorkTitle, [{ transform: 'translateY(110%)' }, { transform: 'translateY(0)' }], {
-          duration: 700,
-          delay: base + 180,
-          easing: OUT,
-        });
+        sub.style.opacity = '0';
+        sub.style.transform = 'translateY(12px)';
+        anim(
+          sub,
+          [
+            { opacity: 0, transform: 'translateY(12px)' },
+            { opacity: 1, transform: 'translateY(0)' },
+          ],
+          { duration: 700, delay: base + 380, easing: OUT }
+        );
       }
     }
 
     function run() {
       counter(2000);
+      // The window's own base scale for the whole sequence — its later,
+      // separate per-frame scale tweens animate from/to these same
+      // values; this is just where it starts, not an animation itself.
       win.style.transform = `scale(${SCALES[0]})`;
-      const loaderEl = win.parentElement; // the fixed cobalt layer
+      // The "opens from its centre" effect: a mask (plain cobalt
+      // background, sized to win's own box) scales away from the centre
+      // — transform only, never clip-path, and entirely independent of
+      // win's own ongoing scale tween, since it's a separate element.
+      anim(mask, [{ transform: 'scale(1)' }, { transform: 'scale(0)' }], { duration: 600, easing: HOP });
 
-      // The counter above starts immediately (it's just a number, not
-      // image content), but the frame slideshow itself only starts once
-      // every frame has actually decoded — so none of it can ever show a
-      // half-loaded image, at the cost of a (normally imperceptible,
-      // since the assets are small and same-origin) wait if decoding is
-      // somehow slow.
-      preloadFrames().then(() => {
-        if (doneRef.current) return;
-        loaderFrames.forEach((_, i) => {
-          after(150 + i * FLIP_MS, () => {
-            show(i);
-            anim(win, [{ transform: `scale(${SCALES[i - 1] ?? 0.6})` }, { transform: `scale(${SCALES[i]})` }], {
-              duration: 420,
-              easing: OUT,
-            });
+      // Warms the decode cache in parallel — never gates the schedule
+      // below. The frame timestamps are a contract (Step 7: "first frame
+      // at 150ms, then one every 300ms", asserted by a test to within
+      // 50ms), so they run on their own fixed clock from the moment the
+      // loader mounts; nesting them inside preloadFrames().then() would
+      // offset every single one of them by however long decode happened
+      // to take (measured ~300ms on a dev-server load — enough alone to
+      // blow the test's own tolerance). These are small, same-origin
+      // assets; in the rare case one is still decoding when its frame's
+      // timer fires, the browser just paints it a tick late rather than
+      // the whole sequence drifting.
+      preloadFrames();
+
+      loaderFrames.forEach((_, i) => {
+        after(150 + i * FLIP_MS, () => {
+          show(i);
+          anim(win, [{ transform: `scale(${SCALES[i - 1] ?? 0.6})` }, { transform: `scale(${SCALES[i]})` }], {
+            duration: 420,
+            easing: OUT,
           });
         });
-
-        const end = 150 + loaderFrames.length * FLIP_MS + 250;
-        scheduleHandover(end, loaderEl);
       });
+
+      const end = 150 + loaderFrames.length * FLIP_MS + 250; // 1900ms
+
+      // GSAP parses as a single ~150-200ms main-thread task (measured
+      // under 4x CPU throttle) — scheduled here, in the last frame's
+      // own quiet hold, never mid-sequence (while a frame is actively
+      // flipping) and well clear of the handover that starts at `end`.
+      // Every loader animation is transform/opacity (compositor-only),
+      // so this task — wherever it lands — cannot itself drop a frame
+      // of the *visible* animation, which keeps running on the
+      // compositor thread regardless of main-thread work.
+      //
+      // data-motion-go, not a direct loadMotion() call: some other
+      // component (MyWork's ghost-scrub wiring, say) may have already
+      // called loadMotion() on mount, long before this fires — that
+      // call is what registers motion/engine.ts's shared promise, and
+      // it's already gated on this exact flag (see its own comment).
+      // Flipping the flag is what actually releases it, regardless of
+      // which component asked first; calling loadMotion() again here
+      // too just covers the case where nothing else has yet.
+      after(end - 250, () => {
+        if (doneRef.current) return;
+        document.documentElement.dataset.motionGo = '1';
+        loadMotion();
+      });
+
+      scheduleHandover(end);
     }
 
-    function scheduleHandover(end: number, loaderEl: HTMLElement | null) {
+    function scheduleHandover(end: number) {
       after(end, () => {
-        // A real, DOM-observable signal (rather than motion/engine.ts
-        // guessing a fixed delay) that the hero handover's own animation
-        // is actively playing — cleared once it's visually settled,
-        // below, or unconditionally in finish()/handleSkip() so it can
-        // never get stuck set. Skipping the intro never sets this at
-        // all: there's no handover animation there to protect.
+        // A real, DOM-observable signal that the handover is actively
+        // playing — cleared in finish(), below, once the whole sequence
+        // is genuinely over. Skipping the intro never sets this at all.
         document.documentElement.dataset.handover = '1';
-        if (loaderEl) {
-          anim(loaderEl, [{ clipPath: 'inset(0 0 0% 0)' }, { clipPath: 'inset(0 0 100% 0)' }], {
-            duration: 1100,
-            easing: HOP,
-          });
-        }
+
+        // The curtain lifts like a blue sheet pulled up and off —
+        // transform only (translateY), never clip-path.
+        anim(curtain, [{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], {
+          duration: 1100,
+          easing: HOP,
+        });
 
         const heroPhoto = document.getElementById('hero-photo');
         if (heroPhoto) {
+          // A genuine FLIP from win's live rect to the hero photo's live
+          // rect — computed here, not hard-coded, so it lands correctly
+          // whatever the viewport size or layout.
           const winRect = win.getBoundingClientRect();
           const targetRect = heroPhoto.getBoundingClientRect();
           const scaleX = targetRect.width / winRect.width;
           const scaleY = targetRect.height / winRect.height;
           const dx = targetRect.left + targetRect.width / 2 - (winRect.left + winRect.width / 2);
           const dy = targetRect.top + targetRect.height / 2 - (winRect.top + winRect.height / 2);
+          // Two separate animations, not one two-keyframe tween: a single
+          // {opacity:1}->{opacity:0} keyframe pair fades linearly across
+          // the *whole* 1100ms, which — on top of HOP's own slow start —
+          // meant win was already visibly translucent well before it had
+          // moved or scaled by much, reading as "fades in place" rather
+          // than a flight to the portrait. Transform keeps one continuous
+          // HOP-eased curve across the full duration (the actual travel
+          // and scale); opacity, decoupled from it, holds at 1 for the
+          // first 70% and only fades across the last 30% — by which point
+          // (per HOP) the move/scale is already well under way, so the
+          // fade reads as a landing, not the entire motion.
+          anim(win, [{ transform: 'translate(0, 0) scale(1)' }, { transform: `translate(${dx}px, ${dy}px) scale(${scaleX}, ${scaleY})` }], {
+            duration: 1100,
+            easing: HOP,
+          });
           anim(
             win,
             [
-              { transform: 'translate(0, 0) scale(1)', opacity: 1 },
-              { transform: `translate(${dx}px, ${dy}px) scale(${scaleX}, ${scaleY})`, opacity: 0 },
+              { opacity: 1, offset: 0 },
+              { opacity: 1, offset: 0.7 },
+              { opacity: 0, offset: 1 },
             ],
-            { duration: 900, easing: HOP }
+            { duration: 1100, easing: 'linear' }
           );
-          after(500, () => {
-            heroPhoto.style.transition = 'opacity 400ms ease';
-            heroPhoto.style.opacity = '1';
-          });
+          // Overlaps win's own fade-out (both visible together for the
+          // last ~650ms) rather than waiting for it to finish — the
+          // handover with no gap where neither is on screen.
+          anim(heroPhoto, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 450, easing: 'linear' });
         }
 
         heroIn(560);
-        // data-handover is cleared by finish(), below, once the whole
-        // sequence (including this handover) is genuinely over — not on
-        // its own separate timer, so there's exactly one place that
-        // decides "is the handover still happening."
       });
 
-      after(end + 1250, finish);
+      after(end + 1400, finish); // ~3.3s total, matching the prototype
     }
 
     run();
@@ -223,12 +296,14 @@ export default function Loader() {
       timers.forEach(clearTimeout);
       anims.forEach((a) => a.cancel());
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(handoffRaf);
     };
   }, [active]);
 
   function handleSkip() {
     document.documentElement.dataset.loader = 'done';
     delete document.documentElement.dataset.handover;
+    delete document.documentElement.dataset.motionGo;
     try {
       localStorage.setItem(STORAGE_KEY, '1');
     } catch {
@@ -268,6 +343,12 @@ export default function Loader() {
 
   return (
     <div className={styles.loader} role="dialog" aria-label="Loading">
+      {/* The cobalt background lives here, as its own element, separate
+          from #win — #win is position:fixed and needs to stay that way
+          relative to the viewport; nesting it inside a transformed
+          ancestor (the curtain, which animates its own transform) would
+          make it move with the curtain, which is not what it does. */}
+      <div ref={curtainRef} className={styles.curtain} aria-hidden="true" />
       <div ref={winRef} className={styles.win} aria-hidden="true">
         {loaderFrames.map((frame, i) => (
           <div
@@ -280,6 +361,7 @@ export default function Loader() {
             {renderSlideBody(i)}
           </div>
         ))}
+        <div ref={maskRef} className={styles.winMask} />
       </div>
       <div className={styles.meta} aria-hidden="true">
         <span>COLLINS NWAOYO</span>

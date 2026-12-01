@@ -191,7 +191,9 @@
 /* The loader's hero-line reveal clips a transform-only slide rather than
    fading opacity, so the line is genuinely hidden (not just translucent)
    and never blends its text/background colours into a low-contrast frame
-   partway through. */
+   partway through. Only the kicker uses this now — the intro paragraph
+   (.sub) is a plain fade + 12px rise instead, a different enough motion
+   that clipping it would be the wrong effect. */
 .lineClip {
   display: block;
   overflow: hidden;
@@ -202,6 +204,12 @@
 }
 
 .scroll {
+  display: block;
+  /* .below is a flex column with its own 12px gap between every child
+     (10px at the mobile breakpoint, overridden below) — this adds to
+     that gap rather than replacing it, so the net space above .scroll
+     is exactly 48px (32px on mobile), not 48px on top of the gap. */
+  margin-top: 36px;
   font-size: 13px;
   color: var(--muted);
 }
@@ -268,5 +276,10 @@
 
   .sub {
     font-size: 15px;
+  }
+
+  .scroll {
+    /* .below's own gap is 10px here (see above), so net 32px. */
+    margin-top: 22px;
   }
 }

@@ -64,14 +64,21 @@ export default function RootLayout({
       <head>
         {/* Critical, inline, no external stylesheet dependency: the cobalt
             overlay below is server-rendered HTML, so it paints on frame
-            one no matter how slow CSS/JS arrive. It's only ever hidden by
-            the attribute selector here, driven by the data-loader value
-            the next script sets before paint (or by Loader.tsx's own
-            finish()/handleSkip() later) — nothing else ever touches it. */}
+            one no matter how slow CSS/JS arrive — covering the screen
+            before Loader.tsx has even mounted, let alone painted its own
+            curtain. It hands off the instant that's no longer true:
+            Loader.tsx flips data-loader to 'running' one rAF after its
+            own curtain has painted (never 'done', which only fires once
+            the whole sequence — including the handover — is actually
+            over), and that's this rule's other hiding condition. From
+            'running' onward the curtain is the only blue layer; without
+            this, the curtain lift, the FLIP and the hero reveal all play
+            underneath this static overlay, which only lifts at 'done',
+            reading as a dead hold followed by a hard cut. */}
         <style
           dangerouslySetInnerHTML={{
             __html:
-              "#loader-overlay{position:fixed;inset:0;z-index:500;background:#2440ff;pointer-events:none}html[data-loader='done'] #loader-overlay{display:none}",
+              "#loader-overlay{position:fixed;inset:0;z-index:500;background:#2440ff;pointer-events:none}html[data-loader='running'] #loader-overlay,html[data-loader='done'] #loader-overlay{display:none}",
           }}
         />
         <script

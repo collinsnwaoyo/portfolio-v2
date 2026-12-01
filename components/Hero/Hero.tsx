@@ -91,15 +91,11 @@ export default function Hero() {
             </span>
           </span>
         </h1>
-        <p className={styles.sub}>
-          <span className={styles.lineClip}>
-            <span className={styles.lineInner} data-testid="font-body" data-reveal="sub">
-              Nine years turning messy, rule-heavy products into simple ones. Fintech, proptech,
-              compliance and AI tools. Now I build them too.
-            </span>
-          </span>
+        <p className={styles.sub} data-testid="font-body" data-reveal="sub">
+          Nine years turning messy, rule-heavy products into simple ones. Fintech, proptech,
+          compliance and AI tools. Now I build them too.
         </p>
-        <span className={styles.scroll}>↓ Scroll for the work</span>
+        <span className={styles.scroll}>Scroll to view my work</span>
       </div>
     </section>
   );

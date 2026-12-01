@@ -2,8 +2,19 @@
   position: fixed;
   inset: 0;
   z-index: 500;
-  background: var(--accent);
   pointer-events: none;
+}
+
+/* The cobalt background itself — a separate element from .loader so it
+   can carry its own translateY "curtain lift" transform without taking
+   .win (a sibling, not a descendant) along with it: a transformed
+   ancestor becomes the containing block for a position:fixed descendant,
+   which would otherwise break .win's own independent fixed positioning. */
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  background: var(--accent);
 }
 
 .win {
@@ -17,6 +28,26 @@
   overflow: hidden;
   transform-origin: center center;
   pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .win {
+    width: 160px;
+    height: 200px;
+    margin: -100px 0 0 -80px;
+  }
+}
+
+/* The "opens from its centre" effect: a plain cobalt panel, the same
+   size as .win, that scales away from the centre to reveal whatever's
+   playing underneath — transform only, never clip-path. Positioned
+   after the slides in DOM order so it paints on top of them without
+   needing its own z-index. */
+.winMask {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform-origin: center center;
 }
 
 .slide {
@@ -117,6 +148,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .loader,
+  .curtain,
   .win,
   .meta,
   .skip {

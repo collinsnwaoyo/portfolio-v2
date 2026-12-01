@@ -372,7 +372,7 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
             <p className={styles.mobileMetaOutcome}>{nestwellProject.outcome}</p>
           </div>
         )}
-        <ul className={styles.discStrip}>
+        <ul className={styles.discStrip} data-scroll-ok="swipeable disc strip">
           {featured.map((project) => (
             <li key={project.slug}>
               <button

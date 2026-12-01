@@ -6,6 +6,8 @@ import styles from './MyWork.module.css';
 import { getFeaturedProjects } from '../../content/content';
 import { asset } from '../../lib/paths';
 import Player, { type PlayerHandle } from '../Player/Player';
+import { loadMotion, prefersReducedMotion } from '../../motion/engine';
+import { scrubGhostReveal } from '../../motion/reveal';
 
 // Memoised so a MyWork re-render for an unrelated reason (e.g. the mobile
 // player's open/close state) can never touch this subtree — its props
@@ -67,6 +69,8 @@ export default function MyWork() {
 
   const discRowRef = useRef<HTMLUListElement>(null);
   const nestwellButtonRef = useRef<HTMLButtonElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const descRef = useRef<HTMLParagraphElement>(null);
 
   // The one and only place data-playing is ever written: an imperative
   // DOM write on the actual play/pause boundary, not a value baked into
@@ -100,6 +104,36 @@ export default function MyWork() {
   // touches it; this component's own job is just the imperative
   // data-playing write above and the play/pause wiring below.
 
+  // The title and its explainer are a scrub, not a once:true trigger
+  // (Part 3, Step 8) — wired here, not through motion/index.tsx's
+  // generic once:true scan, since scrubGhostReveal needs to be live from
+  // scrollY 0 itself, not gated behind an IntersectionObserver first
+  // becoming near. Reduced motion skips the scrub and just shows the
+  // final state — no ghost, no movement.
+  useEffect(() => {
+    const title = titleRef.current;
+    if (!title) return;
+    if (prefersReducedMotion()) {
+      title.style.opacity = '1';
+      title.style.transform = 'none';
+      if (descRef.current) {
+        descRef.current.style.opacity = '1';
+        descRef.current.style.transform = 'none';
+      }
+      return;
+    }
+    let cancelled = false;
+    let cleanup: (() => void) | undefined;
+    loadMotion().then((mod) => {
+      if (cancelled) return;
+      cleanup = scrubGhostReveal(title, descRef.current, mod);
+    });
+    return () => {
+      cancelled = true;
+      cleanup?.();
+    };
+  }, []);
+
   function pickDesktopDisc(slug: string) {
     if (slug === nestwell.slug) {
       playerRef.current?.unmuteAndPlay();
@@ -127,22 +161,21 @@ export default function MyWork() {
       <div className="page-container">
       <div className={styles.header}>
         <div>
-          {/* The heading's top half sits in the first screen (see Hero's
-              height), so it rises in with the hero at the end of the
-              loader (Loader.tsx heroIn()) rather than as a scroll reveal —
-              it would already be on screen when any scroll-based trigger
-              could fire. Same hidden-until-loader mechanism as the hero's
-              own kicker/sub: [data-reveal] is opacity:0 while
-              data-loader='pending' (globals.css), set before first paint. */}
-          <h2 className={styles.title}>
-            <span className={styles.titleClip}>
-              <span className={styles.titleInner} data-reveal="mywork-title">
-                My work.
-              </span>
-            </span>
+          {/* The heading's top half sits in the first screen as a
+              "ghost" (opacity 0.2, offset 60px down — globals.css's
+              [data-scrub] rule), scrubbed up to full opacity/position as
+              the page scrolls (motion/reveal.ts's scrubGhostReveal,
+              wired above) rather than a once:true scroll trigger — scroll
+              back up and it returns to the ghost state. Part 3, Step 8.
+              No clip-path mask here (unlike the loader-driven titles
+              elsewhere): a 60px translate would run past the old
+              titleClip wrapper's own (much narrower) clip region, which
+              only ever needed to cover a descender, not a 60px offset. */}
+          <h2 ref={titleRef} className={styles.title} data-scrub="mywork-title">
+            My work.
           </h2>
         </div>
-        <p className={styles.desc} data-anim="body">
+        <p ref={descRef} className={styles.desc} data-scrub="mywork-desc">
           Tap a case for a 30-second walkthrough, in my own voice.
         </p>
       </div>
@@ -203,7 +236,7 @@ export default function MyWork() {
       </div>
 
       <div className={styles.bodyMobile}>
-        <ul className={styles.cardRail}>
+        <ul className={styles.cardRail} data-scroll-ok="swipeable card rail">
           {featured.map((project, i) => (
             <li className={styles.card} key={project.slug} data-anim="card">
               <button
