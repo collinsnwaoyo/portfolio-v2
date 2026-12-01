@@ -34,22 +34,67 @@ pre {
   opacity: 0;
 }
 
-/* Scroll-reveal defaults: hidden the moment html.js exists — that class
-   is added by the blocking head script before first paint, so there is
-   never a frame where this content is visible, then snaps hidden once a
-   useEffect's gsap.set() finally runs, then reveals again. The matching
-   GSAP tween (ScrollTheme.tsx, MyWork.tsx, Everything.tsx, etc.) animates
-   FROM this exact state TO rest and clears its own inline style on
-   completion. Fully visible with no JS at all — "html.js" never exists,
-   so none of this ever applies. */
+/* Scroll-reveal defaults, every one of them, in one place (Part 3, Step
+   3 of MOTION_AUDIT.md's rebuild) — hidden the moment html.js exists,
+   added by the blocking head script before first paint, so there is
+   never a frame where any of this is visible, then snaps hidden once
+   motion/ finally loads, then reveals again. motion/'s reveal.ts only
+   ever animates FROM this exact state TO rest, never gsap.set()'ing an
+   initial state onto content that has already painted — and clears its
+   own inline style on completion so nothing lingers to fight hover/idle
+   CSS afterwards. Fully visible with no JS at all — "html.js" never
+   exists, so none of this ever applies.
+   This is deliberately plain CSS, not a CSS Module: a bare ".js" written
+   inside a *.module.css file gets hashed into a scoped local class that
+   can never match the literal "js" class the head script adds to
+   <html> — a real bug this rebuild found and fixed three times over
+   (MyWork, Everything, ThinkPieces) before consolidating every such rule
+   here, where that class of bug can't recur. */
 @media (prefers-reduced-motion: no-preference) {
+  /* Section titles and labels, and body/card groups — motion/'s
+     revealText and revealFadeUp. Titles/labels keep their layout (no
+     transform) since SplitText determines the hidden *line* position at
+     runtime; revealText flips this back to visible in the same tick it
+     sets each line/char's own transform-hidden state, so nothing
+     unsplit is ever shown. */
+  html.js [data-anim='title'],
+  html.js [data-anim='label'] {
+    opacity: 0;
+  }
+
   html.js [data-anim='body'],
   html.js [data-anim='card'] {
     opacity: 0;
     transform: translateY(24px);
   }
 
-  /* Case-study hero/body images (CaseStudyMotion.tsx). */
+  /* Masonry/grid tiles and their cover image zoom — motion/'s revealTiles. */
+  html.js [data-anim='tile'] {
+    transform: translateY(40px);
+    clip-path: inset(0% 0% 100% 0%);
+  }
+
+  html.js [data-anim='tile-cover'] {
+    transform: scale(1.08);
+  }
+
+  /* List rows — motion/'s revealRows. */
+  html.js [data-anim='row'] {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+
+  /* The disc row's entrance — motion/'s wireDiscRow. */
+  html.js [data-anim='disc'] {
+    opacity: 0;
+    transform: translateY(140px) rotate(-14deg) scale(0.8);
+  }
+
+  html.js [data-anim='disc-outcome'] {
+    opacity: 0;
+  }
+
+  /* Case-study hero/body images — motion/'s revealImage. */
   html.js [data-reveal='image'] {
     clip-path: inset(0% 0% 100% 0%);
   }

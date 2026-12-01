@@ -6,7 +6,6 @@ import styles from './Everything.module.css';
 import { getGridProjects, getProjectCounts, type ProjectKind } from '../../content/content';
 import { nestwellCaseStudy, stubCaseStudies } from '../../content/caseStudies';
 import DeviceCover, { LockTag } from './DeviceCover';
-import { whenNear, prefersReducedMotion } from '../../lib/motion';
 
 type Filter = 'all' | ProjectKind;
 
@@ -43,51 +42,9 @@ export default function Everything() {
     }
   }, []);
 
-  useEffect(() => {
-    const grid = gridRef.current;
-    if (!grid) return;
-    const tiles = Array.from(grid.querySelectorAll<HTMLElement>(`.${styles.tile}`));
-    if (tiles.length === 0) return;
-    if (prefersReducedMotion()) return;
-
-    let cancelled = false;
-    whenNear(grid).then(({ gsap, ScrollTrigger }) => {
-      if (cancelled) return;
-      // Hidden starting state (translateY + clip-path, cover scaled up)
-      // lives in CSS (Everything.module.css, html.js .tile), applied
-      // before first paint — not set here after the grid has already
-      // rendered, which would flash the tiles visible then snap them
-      // hidden the moment GSAP finally loads.
-      ScrollTrigger.batch(tiles, {
-        start: 'top 90%',
-        onEnter: (batch) => {
-          gsap.to(batch, {
-            y: 0,
-            clipPath: 'inset(0% 0% 0% 0%)',
-            duration: 0.8,
-            stagger: 0.08,
-            ease: 'power3.out',
-            onComplete: () => gsap.set(batch, { clearProps: 'transform,clipPath' }),
-          });
-          const covers = batch
-            .map((tile) => tile.querySelector<HTMLElement>(`.${styles.tileCoverInner}`))
-            .filter((el): el is HTMLElement => !!el);
-          gsap.to(covers, {
-            scale: 1,
-            duration: 0.8,
-            stagger: 0.08,
-            ease: 'power3.out',
-            onComplete: () => gsap.set(covers, { clearProps: 'transform' }),
-          });
-        },
-        once: true,
-      });
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // Tile entrance (clip-path + rise, cover zoom) is owned by motion/ —
+  // see revealTiles in motion/reveal.ts — via the data-anim="tile" /
+  // "tile-cover" attributes below.
 
   return (
     <section id="case-studies" aria-label="Case studies" className={styles.everything} data-theme="dark">
@@ -129,7 +86,7 @@ export default function Everything() {
           const content = (
             <>
               <span className={styles.tileCover} data-cover={project.cover.variant}>
-                <span className={styles.tileCoverInner}>
+                <span className={styles.tileCoverInner} data-anim="tile-cover">
                   <DeviceCover project={project} />
                 </span>
                 <LockTag confidentiality={project.confidentiality} />
@@ -155,7 +112,7 @@ export default function Everything() {
           );
 
           return (
-            <li key={project.slug} className={styles.tile} inert={!matches}>
+            <li key={project.slug} className={styles.tile} data-anim="tile" inert={!matches}>
               {hasCaseStudy ? (
                 <Link
                   href={`/work/${project.slug}`}

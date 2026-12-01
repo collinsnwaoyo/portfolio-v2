@@ -406,7 +406,7 @@ const NestwellClip = forwardRef<ClipHandle, NestwellClipProps>(function Nestwell
       <div ref={scalerRef} style={{ position: 'absolute', left: 0, top: 0, transformOrigin: '0 0' }}>
         <div ref={stageRef} className={styles.stage}>
           <section ref={setScene('s-title')} className={`${styles.scene} ${styles.sTitle}`} aria-hidden="true">
-            <div className={`${styles.disc} ${styles.fx} ${styles.pop}`} data-at="0.10" />
+            <div className={`${styles.clipDisc} ${styles.fx} ${styles.pop}`} data-at="0.10" />
             <div className={`${styles.disp} ${styles.sTitleName} ${styles.fx}`} data-at="0.30">
               Nestwell
             </div>
@@ -703,7 +703,7 @@ const NestwellClip = forwardRef<ClipHandle, NestwellClipProps>(function Nestwell
                 <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M4 2 L4 20 L9 15 L12.5 22 L15.5 20.5 L12 14 L19 14 Z" fill="#0A0A0A" stroke="#fff" strokeWidth="1.5" />
                 </svg>
-                <div className={styles.ring} ref={ringRef} />
+                <div className={styles.clipRing} ref={ringRef} />
               </div>
             </div>
             <div className={`${styles.toast} ${styles.fx}`} data-at="17.85">

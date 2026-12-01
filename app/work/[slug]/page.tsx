@@ -12,7 +12,6 @@ import { projects } from '../../../content/content';
 import { asset } from '../../../lib/paths';
 import type { Project } from '../../../content/content';
 import PlayClipButton from '../../../components/CaseStudy/PlayClipButton';
-import CaseStudyMotion from '../../../components/CaseStudy/CaseStudyMotion';
 
 const STUB_SLUGS = new Set(stubCaseStudies.map((s) => s.slug));
 
@@ -82,7 +81,6 @@ function StubCaseStudyPage({ slug, caseNumber }: { slug: string; caseNumber: num
 
   return (
     <main className={styles.page}>
-      <CaseStudyMotion />
       <section className={`page-container ${styles.titleCard}`}>
         <div className={styles.topRow}>
           <Link href="/#case-studies" className={styles.backLink}>
@@ -95,7 +93,11 @@ function StubCaseStudyPage({ slug, caseNumber }: { slug: string; caseNumber: num
 
         <div className={styles.stubGrid}>
           <StatusBadge confidentiality={project.confidentiality} />
-          <h1 className={styles.title} data-anim="title">{project.title}.</h1>
+          {/* Title card sits in the first screen — plays with the page's
+              own settle, never as a scroll reveal (see MOTION_AUDIT.md
+              §4 / Part 3 Step 3), so this is deliberately not wired into
+              motion/'s data-anim="title" scroll-reveal pipeline. */}
+          <h1 className={styles.title}>{project.title}.</h1>
           <p className={styles.intro}>{project.outcome}.</p>
           <p className={styles.stubNote}>
             The full write-up for this one is still being written. Happy to walk you through it
@@ -132,7 +134,6 @@ export default async function CaseStudyPage({
 
   return (
     <main className={styles.page}>
-      <CaseStudyMotion />
       <section className={`page-container ${styles.titleCard}`}>
         <div className={styles.topRow}>
           <Link href="/#case-studies" className={styles.backLink}>
@@ -149,7 +150,9 @@ export default async function CaseStudyPage({
               <span className={styles.statusDot} aria-hidden="true" />
               {study.status}
             </p>
-            <h1 className={styles.title} data-anim="title">{study.title}</h1>
+            {/* First screen — plays with the page's own settle, never a
+                scroll reveal; see the stub page's title above. */}
+            <h1 className={styles.title}>{study.title}</h1>
             <p className={styles.intro}>
               {study.intro}
               <span className={styles.accent}>{study.introAccent}</span>

@@ -4,6 +4,7 @@ import '../styles/tokens.css';
 import './globals.css';
 import Loader from '../components/Loader/Loader';
 import ScrollTheme from '../components/ScrollTheme/ScrollTheme';
+import Motion from '../motion';
 
 const interTight = Inter_Tight({
   subsets: ['latin'],
@@ -76,26 +77,28 @@ export default function RootLayout({
         <script
           // Runs first, before any other script, and before first paint:
           // adds "js" to <html> so CSS can hide scroll-reveal targets by
-          // default (globals.css, component CSS) only when JS can actually
-          // run the reveal — never by a useEffect's gsap.set() after the
-          // content has already painted, and never at all with JS off, so
+          // default (globals.css) only when JS can actually run the
+          // reveal — never by a useEffect's gsap.set() after the content
+          // has already painted, and never at all with JS off, so
           // everything shows normally. Also takes scroll restoration back
-          // from the browser (a smooth-scroll library is never fighting it
-          // on back/forward or bfcache) and pins every load to the top
-          // unless the URL carries a hash, then decides up front whether
-          // the loader will play at all (a ?intro query param always
-          // forces it, for testing/sharing) — that same decision is what
-          // the inline style above keys off of to show or hide the cobalt
-          // overlay before anything else paints.
+          // from the browser, so nothing fights ScrollTheme (the single
+          // owner of scroll position and theme) on back/forward or
+          // bfcache — this script's only job here, it never scrolls
+          // anywhere itself — then decides up front whether the loader
+          // will play at all (a ?intro query param always forces it, for
+          // testing/sharing) — that same decision is what the inline
+          // style above keys off of to show or hide the cobalt overlay
+          // before anything else paints.
           dangerouslySetInnerHTML={{
             __html:
-              "document.documentElement.classList.add('js');(function(){try{if('scrollRestoration' in history){history.scrollRestoration='manual';}}catch(e){}function toTop(){try{if(!location.hash){window.scrollTo(0,0);}}catch(e){}}toTop();window.addEventListener('pageshow',toTop);try{var forced=new URLSearchParams(location.search).get('intro')!==null;if(forced){document.documentElement.dataset.loader='pending';}else{var played=localStorage.getItem('loader-played')==='1';var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;document.documentElement.dataset.loader=(played||reduce)?'done':'pending';}}catch(e){document.documentElement.dataset.loader='done';}})();",
+              "document.documentElement.classList.add('js');(function(){try{if('scrollRestoration' in history){history.scrollRestoration='manual';}}catch(e){}try{var forced=new URLSearchParams(location.search).get('intro')!==null;if(forced){document.documentElement.dataset.loader='pending';}else{var played=localStorage.getItem('loader-played')==='1';var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;document.documentElement.dataset.loader=(played||reduce)?'done':'pending';}}catch(e){document.documentElement.dataset.loader='done';}})();",
           }}
         />
       </head>
       <body>
         <div id="loader-overlay" aria-hidden="true" />
         <ScrollTheme />
+        <Motion />
         <Loader />
         {children}
       </body>

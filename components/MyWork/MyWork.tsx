@@ -6,7 +6,6 @@ import styles from './MyWork.module.css';
 import { getFeaturedProjects } from '../../content/content';
 import { asset } from '../../lib/paths';
 import Player, { type PlayerHandle } from '../Player/Player';
-import { whenNear, prefersReducedMotion } from '../../lib/motion';
 
 // Memoised so a MyWork re-render for an unrelated reason (e.g. the mobile
 // player's open/close state) can never touch this subtree — its props
@@ -26,7 +25,7 @@ const DiscCase = memo(function DiscCase({
 }) {
   return (
     <div
-      className={styles.discCase}
+      className={styles.myworkDiscCase}
       style={{ width: size, height: size, animationDelay: floatDelay }}
     >
       <img
@@ -39,8 +38,10 @@ const DiscCase = memo(function DiscCase({
         className={styles.caseImg}
       />
       {/* Outer: position, hover slide-out. Inner: spin, pure CSS, and
-          nothing else ever touches its transform — see MyWork.module.css. */}
-      <span className={styles.discImgOuter}>
+          nothing else ever touches its transform — see MyWork.module.css.
+          Fully separate from NestwellClip's .clipDisc and Player's
+          .playerDiscStripItem (Part 3, Step 4). */}
+      <span className={styles.myworkDiscImgOuter}>
         <img
           src={asset(discImage)}
           alt={alt}
@@ -48,7 +49,7 @@ const DiscCase = memo(function DiscCase({
           height={480}
           loading="lazy"
           decoding="async"
-          className={styles.discImgInner}
+          className={styles.myworkDiscSpinner}
         />
       </span>
     </div>
@@ -93,65 +94,11 @@ export default function MyWork() {
     return () => window.removeEventListener('popstate', syncFromUrl);
   }, []);
 
-  // Entrance: the five discs rise strongly (y 140, tilted -14deg, scaled
-  // down, back.out overshoot) with their outcome labels following 0.15s
-  // behind each one, then (only once settled) the idle float kicks in —
-  // CSS keeps the float animation paused by default specifically so this
-  // can gate it. The hidden starting state lives in CSS (MyWork.module.css,
-  // html.js [data-anim='disc']), applied before first paint, never set
-  // here after the row has already rendered — this tween only ever
-  // animates FROM that CSS state TO rest, and clears its own inline style
-  // on completion so nothing lingers to fight the hover/idle-float CSS.
-  // Fires the moment the row is 25% visible, including immediately on
-  // mount if it's already that visible when the loader hands over — never
-  // waiting for a later scroll past an already-visible row.
-  useEffect(() => {
-    const row = discRowRef.current;
-    if (!row) return;
-    if (prefersReducedMotion()) {
-      row.dataset.floatOn = '1';
-      return;
-    }
-
-    const discs = Array.from(row.querySelectorAll<HTMLElement>(`.${styles.discStage}`));
-    const outcomes = Array.from(row.querySelectorAll<HTMLElement>(`.${styles.discOutcome}`));
-    if (discs.length === 0) return;
-
-    let cancelled = false;
-    let io: IntersectionObserver | undefined;
-    whenNear(row).then(({ gsap }) => {
-      if (cancelled) return;
-      io = new IntersectionObserver(
-        (entries) => {
-          if (!entries.some((e) => e.isIntersecting)) return;
-          io?.disconnect();
-          const tl = gsap.timeline({
-            onComplete: () => {
-              row.dataset.floatOn = '1';
-              gsap.set([...discs, ...outcomes], { clearProps: 'opacity,transform' });
-            },
-          });
-          tl.to(discs, {
-            y: 0,
-            rotate: 0,
-            scale: 1,
-            opacity: 1,
-            duration: 1.0,
-            stagger: 0.12,
-            ease: 'back.out(1.6)',
-          });
-          tl.to(outcomes, { opacity: 1, duration: 0.4, stagger: 0.12, delay: 0.15 }, 0);
-        },
-        { threshold: 0.25 }
-      );
-      io.observe(row);
-    });
-
-    return () => {
-      cancelled = true;
-      io?.disconnect();
-    };
-  }, []);
+  // The disc row's entrance (tilt/scale/rotate in, then the idle float)
+  // is owned by motion/ — see wireDiscRow in motion/reveal.ts — via the
+  // data-anim="disc-row" attribute on the <ul> below. Nothing here
+  // touches it; this component's own job is just the imperative
+  // data-playing write above and the play/pause wiring below.
 
   function pickDesktopDisc(slug: string) {
     if (slug === nestwell.slug) {
@@ -203,7 +150,7 @@ export default function MyWork() {
       <div className={styles.bodyDesktop}>
         <Player ref={playerRef} placement="tv" startWithSound={startWithSound} onPlayingChange={setNestwellPlaying} />
 
-        <ul className={styles.discRow} ref={discRowRef}>
+        <ul className={styles.discRow} ref={discRowRef} data-anim="disc-row">
           <li className={styles.discItem}>
             <button
               ref={nestwellButtonRef}

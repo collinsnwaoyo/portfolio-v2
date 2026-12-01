@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from 'react';
 import styles from './WhatIDo.module.css';
-import { whenNear, loadMotion, prefersReducedMotion } from '../../lib/motion';
+import { whenNear, loadMotion, prefersReducedMotion } from '../../motion/engine';
+import { FLAGS } from '../../motion/flags';
 import { industries } from '../../content/content';
 
 const INITIAL_WORDS = ['logistics', 'energy', 'betting', 'compliance', 'AI', 'property'];
@@ -54,14 +55,12 @@ export default function WhatIDo() {
     };
   }, []);
 
-  // The industry word reel: each grey word rolls up to a different
-  // industry from content.ts's seed list on hover (tap on mobile), and
-  // one random word auto-rolls every 4s while the section is in view —
-  // paused for good the moment someone interacts with one themselves.
-  // Reduced motion keeps the interaction but drops the animation (an
-  // instant text swap, no auto-roll) and the width change that goes with
-  // it, so nothing visibly moves.
+  // The industry word reel (hover/click/auto-roll between words) is
+  // parked behind motion/flags's FLAGS.industryReel for now (Part 3, Step
+  // 5) — off means the words just render as plain static text, no
+  // listeners attached, no GSAP for this effect at all.
   useEffect(() => {
+    if (!FLAGS.industryReel) return;
     const section = sectionRef.current;
     if (!section) return;
     const reduce = prefersReducedMotion();

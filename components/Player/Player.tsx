@@ -378,7 +378,7 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
               <button
                 ref={project.slug === 'nestwell' ? discStripRef : undefined}
                 type="button"
-                className={`${styles.discStripItem} ${project.slug === 'nestwell' ? styles.active : ''}`}
+                className={`${styles.playerDiscStripItem} ${project.slug === 'nestwell' ? styles.active : ''}`}
                 style={project.discImage ? { backgroundImage: `url(${asset(project.discImage)})` } : undefined}
                 onClick={() => pickDisc(project.slug)}
                 aria-label={project.shortTitle ?? project.title}

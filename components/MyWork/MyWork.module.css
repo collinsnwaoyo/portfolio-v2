@@ -1,4 +1,8 @@
-@keyframes float {
+/* myworkDisc* — the physical disc-case button. Fully separate from
+   NestwellClip's own internal .clipDisc (its title-scene spinning disc
+   visual) and Player's .playerDiscStripItem (the mobile disc strip):
+   none of their classes or keyframes share a name (Part 3, Step 4). */
+@keyframes myworkDiscFloat {
   0%,
   100% {
     transform: translateY(0) rotate(-0.5deg);
@@ -115,25 +119,9 @@
     filter 0.3s cubic-bezier(0.215, 0.61, 0.355, 1);
 }
 
-/* Entrance hidden-state: applied by CSS the moment html.js exists (the
-   blocking head script adds that class before first paint), never by a
-   useEffect's gsap.set() once the row has already painted — the GSAP
-   entrance tween in MyWork.tsx animates FROM this exact CSS state TO
-   rest and clears its own inline style on completion, so there is never
-   a frame where the disc is visible, then snaps hidden, then reveals.
-   :global(.js) — not plain .js — because CSS modules otherwise hash
-   ".js" into a scoped local class that never matches the literal "js"
-   class the head script actually adds to <html>. */
-@media (prefers-reduced-motion: no-preference) {
-  html:global(.js) [data-anim='disc'] {
-    opacity: 0;
-    transform: translateY(140px) rotate(-14deg) scale(0.8);
-  }
-
-  html:global(.js) [data-anim='disc-outcome'] {
-    opacity: 0;
-  }
-}
+/* Pre-paint hidden state lives in globals.css ([data-anim="disc"] /
+   [data-anim="disc-outcome"]); the entrance tween itself lives in
+   motion/reveal.ts's wireDiscRow. */
 
 .discLink:hover .discStage,
 .discLink:focus-visible .discStage {
@@ -147,22 +135,22 @@
   transition-timing-function: ease-out;
 }
 
-.discLink:hover .discCase,
-.discLink:focus-visible .discCase {
+.discLink:hover .myworkDiscCase,
+.discLink:focus-visible .myworkDiscCase {
   animation-play-state: paused;
 }
 
-.discCase {
+.myworkDiscCase {
   position: relative;
-  animation: float 6.5s ease-in-out infinite;
-  /* Held paused until the entrance settles (MyWork.tsx flips
-     data-float-on once the tilt-in finishes), so the idle float never
-     fights the entrance tween. A no-JS visitor just gets it immediately
-     via the fallback rule further down. */
+  animation: myworkDiscFloat 6.5s ease-in-out infinite;
+  /* Held paused until the entrance settles (motion/reveal.ts's
+     wireDiscRow flips data-float-on once the tilt-in finishes), so the
+     idle float never fights the entrance tween. A no-JS visitor just
+     gets it immediately via the fallback rule further down. */
   animation-play-state: paused;
 }
 
-.discRow[data-float-on] .discCase {
+.discRow[data-float-on] .myworkDiscCase {
   animation-play-state: running;
 }
 
@@ -179,7 +167,7 @@
    the inner element's transform — no GSAP, no other tween, so pausing
    simply freezes it exactly where it is; it never resets to 0deg and
    never "catches up" by spinning an extra turn when it resumes. */
-.discImgOuter {
+.myworkDiscImgOuter {
   position: absolute;
   left: 52.86%;
   top: 50.27%;
@@ -190,25 +178,25 @@
 
 /* The hover slide-out only applies to a disc that isn't currently
    playing. */
-.discLink:not([data-playing]):hover .discImgOuter,
-.discLink:not([data-playing]):focus-visible .discImgOuter {
+.discLink:not([data-playing]):hover .myworkDiscImgOuter,
+.discLink:not([data-playing]):focus-visible .myworkDiscImgOuter {
   transform: translate(calc(-50% + 12%), -50%);
 }
 
-.discImgInner {
+.myworkDiscSpinner {
   display: block;
   width: 100%;
   height: auto;
   border-radius: 50%;
-  animation: discSpin 1.2s linear infinite;
+  animation: myworkDiscSpin 1.2s linear infinite;
   animation-play-state: paused;
 }
 
-.discLink[data-playing] .discImgInner {
+.discLink[data-playing] .myworkDiscSpinner {
   animation-play-state: running;
 }
 
-@keyframes discSpin {
+@keyframes myworkDiscSpin {
   to {
     transform: rotate(360deg);
   }
@@ -250,16 +238,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .discCase {
+  .myworkDiscCase {
     animation: none;
   }
 
   .discStage,
-  .discImgOuter {
+  .myworkDiscImgOuter {
     transition: none;
   }
 
-  .discImgInner {
+  .myworkDiscSpinner {
     animation: none;
   }
 
@@ -270,8 +258,8 @@
     filter: none;
   }
 
-  .discLink:hover .discImgOuter,
-  .discLink:focus-visible .discImgOuter {
+  .discLink:hover .myworkDiscImgOuter,
+  .discLink:focus-visible .myworkDiscImgOuter {
     transform: translate(-50%, -50%);
   }
 }

@@ -1,0 +1,108 @@
+'use client';
+
+import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
+import { loadMotion, prefersReducedMotion } from './engine';
+import { revealText, revealFadeUp, revealTiles, revealRows, revealImage, parallax, countUp, wireDiscRow } from './reveal';
+
+/**
+ * The single owner of every page-level entrance animation (Part 3, Step
+ * 2 of MOTION_AUDIT.md's rebuild). Mounted once in app/layout.tsx, like
+ * ScrollTheme and Loader — pathname-aware, so it re-scans the DOM every
+ * time the route changes (including a return to a route it already
+ * handled once).
+ *
+ * This replaces: ScrollTheme's own per-section label/title/body/card
+ * reveal (ScrollTheme now only owns scroll + theme), CaseStudyMotion.tsx,
+ * and each section component's own GSAP-loading effect (MyWork's disc
+ * entrance, Everything's tile entrance, ThinkPieces' row entrance,
+ * Contact's char reveal) — one element, one owner: this module owns every
+ * entrance; a component's own CSS/JS keeps ownership of hover, idle and
+ * spin (MyWork.module.css's disc, Player.module.css's disc strip).
+ *
+ * Every target here starts hidden under html.js in CSS (globals.css),
+ * applied before first paint — this only ever animates FROM that CSS
+ * state TO rest via gsap.to, never gsap.set()'ing an initial state onto
+ * content that has already painted.
+ */
+export default function Motion() {
+  const pathname = usePathname();
+
+  useEffect(() => {
+    const titles = Array.from(document.querySelectorAll<HTMLElement>('[data-anim="title"], [data-anim="label"]'));
+    const bodyCards = Array.from(document.querySelectorAll<HTMLElement>('[data-anim="body"], [data-anim="card"]'));
+    const tiles = Array.from(document.querySelectorAll<HTMLElement>('[data-anim="tile"]'));
+    const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-anim="row"]'));
+    const images = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal="image"]'));
+    const parallaxEls = Array.from(document.querySelectorAll<HTMLElement>('[data-parallax]'));
+    const counts = Array.from(document.querySelectorAll<HTMLElement>('[data-count]'));
+    const discRows = Array.from(document.querySelectorAll<HTMLElement>('[data-anim="disc-row"]'));
+    const all = [...titles, ...bodyCards, ...tiles, ...rows, ...images, ...parallaxEls, ...counts, ...discRows];
+
+    if (prefersReducedMotion()) {
+      // Clean final states, no movement — a direct style write, no GSAP.
+      [...titles, ...bodyCards, ...images].forEach((el) => {
+        el.style.opacity = '1';
+        el.style.transform = 'none';
+        el.style.clipPath = 'none';
+      });
+      tiles.forEach((el) => {
+        el.style.transform = 'none';
+        el.style.clipPath = 'none';
+        el.querySelector<HTMLElement>('[data-anim="tile-cover"]')?.style.setProperty('transform', 'none');
+      });
+      rows.forEach((el) => {
+        el.style.opacity = '1';
+        el.style.transform = 'none';
+      });
+      discRows.forEach((row) => {
+        row.dataset.floatOn = '1';
+        row.querySelectorAll<HTMLElement>('[data-anim="disc"], [data-anim="disc-outcome"]').forEach((el) => {
+          el.style.opacity = '1';
+          el.style.transform = 'none';
+        });
+      });
+      return;
+    }
+
+    if (all.length === 0) return;
+
+    let cancelled = false;
+    const cleanups: Array<() => void> = [];
+
+    function wireUp(mod: Awaited<ReturnType<typeof loadMotion>>) {
+      if (cancelled) return;
+      titles.forEach((el) => cleanups.push(revealText(el, mod, el.dataset.split === 'chars' ? 'chars' : 'lines')));
+      cleanups.push(revealFadeUp(bodyCards, mod));
+      cleanups.push(revealTiles(tiles, mod));
+      cleanups.push(revealRows(rows, mod));
+      images.forEach((el) => cleanups.push(revealImage(el, mod)));
+      parallaxEls.forEach((el) => cleanups.push(parallax(el, mod)));
+      counts.forEach((el) => cleanups.push(countUp(el, mod)));
+      discRows.forEach((row) => cleanups.push(wireDiscRow(row, mod)));
+      mod.ScrollTrigger.refresh();
+    }
+
+    // One shared gate for the whole page: GSAP loads the moment any one
+    // of this page's reveal targets is within reach, not once per target
+    // and not once per component.
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          io.disconnect();
+          loadMotion().then(wireUp);
+        }
+      },
+      { rootMargin: '0px 0px 200px 0px' }
+    );
+    all.forEach((el) => io.observe(el));
+
+    return () => {
+      cancelled = true;
+      io.disconnect();
+      cleanups.forEach((fn) => fn());
+    };
+  }, [pathname]);
+
+  return null;
+}
