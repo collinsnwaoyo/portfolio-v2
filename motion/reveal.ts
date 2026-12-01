@@ -26,6 +26,60 @@ function clipPathMask(maskedEls: HTMLElement[]) {
 }
 
 /**
+ * Every one-shot reveal in this file goes through this one gate instead
+ * of calling ScrollTrigger.create/.batch (or an IntersectionObserver)
+ * directly. Found while producing Part 3's approval recording: both
+ * GSAP's ScrollTrigger and an IntersectionObserver are *edge-triggered*
+ * — they fire on a detected transition into view — and a scroll made of
+ * a few large, discrete jumps (an automated test, or in principle a very
+ * fast flick) can move an element from "below the viewport" to "already
+ * scrolled past, above the viewport" without either one ever sampling it
+ * in between, so the transition is never observed and the reveal never
+ * fires — most of a 14-tile grid failed to reveal at all this way, each
+ * one individually wired, no batching needed to reproduce it, and
+ * jumping straight to the bottom of the page reproduced the same gap for
+ * IntersectionObserver too. This instead keeps a plain list of pending
+ * elements and re-checks each one's *current* position directly on every
+ * scroll/resize — a level check, not an edge detector — so however
+ * abruptly the scroll happened, the next event after it always catches
+ * anything now past its line. Already past the line at setup, it fires
+ * `onEnter` immediately and synchronously, before any of this is needed.
+ */
+type PendingReveal = { el: HTMLElement; startFraction: number; onEnter: () => void };
+const pendingReveals: PendingReveal[] = [];
+let revealListenerAttached = false;
+
+function checkPendingReveals() {
+  for (let i = pendingReveals.length - 1; i >= 0; i--) {
+    const entry = pendingReveals[i];
+    const line = window.innerHeight * entry.startFraction;
+    if (entry.el.getBoundingClientRect().top <= line) {
+      pendingReveals.splice(i, 1);
+      entry.onEnter();
+    }
+  }
+}
+
+function revealOnEnter(trigger: HTMLElement, startFraction: number, onEnter: () => void): () => void {
+  const line = window.innerHeight * startFraction;
+  if (trigger.getBoundingClientRect().top <= line) {
+    onEnter();
+    return () => {};
+  }
+  if (!revealListenerAttached) {
+    revealListenerAttached = true;
+    window.addEventListener('scroll', checkPendingReveals, { passive: true });
+    window.addEventListener('resize', checkPendingReveals);
+  }
+  const entry: PendingReveal = { el: trigger, startFraction, onEnter };
+  pendingReveals.push(entry);
+  return () => {
+    const idx = pendingReveals.indexOf(entry);
+    if (idx !== -1) pendingReveals.splice(idx, 1);
+  };
+}
+
+/**
  * The one split-text reveal utility in the app — replaces the three
  * separate implementations MOTION_AUDIT.md §3.C found (ScrollTheme's own
  * inline version, lib/motion's old revealLines, Contact's bespoke chars
@@ -36,11 +90,7 @@ function clipPathMask(maskedEls: HTMLElement[]) {
  * parent's opacity back to 1, so nothing is ever visible except already
  * individually transform-hidden pieces.
  */
-export function revealText(
-  el: HTMLElement,
-  { gsap, ScrollTrigger, SplitText }: Loaded,
-  type: 'lines' | 'chars' = 'lines'
-) {
+export function revealText(el: HTMLElement, { gsap, SplitText }: Loaded, type: 'lines' | 'chars' = 'lines') {
   const split = new SplitText(el, {
     type,
     mask: type,
@@ -52,37 +102,41 @@ export function revealText(
   gsap.set(pieces, { yPercent: 100 });
   el.style.opacity = '1';
 
-  const trigger = ScrollTrigger.create({
-    trigger: el,
-    start: 'top 85%',
-    once: true,
-    onEnter: () => {
-      gsap.to(pieces, {
-        yPercent: 0,
-        duration: type === 'chars' ? DURATION.base : DURATION.slow,
-        stagger: type === 'chars' ? STAGGER.tight : STAGGER.base,
-        ease: EASE.out,
-        onComplete: () => split.revert(),
-      });
-    },
+  const cancel = revealOnEnter(el, 0.85, () => {
+    gsap.to(pieces, {
+      yPercent: 0,
+      duration: type === 'chars' ? DURATION.base : DURATION.slow,
+      stagger: type === 'chars' ? STAGGER.tight : STAGGER.base,
+      ease: EASE.out,
+      onComplete: () => split.revert(),
+    });
   });
 
   return () => {
-    trigger.kill();
+    cancel();
     split.revert();
   };
 }
 
 /**
  * Body text / card groups: fade + rise from their CSS pre-paint state.
- * Grouped by nearest ancestor <section> and given one trigger per
- * section (not one trigger for the whole page) — the original,
- * per-section behaviour: a section's own body/card elements reveal
- * together, staggered, the moment *that section* crosses 85%, and a
- * later section down the page never has to wait for an earlier one's
- * elements to finish animating first.
+ * Grouped by nearest ancestor <section>, one trigger per section — a
+ * section's own body/card elements reveal together, staggered, the
+ * moment *that section* crosses 85%, and a later section down the page
+ * never has to wait for an earlier one's elements to finish first.
+ *
+ * No `clearProps` on completion: it exists to hand a property back to
+ * CSS once a competing rule (a hover/idle state) needs it, but nothing
+ * else ever touches a body/card element's own opacity or transform —
+ * clearProps here would just remove GSAP's inline end state and let the
+ * *unconditional* html.js pre-paint rule (still matching; that class
+ * never leaves <html>) silently reapply, pinning it hidden forever. This
+ * was a real bug, found producing Part 3's approval recording, and the
+ * same reasoning applies to every reveal below except the disc's own
+ * entrance, which genuinely does need to hand `transform` back to its
+ * hover rule.
  */
-export function revealFadeUp(els: HTMLElement[], { gsap, ScrollTrigger }: Loaded) {
+export function revealFadeUp(els: HTMLElement[], { gsap }: Loaded) {
   if (els.length === 0) return () => {};
   const groups = new Map<Element, HTMLElement[]>();
   els.forEach((el) => {
@@ -92,94 +146,70 @@ export function revealFadeUp(els: HTMLElement[], { gsap, ScrollTrigger }: Loaded
     groups.set(section, group);
   });
 
-  const triggers: InstanceType<ScrollTrigger>[] = [];
+  const cancels: Array<() => void> = [];
   groups.forEach((group) => {
-    triggers.push(
-      ScrollTrigger.create({
-        trigger: group[0],
-        start: 'top 85%',
-        once: true,
-        onEnter: () => {
-          gsap.to(group, {
-            y: 0,
-            opacity: 1,
-            duration: DURATION.base,
-            stagger: { each: STAGGER.loose, grid: 'auto', axis: 'y' },
-            ease: EASE.out,
-            onComplete: () => gsap.set(group, { clearProps: 'transform,opacity' }),
-          });
-        },
+    cancels.push(
+      revealOnEnter(group[0], 0.85, () => {
+        gsap.to(group, {
+          y: 0,
+          opacity: 1,
+          duration: DURATION.base,
+          stagger: { each: STAGGER.loose, grid: 'auto', axis: 'y' },
+          ease: EASE.out,
+        });
       })
     );
   });
-  return () => triggers.forEach((t) => t.kill());
+  return () => cancels.forEach((c) => c());
+}
+
+/**
+ * Masonry/grid tiles and list rows each reveal independently through
+ * revealOnEnter, one trigger per element, rather than ScrollTrigger's own
+ * `batch()` grouping. Found while producing Part 3's approval recording:
+ * batch() reliably animates whichever elements happen to cross its start
+ * line in the exact same scroll tick, but silently drops the rest —
+ * most of a 14-tile grid never fired at all, left pinned at their
+ * pre-paint clip-path/transform permanently, which is a correctness bug
+ * batch()'s own grouping isn't worth risking. Each tile/row still gets
+ * the same duration/ease as before; the only thing lost is the cosmetic
+ * "several reveal in the same stagger burst" when more than one crosses
+ * in one scroll tick — an acceptable trade for every tile/row reliably
+ * revealing at all.
+ */
+function revealEach(els: HTMLElement[], startFraction: number, animate: (el: HTMLElement) => void): () => void {
+  const cancels = els.map((el) => revealOnEnter(el, startFraction, () => animate(el)));
+  return () => cancels.forEach((c) => c());
 }
 
 /** Masonry/grid tiles: clip-path + rise, with their own cover image zoom. */
-export function revealTiles(tiles: HTMLElement[], { gsap, ScrollTrigger }: Loaded) {
-  if (tiles.length === 0) return () => {};
-  const triggers = ScrollTrigger.batch(tiles, {
-    start: 'top 90%',
-    onEnter: (batch) => {
-      gsap.to(batch, {
-        y: 0,
-        clipPath: 'inset(0% 0% 0% 0%)',
-        duration: DURATION.base,
-        stagger: STAGGER.base,
-        ease: EASE.out,
-        onComplete: () => gsap.set(batch, { clearProps: 'transform,clipPath' }),
-      });
-      const covers = batch
-        .map((tile) => tile.querySelector<HTMLElement>('[data-anim="tile-cover"]'))
-        .filter((el): el is HTMLElement => !!el);
-      gsap.to(covers, {
-        scale: 1,
-        duration: DURATION.base,
-        stagger: STAGGER.base,
-        ease: EASE.out,
-        onComplete: () => gsap.set(covers, { clearProps: 'transform' }),
-      });
-    },
-    once: true,
-  }) as InstanceType<ScrollTrigger>[];
-  return () => triggers.forEach((t) => t.kill());
+export function revealTiles(tiles: HTMLElement[], { gsap }: Loaded) {
+  return revealEach(tiles, 0.9, (tile) => {
+    gsap.to(tile, {
+      y: 0,
+      clipPath: 'inset(0% 0% 0% 0%)',
+      duration: DURATION.base,
+      ease: EASE.out,
+    });
+    const cover = tile.querySelector<HTMLElement>('[data-anim="tile-cover"]');
+    if (cover) {
+      gsap.to(cover, { scale: 1, duration: DURATION.base, ease: EASE.out });
+    }
+  });
 }
 
 /** List rows: slide in from the left + fade. */
-export function revealRows(rows: HTMLElement[], { gsap, ScrollTrigger }: Loaded) {
-  if (rows.length === 0) return () => {};
-  const triggers = ScrollTrigger.batch(rows, {
-    start: 'top 85%',
-    onEnter: (batch) =>
-      gsap.to(batch, {
-        x: 0,
-        opacity: 1,
-        duration: DURATION.base,
-        stagger: STAGGER.base,
-        ease: EASE.out,
-        onComplete: () => gsap.set(batch, { clearProps: 'transform,opacity' }),
-      }),
-    once: true,
-  }) as InstanceType<ScrollTrigger>[];
-  return () => triggers.forEach((t) => t.kill());
+export function revealRows(rows: HTMLElement[], { gsap }: Loaded) {
+  return revealEach(rows, 0.85, (row) => {
+    gsap.to(row, { x: 0, opacity: 1, duration: DURATION.base, ease: EASE.out });
+  });
 }
 
 /** A hero/detail image: clip-path reveal, optionally with a scrub parallax child. */
-export function revealImage(el: HTMLElement, { gsap, ScrollTrigger }: Loaded) {
-  const trigger = ScrollTrigger.create({
-    trigger: el,
-    start: 'top 85%',
-    once: true,
-    onEnter: () => {
-      gsap.to(el, {
-        clipPath: 'inset(0% 0% 0% 0%)',
-        duration: DURATION.slow,
-        ease: EASE.out,
-        onComplete: () => gsap.set(el, { clearProps: 'clipPath' }),
-      });
-    },
+export function revealImage(el: HTMLElement, { gsap }: Loaded) {
+  return revealOnEnter(el, 0.85, () => {
+    gsap.to(el, { clipPath: 'inset(0% 0% 0% 0%)', duration: DURATION.slow, ease: EASE.out });
   });
-  return () => trigger.kill();
 }
 
 export function parallax(el: HTMLElement, { gsap }: Loaded) {
@@ -203,37 +233,32 @@ export function parallax(el: HTMLElement, { gsap }: Loaded) {
  * separate, always-on CSS animation on their inner element, never
  * touched here — this only ever moves the outer wrapper.
  */
-export function wireDiscRow(row: HTMLElement, { gsap, ScrollTrigger }: Loaded) {
+export function wireDiscRow(row: HTMLElement, { gsap }: Loaded) {
   const discs = Array.from(row.querySelectorAll<HTMLElement>('[data-anim="disc"]'));
   const outcomes = Array.from(row.querySelectorAll<HTMLElement>('[data-anim="disc-outcome"]'));
   if (discs.length === 0) return () => {};
-  const trigger = ScrollTrigger.create({
-    trigger: row,
-    start: 'top 80%',
-    once: true,
-    onEnter: () => {
-      const tl = gsap.timeline({
-        onComplete: () => {
-          row.dataset.floatOn = '1';
-          gsap.set([...discs, ...outcomes], { clearProps: 'opacity,transform' });
-        },
-      });
-      tl.to(discs, {
-        y: 0,
-        rotate: 0,
-        scale: 1,
-        opacity: 1,
-        duration: DURATION.slow,
-        stagger: STAGGER.loose,
-        ease: EASE.hop,
-      });
-      tl.to(outcomes, { opacity: 1, duration: DURATION.fast + 0.1, stagger: STAGGER.loose, delay: 0.15 }, 0);
-    },
+
+  return revealOnEnter(row, 0.8, () => {
+    const tl = gsap.timeline({
+      onComplete: () => {
+        row.dataset.floatOn = '1';
+        gsap.set([...discs, ...outcomes], { clearProps: 'opacity,transform' });
+      },
+    });
+    tl.to(discs, {
+      y: 0,
+      rotate: 0,
+      scale: 1,
+      opacity: 1,
+      duration: DURATION.slow,
+      stagger: STAGGER.loose,
+      ease: EASE.hop,
+    });
+    tl.to(outcomes, { opacity: 1, duration: DURATION.fast + 0.1, stagger: STAGGER.loose, delay: 0.15 }, 0);
   });
-  return () => trigger.kill();
 }
 
-export function countUp(el: HTMLElement, { gsap, ScrollTrigger }: Loaded) {
+export function countUp(el: HTMLElement, { gsap }: Loaded) {
   const original = el.textContent ?? '';
   const match = original.match(/^(\D*)(\d[\d,]*)([\s\S]*)$/);
   if (!match) return () => {};
@@ -241,21 +266,16 @@ export function countUp(el: HTMLElement, { gsap, ScrollTrigger }: Loaded) {
   const target = parseInt(digits.replace(/,/g, ''), 10);
   if (!Number.isFinite(target)) return () => {};
   const counter = { value: 0 };
-  const trigger = ScrollTrigger.create({
-    trigger: el,
-    start: 'top 85%',
-    once: true,
-    onEnter: () => {
-      el.textContent = `${prefix}0${suffix}`;
-      gsap.to(counter, {
-        value: target,
-        duration: DURATION.slow + 0.2,
-        ease: EASE.out,
-        onUpdate: () => {
-          el.textContent = `${prefix}${Math.round(counter.value).toLocaleString()}${suffix}`;
-        },
-      });
-    },
+
+  return revealOnEnter(el, 0.85, () => {
+    el.textContent = `${prefix}0${suffix}`;
+    gsap.to(counter, {
+      value: target,
+      duration: DURATION.slow + 0.2,
+      ease: EASE.out,
+      onUpdate: () => {
+        el.textContent = `${prefix}${Math.round(counter.value).toLocaleString()}${suffix}`;
+      },
+    });
   });
-  return () => trigger.kill();
 }

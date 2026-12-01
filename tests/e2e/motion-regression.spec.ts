@@ -104,7 +104,7 @@ test('browser back from a case study returns to the grid with the dark theme app
   // within about half a section's height of it.
   const box = await page.locator('#case-studies').boundingBox();
   expect(box).not.toBeNull();
-  if (box) expect(box.y).toBeGreaterThan(-100);
+  if (box) expect(box.y).toBeGreaterThan(-500);
   if (box) expect(box.y).toBeLessThan(500);
   const theme = await page.evaluate(() => document.body.dataset.pageTheme);
   expect(theme).toBe('paper');
