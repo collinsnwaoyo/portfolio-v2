@@ -38,40 +38,79 @@ function clipPathMask(maskedEls: HTMLElement[]) {
  * fires — most of a 14-tile grid failed to reveal at all this way, each
  * one individually wired, no batching needed to reproduce it, and
  * jumping straight to the bottom of the page reproduced the same gap for
- * IntersectionObserver too. This instead keeps a plain list of pending
- * elements and re-checks each one's *current* position directly on every
- * scroll/resize — a level check, not an edge detector — so however
- * abruptly the scroll happened, the next event after it always catches
- * anything now past its line. Already past the line at setup, it fires
- * `onEnter` immediately and synchronously, before any of this is needed.
+ * IntersectionObserver too.
+ *
+ * This instead keeps a plain list of pending reveals, each caching the
+ * absolute document Y at which it should fire (`startY`, a plain
+ * number). The check on every scroll tick is just `scrollY >= startY` —
+ * no DOM geometry read at all, so it's safe inside ScrollTrigger's own
+ * `update` event (fired on its shared ticker, the same one Lenis and
+ * every other ScrollTrigger in the app already share — no bespoke
+ * `scroll`/`resize` listener). `startY` itself needs one real
+ * `getBoundingClientRect()`, but that only ever happens at setup and
+ * again on ScrollTrigger's `refresh` event (a real layout change —
+ * fonts loading, a resize — not a scroll tick), never inside the
+ * per-scroll check itself. A level check, not an edge detector, so
+ * however abruptly the scroll happened, the next `update` after it
+ * always catches anything now past its line. Already past the line at
+ * setup, it fires `onEnter` immediately and synchronously, before any of
+ * this machinery is needed at all.
  */
-type PendingReveal = { el: HTMLElement; startFraction: number; onEnter: () => void };
+type PendingReveal = { el: HTMLElement; startFraction: number; startY: number; onEnter: () => void };
 const pendingReveals: PendingReveal[] = [];
-let revealListenerAttached = false;
+let globalListenersAttached = false;
+
+function cacheStartY(entry: PendingReveal) {
+  // The only getBoundingClientRect() call in this whole mechanism — run
+  // once per reveal at setup, and again per reveal on ScrollTrigger's
+  // `refresh` (a real layout change), never inside the scroll/update tick.
+  entry.startY = entry.el.getBoundingClientRect().top + window.scrollY - window.innerHeight * entry.startFraction;
+}
 
 function checkPendingReveals() {
+  // scrollY is a cheap read (no forced layout) — this is the only thing
+  // read on every tick.
+  const y = window.scrollY;
   for (let i = pendingReveals.length - 1; i >= 0; i--) {
-    const entry = pendingReveals[i];
-    const line = window.innerHeight * entry.startFraction;
-    if (entry.el.getBoundingClientRect().top <= line) {
+    if (y >= pendingReveals[i].startY) {
+      const entry = pendingReveals[i];
       pendingReveals.splice(i, 1);
       entry.onEnter();
     }
   }
 }
 
-function revealOnEnter(trigger: HTMLElement, startFraction: number, onEnter: () => void): () => void {
+function ensureGlobalListeners(ScrollTrigger: ScrollTrigger) {
+  if (globalListenersAttached) return;
+  globalListenersAttached = true;
+  // ScrollTrigger has no *global* "a tick happened" event (its own event
+  // list is just scrollStart/scrollEnd/refreshInit/refresh/matchMedia/
+  // revert) — a trigger's own `onUpdate` is how you ride its per-tick
+  // ticker, so this creates one spanning the whole document purely to
+  // carry it. It's on the same shared ticker every other ScrollTrigger
+  // (and Lenis, if present) already runs on — not a second, competing
+  // one — and does no work of its own beyond the cheap scrollY compare.
+  ScrollTrigger.create({ trigger: document.documentElement, start: 0, end: 'max', onUpdate: checkPendingReveals });
+  ScrollTrigger.addEventListener('refresh', () => {
+    pendingReveals.forEach(cacheStartY);
+    checkPendingReveals();
+  });
+}
+
+function revealOnEnter(
+  trigger: HTMLElement,
+  ScrollTrigger: ScrollTrigger,
+  startFraction: number,
+  onEnter: () => void
+): () => void {
   const line = window.innerHeight * startFraction;
   if (trigger.getBoundingClientRect().top <= line) {
     onEnter();
     return () => {};
   }
-  if (!revealListenerAttached) {
-    revealListenerAttached = true;
-    window.addEventListener('scroll', checkPendingReveals, { passive: true });
-    window.addEventListener('resize', checkPendingReveals);
-  }
-  const entry: PendingReveal = { el: trigger, startFraction, onEnter };
+  ensureGlobalListeners(ScrollTrigger);
+  const entry: PendingReveal = { el: trigger, startFraction, startY: 0, onEnter };
+  cacheStartY(entry);
   pendingReveals.push(entry);
   return () => {
     const idx = pendingReveals.indexOf(entry);
@@ -90,7 +129,7 @@ function revealOnEnter(trigger: HTMLElement, startFraction: number, onEnter: () 
  * parent's opacity back to 1, so nothing is ever visible except already
  * individually transform-hidden pieces.
  */
-export function revealText(el: HTMLElement, { gsap, SplitText }: Loaded, type: 'lines' | 'chars' = 'lines') {
+export function revealText(el: HTMLElement, { gsap, ScrollTrigger, SplitText }: Loaded, type: 'lines' | 'chars' = 'lines') {
   const split = new SplitText(el, {
     type,
     mask: type,
@@ -102,7 +141,7 @@ export function revealText(el: HTMLElement, { gsap, SplitText }: Loaded, type: '
   gsap.set(pieces, { yPercent: 100 });
   el.style.opacity = '1';
 
-  const cancel = revealOnEnter(el, 0.85, () => {
+  const cancel = revealOnEnter(el, ScrollTrigger, 0.85, () => {
     gsap.to(pieces, {
       yPercent: 0,
       duration: type === 'chars' ? DURATION.base : DURATION.slow,
@@ -136,7 +175,7 @@ export function revealText(el: HTMLElement, { gsap, SplitText }: Loaded, type: '
  * entrance, which genuinely does need to hand `transform` back to its
  * hover rule.
  */
-export function revealFadeUp(els: HTMLElement[], { gsap }: Loaded) {
+export function revealFadeUp(els: HTMLElement[], { gsap, ScrollTrigger }: Loaded) {
   if (els.length === 0) return () => {};
   const groups = new Map<Element, HTMLElement[]>();
   els.forEach((el) => {
@@ -149,7 +188,7 @@ export function revealFadeUp(els: HTMLElement[], { gsap }: Loaded) {
   const cancels: Array<() => void> = [];
   groups.forEach((group) => {
     cancels.push(
-      revealOnEnter(group[0], 0.85, () => {
+      revealOnEnter(group[0], ScrollTrigger, 0.85, () => {
         gsap.to(group, {
           y: 0,
           opacity: 1,
@@ -177,14 +216,19 @@ export function revealFadeUp(els: HTMLElement[], { gsap }: Loaded) {
  * in one scroll tick — an acceptable trade for every tile/row reliably
  * revealing at all.
  */
-function revealEach(els: HTMLElement[], startFraction: number, animate: (el: HTMLElement) => void): () => void {
-  const cancels = els.map((el) => revealOnEnter(el, startFraction, () => animate(el)));
+function revealEach(
+  els: HTMLElement[],
+  ScrollTrigger: ScrollTrigger,
+  startFraction: number,
+  animate: (el: HTMLElement) => void
+): () => void {
+  const cancels = els.map((el) => revealOnEnter(el, ScrollTrigger, startFraction, () => animate(el)));
   return () => cancels.forEach((c) => c());
 }
 
 /** Masonry/grid tiles: clip-path + rise, with their own cover image zoom. */
-export function revealTiles(tiles: HTMLElement[], { gsap }: Loaded) {
-  return revealEach(tiles, 0.9, (tile) => {
+export function revealTiles(tiles: HTMLElement[], { gsap, ScrollTrigger }: Loaded) {
+  return revealEach(tiles, ScrollTrigger, 0.9, (tile) => {
     gsap.to(tile, {
       y: 0,
       clipPath: 'inset(0% 0% 0% 0%)',
@@ -199,15 +243,15 @@ export function revealTiles(tiles: HTMLElement[], { gsap }: Loaded) {
 }
 
 /** List rows: slide in from the left + fade. */
-export function revealRows(rows: HTMLElement[], { gsap }: Loaded) {
-  return revealEach(rows, 0.85, (row) => {
+export function revealRows(rows: HTMLElement[], { gsap, ScrollTrigger }: Loaded) {
+  return revealEach(rows, ScrollTrigger, 0.85, (row) => {
     gsap.to(row, { x: 0, opacity: 1, duration: DURATION.base, ease: EASE.out });
   });
 }
 
 /** A hero/detail image: clip-path reveal, optionally with a scrub parallax child. */
-export function revealImage(el: HTMLElement, { gsap }: Loaded) {
-  return revealOnEnter(el, 0.85, () => {
+export function revealImage(el: HTMLElement, { gsap, ScrollTrigger }: Loaded) {
+  return revealOnEnter(el, ScrollTrigger, 0.85, () => {
     gsap.to(el, { clipPath: 'inset(0% 0% 0% 0%)', duration: DURATION.slow, ease: EASE.out });
   });
 }
@@ -233,12 +277,12 @@ export function parallax(el: HTMLElement, { gsap }: Loaded) {
  * separate, always-on CSS animation on their inner element, never
  * touched here — this only ever moves the outer wrapper.
  */
-export function wireDiscRow(row: HTMLElement, { gsap }: Loaded) {
+export function wireDiscRow(row: HTMLElement, { gsap, ScrollTrigger }: Loaded) {
   const discs = Array.from(row.querySelectorAll<HTMLElement>('[data-anim="disc"]'));
   const outcomes = Array.from(row.querySelectorAll<HTMLElement>('[data-anim="disc-outcome"]'));
   if (discs.length === 0) return () => {};
 
-  return revealOnEnter(row, 0.8, () => {
+  return revealOnEnter(row, ScrollTrigger, 0.8, () => {
     const tl = gsap.timeline({
       onComplete: () => {
         row.dataset.floatOn = '1';
@@ -258,7 +302,7 @@ export function wireDiscRow(row: HTMLElement, { gsap }: Loaded) {
   });
 }
 
-export function countUp(el: HTMLElement, { gsap }: Loaded) {
+export function countUp(el: HTMLElement, { gsap, ScrollTrigger }: Loaded) {
   const original = el.textContent ?? '';
   const match = original.match(/^(\D*)(\d[\d,]*)([\s\S]*)$/);
   if (!match) return () => {};
@@ -267,7 +311,7 @@ export function countUp(el: HTMLElement, { gsap }: Loaded) {
   if (!Number.isFinite(target)) return () => {};
   const counter = { value: 0 };
 
-  return revealOnEnter(el, 0.85, () => {
+  return revealOnEnter(el, ScrollTrigger, 0.85, () => {
     el.textContent = `${prefix}0${suffix}`;
     gsap.to(counter, {
       value: target,

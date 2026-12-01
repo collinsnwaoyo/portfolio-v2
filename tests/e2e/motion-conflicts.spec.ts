@@ -110,6 +110,57 @@ test('F: the clip\'s rAF-driven camera never writes inline styles outside its ow
   expect(outsideWrites).toEqual([]);
 });
 
+// ---- G. An instant jump past every reveal target still reveals all of them ----
+// Not one of MOTION_AUDIT.md's original six — found while producing Part
+// 3's approval recording. ScrollTrigger (plain create and batch alike)
+// and an IntersectionObserver are both edge-triggered: a scroll made of
+// a few large, discrete jumps can move an element from "below the fold"
+// to "already scrolled past" without either one ever sampling the
+// crossing in between, leaving the reveal stuck at its pre-paint hidden
+// state forever. motion/reveal.ts's revealOnEnter now caches each
+// pending reveal's absolute trigger-Y once (at setup and on
+// ScrollTrigger's own `refresh` event) and compares it against
+// window.scrollY on every ScrollTrigger tick — a level check, not an
+// edge detector — so this must hold however abruptly the scroll happens.
+
+test('G: an instant jump to the bottom of the page reveals every tile, card and row', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Skip intro' }).click().catch(() => {});
+  await page.waitForTimeout(300);
+
+  // A single, instant jump — not a gradual scroll — straight past every
+  // reveal target on the page in one go.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(1200);
+
+  const stuck = await page.evaluate(() => {
+    const bad: string[] = [];
+    // offsetParent is null for a display:none element (or ancestor) — on
+    // narrow viewports the desktop disc row is display:none (the mobile
+    // card rail replaces it), which is "not actually on screen here," not
+    // "stuck hidden," so it's excluded everywhere below.
+    document.querySelectorAll<HTMLElement>('[data-anim="tile"]').forEach((el) => {
+      if (el.offsetParent === null) return;
+      if (getComputedStyle(el).clipPath.includes('100%')) bad.push(`tile: ${el.className}`);
+    });
+    document.querySelectorAll<HTMLElement>('[data-anim="card"], [data-anim="body"]').forEach((el) => {
+      if (el.offsetParent === null) return;
+      if (Number(getComputedStyle(el).opacity) < 0.9) bad.push(`card/body: ${el.className}`);
+    });
+    document.querySelectorAll<HTMLElement>('[data-anim="row"]').forEach((el) => {
+      if (el.offsetParent === null) return;
+      if (Number(getComputedStyle(el).opacity) < 0.9) bad.push(`row: ${el.className}`);
+    });
+    document.querySelectorAll<HTMLElement>('[data-anim="disc"]').forEach((el) => {
+      if (el.offsetParent === null) return;
+      if (Number(getComputedStyle(el).opacity) < 0.9) bad.push(`disc: ${el.className}`);
+    });
+    return bad;
+  });
+
+  expect(stuck).toEqual([]);
+});
+
 // ---- D. GSAP is fetched once per page regardless of how many sections trigger it ----
 // Not "fails today" (loadMotion()'s cached promise already dedupes this),
 // but worth locking in as a regression guard given six independent call

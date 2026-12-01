@@ -390,6 +390,34 @@ export const site = {
   bookingHref: null as string | null,
 };
 
+/**
+ * The intro loader's own slideshow (Part 3, standing requirement B):
+ * what plays on the cobalt screen while it counts up, in order. Editing
+ * which case study covers show there is just editing this list — never
+ * Loader.tsx itself. Every frame is preloaded and decoded (img.decode())
+ * before it's ever shown, so none of them can pop in half-loaded; a
+ * frame with no `image` is a deliberate blank beat, not a missing one.
+ * The last frame is always the portrait — Loader.tsx's own handover
+ * animation flips it onto the hero photo, so changing which photo closes
+ * the loader means changing the last entry here, nothing else.
+ */
+export interface LoaderFrame {
+  /** Path under /public, or null for a deliberate blank beat. */
+  image: string | null;
+  alt: string;
+  /** A second image composited on top (e.g. a disc label on its case). */
+  overlayImage?: string | null;
+  overlayAlt?: string;
+}
+
+export const loaderFrames: LoaderFrame[] = [
+  { image: '/images/nestwell-dashboard.jpg', alt: '' },
+  { image: null, alt: '' },
+  { image: '/images/objects/case.webp', alt: '', overlayImage: '/images/discs/nestwell.webp', overlayAlt: '' },
+  { image: '/images/objects/tv.webp', alt: '' },
+  { image: '/images/hero-face-square-400.webp', alt: 'Collins Nwaoyo' },
+];
+
 // Seed list for the "what I do" industry word reel — edit freely, any
 // length. The sentence's own six words (and the reel's hidden
 // screen-reader list) are drawn from this.

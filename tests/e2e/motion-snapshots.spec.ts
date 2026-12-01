@@ -95,5 +95,15 @@ test('snapshot: Nestwell case study', async ({ page }) => {
     window.scrollTo(0, 0);
   });
   await page.waitForTimeout(1000);
-  await expect(page).toHaveScreenshot('nestwell-case-study.png', { fullPage: true });
+  await expect(page).toHaveScreenshot('nestwell-case-study.png', {
+    fullPage: true,
+    // [data-parallax] is a scrub, not a one-shot reveal — it continuously
+    // tracks live scroll position, so Playwright's own internal
+    // re-scrolling while stitching a fullPage capture can freeze it a
+    // sub-pixel or two off between runs even after settling back to the
+    // top first. Masked for the same reason the TV is masked in the "My
+    // work" snapshot: this page's layout is what the snapshot is for,
+    // not this one continuously-live element's exact frozen offset.
+    mask: [page.locator('[data-parallax]')],
+  });
 });

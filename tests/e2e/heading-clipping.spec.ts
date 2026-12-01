@@ -105,6 +105,23 @@ for (const route of ROUTES) {
       expect(response?.ok()).toBe(true);
     }
 
+    // Fonts load asynchronously — Playwright's 'load' event doesn't wait
+    // for them, so without this a webfont swap mid-measurement can
+    // render the kicker in a wider fallback font that wraps to a second
+    // line, clipping against its single-line box: a real flake, not a
+    // real bug. The homepage also has the intro loader, whose own
+    // WAAPI-driven reveal (Loader.tsx's heroIn()) needs to have actually
+    // finished — not just be timed to have finished by now — before its
+    // revealed text is in its final, measurable layout; skipping it
+    // forces that completion deterministically rather than racing it.
+    await page.evaluate(() => document.fonts.ready);
+    if (route === './') {
+      await page.getByRole('button', { name: 'Skip intro' }).click().catch(() => {});
+      await page
+        .waitForFunction(() => document.documentElement.dataset.loader === 'done', { timeout: 5000 })
+        .catch(() => {});
+    }
+
     await scrollThroughPage(page);
 
     const headingCount = await page.locator('h1, h2').count();

@@ -83,9 +83,29 @@ export default function Motion() {
       mod.ScrollTrigger.refresh();
     }
 
-    // One shared gate for the whole page: GSAP loads the moment any one
-    // of this page's reveal targets is within reach, not once per target
-    // and not once per component.
+    // Fetching + parsing the ~150KB GSAP bundle is real main-thread work
+    // (found measuring Part 3's performance budget — a single task well
+    // over the 50ms budget at 4x CPU throttle). loadMotion() itself
+    // (motion/engine.ts) won't actually start that work until the intro
+    // loader and its hero handover — their own budgeted windows — are
+    // genuinely done, so prefetching it here, during the browser's own
+    // idle time, just lets that deferred work land in an idle gap
+    // instead of the instant those windows close. loadMotion()'s promise
+    // is a singleton, so this and the IntersectionObserver's own call
+    // below are never a double-fetch — whichever resolves it first, the
+    // other just gets the same cached promise.
+    const idleSchedule =
+      typeof requestIdleCallback === 'function' ? requestIdleCallback : (fn: () => void) => window.setTimeout(fn, 1);
+    const idleCancel = typeof cancelIdleCallback === 'function' ? cancelIdleCallback : window.clearTimeout;
+    const idleHandle = idleSchedule(() => {
+      if (!cancelled) loadMotion();
+    });
+    cleanups.push(() => idleCancel(idleHandle as number));
+
+    // One shared gate for the whole page: wireUp() fires the moment any
+    // one of this page's reveal targets is within reach, not once per
+    // target and not once per component — by then loadMotion() has
+    // usually already resolved from the idle prefetch above.
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {

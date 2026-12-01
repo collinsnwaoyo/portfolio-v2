@@ -48,6 +48,14 @@ export default defineConfig({
       testMatch: /motion-snapshots\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } },
     },
+    {
+      // CDP-driven throttled performance proofs (Part 3 standing
+      // requirements A/C) — their own project since they need a raw CDP
+      // session per test and run meaningfully slower under throttling.
+      name: 'perf',
+      testMatch: /perf-.*\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+    },
   ],
   webServer: {
     command: 'node scripts/preview-server.mjs',
