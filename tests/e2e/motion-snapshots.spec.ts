@@ -1,0 +1,81 @@
+import { test, expect } from '@playwright/test';
+
+// Visual snapshots at fixed scroll positions, so a motion-layer rebuild
+// (Part 3) that accidentally changes layout gets caught even though this
+// audit's other tests are behavioural, not visual. These are layout
+// snapshots, not motion snapshots — MOTION_AUDIT.md's own tests cover the
+// motion itself — so each one waits for its section's entrance to settle
+// rather than emulating reduced motion: emulateMedia({reducedMotion}) was
+// tried first but crashes the browser context in this environment
+// (Playwright 1.65.1 / win32 — reproduced in isolation, not an app bug),
+// so settling is done the plain way, by waiting after scrolling in.
+//
+// First run creates the baseline (test-results / committed separately);
+// subsequent runs diff against it. Baselines are per-project (1440/390),
+// since playwright.config.ts's desktop-1440 / mobile-390 projects already
+// give this file two viewports for free.
+
+
+async function landOn(page: import('@playwright/test').Page, selector: string) {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Skip intro' }).click().catch(() => {});
+  await page.locator(selector).scrollIntoViewIfNeeded();
+  await page.waitForTimeout(1500);
+}
+
+test('snapshot: hero', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Skip intro' }).click().catch(() => {});
+  await page.waitForTimeout(1500);
+  await expect(page).toHaveScreenshot('hero.png', { fullPage: false });
+});
+
+test('snapshot: My work', async ({ page }) => {
+  await landOn(page, '#work');
+  // The TV plays a live, time-driven clip (NestwellClip's own rAF loop,
+  // not a CSS animation Playwright's animation-freezing can stop), so its
+  // pixels never settle — mask it out. This snapshot is for the section's
+  // layout (header, disc row, spacing), not the clip's own content.
+  await expect(page).toHaveScreenshot('my-work.png', {
+    fullPage: false,
+    mask: [page.locator('#work [class*="tvWrap"]')],
+  });
+});
+
+test('snapshot: Case studies grid', async ({ page }) => {
+  await landOn(page, '#case-studies');
+  await expect(page).toHaveScreenshot('case-studies-grid.png', { fullPage: false });
+});
+
+test('snapshot: What I do', async ({ page }) => {
+  await landOn(page, 'text=Twenty-plus products');
+  await expect(page).toHaveScreenshot('what-i-do.png', { fullPage: false });
+});
+
+test('snapshot: Contact', async ({ page }) => {
+  await landOn(page, '#contact');
+  await expect(page).toHaveScreenshot('contact.png', { fullPage: false });
+});
+
+test('snapshot: Nestwell case study', async ({ page }) => {
+  // A fullPage screenshot of a page with scroll-triggered (once:true)
+  // reveals and count-ups is only stable once every one of them has
+  // already fired — otherwise Playwright's own internal scrolling while
+  // stitching the fullPage capture can trigger some of them mid-shot,
+  // nondeterministically. Scroll all the way through first, then back to
+  // the top, so every reveal has already settled before capturing.
+  await page.goto('./work/nestwell/');
+  await page.evaluate(async () => {
+    const step = Math.max(400, window.innerHeight * 0.8);
+    let y = 0;
+    const max = document.documentElement.scrollHeight;
+    while (y < max) {
+      y += step;
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    window.scrollTo(0, 0);
+  });
+  await page.waitForTimeout(1000);
+  await expect(page).toHaveScreenshot('nestwell-case-study.png', { fullPage: true });
+});

@@ -23,12 +23,14 @@ export default defineConfig({
   projects: [
     {
       name: 'desktop-1440',
-      testMatch: /smoke\.spec\.ts|case-study\.spec\.ts|player\.spec\.ts|pages\.spec\.ts|heading-clipping\.spec\.ts/,
+      testMatch:
+        /smoke\.spec\.ts|case-study\.spec\.ts|player\.spec\.ts|pages\.spec\.ts|heading-clipping\.spec\.ts|motion-regression\.spec\.ts|motion-conflicts\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
     },
     {
       name: 'mobile-390',
-      testMatch: /smoke\.spec\.ts|case-study\.spec\.ts|player\.spec\.ts|pages\.spec\.ts|heading-clipping\.spec\.ts/,
+      testMatch:
+        /smoke\.spec\.ts|case-study\.spec\.ts|player\.spec\.ts|pages\.spec\.ts|heading-clipping\.spec\.ts|motion-regression\.spec\.ts|motion-conflicts\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } },
     },
     ...Object.entries(SCREENSHOT_WIDTHS).map(([label, viewport]) => ({
@@ -36,6 +38,16 @@ export default defineConfig({
       testMatch: /screenshots\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport },
     })),
+    {
+      name: 'motion-snapshots-1440',
+      testMatch: /motion-snapshots\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+    },
+    {
+      name: 'motion-snapshots-390',
+      testMatch: /motion-snapshots\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } },
+    },
   ],
   webServer: {
     command: 'node scripts/preview-server.mjs',
