@@ -84,13 +84,21 @@ pre {
     opacity: 0;
   }
 
-  /* The disc row's entrance — motion/'s wireDiscRow. */
-  html.js [data-anim='disc'] {
+  /* The disc row's entrance — motion/'s wireDiscRow. :not([data-revealed])
+     matters here in a way it doesn't for any other rule in this block:
+     wireDiscRow is the one reveal that clearProps's its inline
+     opacity/transform afterward (needed to hand transform back to the
+     disc's own :hover rule — an inline style would permanently block
+     it). Without this guard, the moment that inline override is
+     removed, this unconditional rule matched again and silently
+     re-hid every disc, every time (Part 3, Step 10) — data-revealed is
+     set, in the same tick, just before clearProps runs. */
+  html.js [data-anim='disc']:not([data-revealed]) {
     opacity: 0;
     transform: translateY(140px) rotate(-14deg) scale(0.8);
   }
 
-  html.js [data-anim='disc-outcome'] {
+  html.js [data-anim='disc-outcome']:not([data-revealed]) {
     opacity: 0;
   }
 

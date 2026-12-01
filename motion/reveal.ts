@@ -60,12 +60,55 @@ type PendingReveal = { el: HTMLElement; startFraction: number; startY: number; o
 const pendingReveals: PendingReveal[] = [];
 let globalListenersAttached = false;
 
+// A record of every cacheStartY call, keyed by element, kept even after
+// the reveal has fired and left pendingReveals — Step 10's own
+// diagnostic (motion/reveal.ts owns this, not a one-off test script, so
+// the same history is available however a future regression is
+// reproduced). Not read by anything in the hot path.
+export interface RevealCacheDebugRecord {
+  startY: number;
+  scrollYAtCache: number;
+  docHeightAtCache: number;
+  cachedAt: number;
+}
+const revealCacheDebug = new Map<HTMLElement, RevealCacheDebugRecord>();
+if (typeof window !== 'undefined') {
+  (window as unknown as { __revealDebug: { pending: PendingReveal[]; cache: Map<HTMLElement, RevealCacheDebugRecord> } }).__revealDebug = {
+    pending: pendingReveals,
+    cache: revealCacheDebug,
+  };
+}
+
 function cacheStartY(entry: PendingReveal) {
   // The only getBoundingClientRect() call in this whole mechanism — run
-  // once per reveal at setup, and again per reveal on ScrollTrigger's
-  // `refresh` (a real layout change), never inside the scroll/update tick.
+  // once per reveal at setup, and again per reveal whenever something
+  // below calls recacheAllStartYs (a real layout change — fonts
+  // loading, a resize, the loader finishing — never inside the
+  // scroll/update tick).
   entry.startY = entry.el.getBoundingClientRect().top + window.scrollY - window.innerHeight * entry.startFraction;
+  revealCacheDebug.set(entry.el, {
+    startY: entry.startY,
+    scrollYAtCache: window.scrollY,
+    docHeightAtCache: document.documentElement.scrollHeight,
+    cachedAt: performance.now(),
+  });
 }
+
+/**
+ * Re-measures every still-pending reveal's startY — called on
+ * ScrollTrigger's own `refresh` event already, and (Step 10) also after
+ * the loader finishes, after fonts are ready, after every image inside
+ * a reveal's own section has loaded, and from a ResizeObserver on
+ * document.body: layout can keep shifting well after a trigger's own
+ * setup measured it once, and nothing before this re-cached it, which
+ * is what let a stale startY sit unreachable forever.
+ */
+function recacheAllStartYs() {
+  pendingReveals.forEach(cacheStartY);
+  checkPendingReveals();
+}
+
+let idleTimer = 0;
 
 function checkPendingReveals() {
   // scrollY is a cheap read (no forced layout) — this is the only thing
@@ -74,6 +117,29 @@ function checkPendingReveals() {
   for (let i = pendingReveals.length - 1; i >= 0; i--) {
     if (y >= pendingReveals[i].startY) {
       const entry = pendingReveals[i];
+      pendingReveals.splice(i, 1);
+      entry.onEnter();
+    }
+  }
+  // Fail-safe (Step 10): a reveal must never be able to stay hidden
+  // forever, however stale its cached startY turns out to be. 250ms
+  // after scrolling actually stops (this resets on every tick, so it
+  // only ever fires once things are genuinely still), anything left
+  // pending that's actually sitting in the viewport right now reveals
+  // regardless of what its own startY says — a real geometry read, but
+  // only once per idle pause, never inside the hot per-tick path above.
+  if (pendingReveals.length > 0) {
+    clearTimeout(idleTimer);
+    idleTimer = window.setTimeout(failSafeRevealVisible, 250);
+  }
+}
+
+function failSafeRevealVisible() {
+  const vh = window.innerHeight;
+  for (let i = pendingReveals.length - 1; i >= 0; i--) {
+    const entry = pendingReveals[i];
+    const rect = entry.el.getBoundingClientRect();
+    if (rect.top < vh && rect.bottom > 0) {
       pendingReveals.splice(i, 1);
       entry.onEnter();
     }
@@ -91,10 +157,37 @@ function ensureGlobalListeners(ScrollTrigger: ScrollTrigger) {
   // (and Lenis, if present) already runs on — not a second, competing
   // one — and does no work of its own beyond the cheap scrollY compare.
   ScrollTrigger.create({ trigger: document.documentElement, start: 0, end: 'max', onUpdate: checkPendingReveals });
-  ScrollTrigger.addEventListener('refresh', () => {
-    pendingReveals.forEach(cacheStartY);
-    checkPendingReveals();
+  ScrollTrigger.addEventListener('refresh', recacheAllStartYs);
+
+  // Step 10: layout can keep shifting well after a reveal's own setup
+  // measured its startY once — the loader's own hero/kicker reveal
+  // settling, a webfont swap, an image finishing decode after the
+  // trigger element itself already had a box to measure, My work's own
+  // ghost-scrub heading moving the whole section underneath everything
+  // below it. Each of these re-measures every still-pending reveal, not
+  // just whichever one happened to be "near" the change.
+  if (document.documentElement.dataset.loader === 'pending') {
+    // 'done' specifically, not merely "not pending": 'running' fires
+    // almost immediately (Loader.tsx hands off from the SSR overlay one
+    // rAF after mount), long before the hero reveal it drives — the
+    // kicker sliding in, My work's title/explainer settling — has
+    // actually finished moving things around underneath it. 'done' is
+    // the loader's own genuine end.
+    const loaderObserver = new MutationObserver(() => {
+      if (document.documentElement.dataset.loader === 'done') {
+        loaderObserver.disconnect();
+        recacheAllStartYs();
+      }
+    });
+    loaderObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-loader'] });
+  }
+  document.fonts?.ready.then(recacheAllStartYs).catch(() => {});
+  document.querySelectorAll('img').forEach((img) => {
+    if (!img.complete) img.addEventListener('load', recacheAllStartYs, { once: true });
   });
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(recacheAllStartYs).observe(document.body);
+  }
 }
 
 function revealOnEnter(
@@ -286,6 +379,19 @@ export function wireDiscRow(row: HTMLElement, { gsap, ScrollTrigger }: Loaded) {
     const tl = gsap.timeline({
       onComplete: () => {
         row.dataset.floatOn = '1';
+        // Step 10's real, 100%-reproducing bug: clearProps removes the
+        // inline opacity/transform GSAP had been holding, and
+        // globals.css's [data-anim='disc']/[data-anim='disc-outcome']
+        // pre-paint rule is unconditional (html.js never leaves <html>)
+        // — the instant the inline override is gone, that rule matches
+        // again and snaps every disc straight back to hidden, every
+        // single time. data-revealed is what actually stops it: set
+        // before clearProps runs, so by the time the inline override
+        // is removed, globals.css's own :not([data-revealed]) guard
+        // already excludes these elements, and nothing hides them.
+        [...discs, ...outcomes].forEach((el) => {
+          el.dataset.revealed = '1';
+        });
         gsap.set([...discs, ...outcomes], { clearProps: 'opacity,transform' });
       },
     });

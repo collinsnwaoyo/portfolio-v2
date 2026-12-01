@@ -24,13 +24,13 @@ export default defineConfig({
     {
       name: 'desktop-1440',
       testMatch:
-        /smoke\.spec\.ts|case-study\.spec\.ts|player\.spec\.ts|pages\.spec\.ts|heading-clipping\.spec\.ts|motion-regression\.spec\.ts|motion-conflicts\.spec\.ts|loader-sequence\.spec\.ts|mywork-ghost-scrub\.spec\.ts|theme-loader\.spec\.ts|no-nested-scrollbars\.spec\.ts/,
+        /smoke\.spec\.ts|case-study\.spec\.ts|player\.spec\.ts|pages\.spec\.ts|heading-clipping\.spec\.ts|motion-regression\.spec\.ts|motion-conflicts\.spec\.ts|loader-sequence\.spec\.ts|mywork-ghost-scrub\.spec\.ts|theme-loader\.spec\.ts|no-nested-scrollbars\.spec\.ts|loader-handover-dither\.spec\.ts|disc-reveal-reliability\.spec\.ts|mywork-no-overflow\.spec\.ts|dither-settle-progression\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
     },
     {
       name: 'mobile-390',
       testMatch:
-        /smoke\.spec\.ts|case-study\.spec\.ts|player\.spec\.ts|pages\.spec\.ts|heading-clipping\.spec\.ts|motion-regression\.spec\.ts|motion-conflicts\.spec\.ts|loader-sequence\.spec\.ts|mywork-ghost-scrub\.spec\.ts|theme-loader\.spec\.ts|no-nested-scrollbars\.spec\.ts/,
+        /smoke\.spec\.ts|case-study\.spec\.ts|player\.spec\.ts|pages\.spec\.ts|heading-clipping\.spec\.ts|motion-regression\.spec\.ts|motion-conflicts\.spec\.ts|loader-sequence\.spec\.ts|mywork-ghost-scrub\.spec\.ts|theme-loader\.spec\.ts|no-nested-scrollbars\.spec\.ts|loader-handover-dither\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } },
     },
     ...Object.entries(SCREENSHOT_WIDTHS).map(([label, viewport]) => ({

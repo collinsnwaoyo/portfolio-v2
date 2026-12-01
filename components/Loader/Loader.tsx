@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import styles from './Loader.module.css';
 import { asset } from '../../lib/paths';
 import { loaderFrames } from '../../content/content';
-import { loadMotion } from '../../motion/engine';
+import { loadMotion, dispatchHeroPhotoLanded } from '../../motion/engine';
 
 // Ported exactly from the prototype's version B (Part 3, Step 7), with
 // two deliberate departures from the prototype's own demo values: every
@@ -43,6 +43,7 @@ export default function Loader() {
   const winRef = useRef<HTMLDivElement>(null);
   const maskRef = useRef<HTMLDivElement>(null);
   const curtainRef = useRef<HTMLDivElement>(null);
+  const metaRef = useRef<HTMLDivElement>(null);
   const countRef = useRef<HTMLSpanElement>(null);
   const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
   const doneRef = useRef(false);
@@ -66,11 +67,13 @@ export default function Loader() {
     const winMaybe = winRef.current;
     const maskMaybe = maskRef.current;
     const curtainMaybe = curtainRef.current;
+    const metaMaybe = metaRef.current;
     const countMaybe = countRef.current;
-    if (!winMaybe || !maskMaybe || !curtainMaybe || !countMaybe) return;
+    if (!winMaybe || !maskMaybe || !curtainMaybe || !metaMaybe || !countMaybe) return;
     const win: HTMLDivElement = winMaybe;
     const mask: HTMLDivElement = maskMaybe;
     const curtain: HTMLDivElement = curtainMaybe;
+    const meta: HTMLDivElement = metaMaybe;
     const count: HTMLSpanElement = countMaybe;
 
     const timers: number[] = [];
@@ -136,19 +139,21 @@ export default function Loader() {
       setActive(false);
     }
 
-    // Hero's kicker and My work's title are translateY(110%)-clipped line
-    // reveals; the intro paragraph is a plain fade + 12px rise instead —
-    // two different treatments for two different kinds of text, both
-    // transform/opacity only.
-    function heroIn(base: number) {
+    // Hero's kicker is a translateY(110%)-clipped line reveal; the intro
+    // paragraph and the scroll cue are a plain fade (+ a 12px rise for
+    // the intro) instead — transform/opacity only throughout. All three
+    // delays are relative to the handover's own start (Step 9: "kicker
+    // rises at +560ms, intro at +940ms, cue at +1300ms").
+    function heroIn() {
       const kicker = document.querySelector<HTMLElement>('[data-reveal="kicker"]');
       const sub = document.querySelector<HTMLElement>('[data-reveal="sub"]');
+      const cue = document.querySelector<HTMLElement>('[data-reveal="cue"]');
       if (kicker) {
         kicker.style.opacity = '1';
         kicker.style.transform = 'translateY(110%)';
         anim(kicker, [{ transform: 'translateY(110%)' }, { transform: 'translateY(0)' }], {
           duration: 1000,
-          delay: base,
+          delay: 560,
           easing: OUT,
         });
       }
@@ -161,12 +166,29 @@ export default function Loader() {
             { opacity: 0, transform: 'translateY(12px)' },
             { opacity: 1, transform: 'translateY(0)' },
           ],
-          { duration: 700, delay: base + 380, easing: OUT }
+          { duration: 700, delay: 940, easing: OUT }
         );
+      }
+      if (cue) {
+        cue.style.opacity = '0';
+        anim(cue, [{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 1300, easing: OUT });
       }
     }
 
     function run() {
+      // Explicit, not left to the CSS pre-paint rule: that rule only
+      // keys off data-loader='pending' (globals.css), which stops
+      // matching the instant Loader.tsx itself flips to 'running' — a
+      // few ms into run(). Up to now that didn't matter, since the
+      // full-screen curtain was visually covering #hero-photo regardless
+      // of its own computed opacity — but Step 9's "no frame where both
+      // are visible" is checked directly (computed style, not what a
+      // curtain happens to be hiding), so #hero-photo needs to be
+      // genuinely hidden here, not just technically covered, until the
+      // hard swap flips it back.
+      const heroPhoto = document.getElementById('hero-photo');
+      if (heroPhoto) heroPhoto.style.opacity = '0';
+
       counter(2000);
       // The window's own base scale for the whole sequence — its later,
       // separate per-frame scale tweens animate from/to these same
@@ -242,52 +264,55 @@ export default function Loader() {
           duration: 1100,
           easing: HOP,
         });
+        anim(meta, [{ opacity: 0.9 }, { opacity: 0 }], { duration: 300 });
 
         const heroPhoto = document.getElementById('hero-photo');
         if (heroPhoto) {
           // A genuine FLIP from win's live rect to the hero photo's live
-          // rect — computed here, not hard-coded, so it lands correctly
-          // whatever the viewport size or layout.
+          // rect, computed here rather than hard-coded, so it lands
+          // correctly whatever the viewport size or layout — and a
+          // single uniform scale, never scaleX/scaleY separately: win
+          // is square (Loader.module.css) and #hero-photo is square
+          // (Hero.module.css's --sq), so one ratio covers both axes and
+          // nothing stretches mid-flight (Step 9).
           const winRect = win.getBoundingClientRect();
           const targetRect = heroPhoto.getBoundingClientRect();
-          const scaleX = targetRect.width / winRect.width;
-          const scaleY = targetRect.height / winRect.height;
+          const s = targetRect.width / winRect.width;
           const dx = targetRect.left + targetRect.width / 2 - (winRect.left + winRect.width / 2);
           const dy = targetRect.top + targetRect.height / 2 - (winRect.top + winRect.height / 2);
-          // Two separate animations, not one two-keyframe tween: a single
-          // {opacity:1}->{opacity:0} keyframe pair fades linearly across
-          // the *whole* 1100ms, which — on top of HOP's own slow start —
-          // meant win was already visibly translucent well before it had
-          // moved or scaled by much, reading as "fades in place" rather
-          // than a flight to the portrait. Transform keeps one continuous
-          // HOP-eased curve across the full duration (the actual travel
-          // and scale); opacity, decoupled from it, holds at 1 for the
-          // first 70% and only fades across the last 30% — by which point
-          // (per HOP) the move/scale is already well under way, so the
-          // fade reads as a landing, not the entire motion.
-          anim(win, [{ transform: 'translate(0, 0) scale(1)' }, { transform: `translate(${dx}px, ${dy}px) scale(${scaleX}, ${scaleY})` }], {
+          // win stays fully opaque for the entire flight — no fade, no
+          // crossfade with #hero-photo underneath (Step 9: "the hero
+          // portrait stays hidden during the flight... no frame where
+          // both are visible"). #hero-photo's own opacity is flipped in
+          // one hard swap below, exactly when win lands.
+          anim(win, [{ transform: 'translate(0, 0) scale(1)' }, { transform: `translate(${dx}px, ${dy}px) scale(${s})` }], {
             duration: 1100,
             easing: HOP,
           });
-          anim(
-            win,
-            [
-              { opacity: 1, offset: 0 },
-              { opacity: 1, offset: 0.7 },
-              { opacity: 0, offset: 1 },
-            ],
-            { duration: 1100, easing: 'linear' }
-          );
-          // Overlaps win's own fade-out (both visible together for the
-          // last ~650ms) rather than waiting for it to finish — the
-          // handover with no gap where neither is on screen.
-          anim(heroPhoto, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 450, easing: 'linear' });
         }
 
-        heroIn(560);
+        heroIn();
       });
 
-      after(end + 1400, finish); // ~3.3s total, matching the prototype
+      // The window lands exactly on the portrait's rect at end+1100 —
+      // swap in the same tick, no crossfade: show the portrait, remove
+      // the window/curtain/meta. motion/dither.ts's settle sequence
+      // waits on dispatchHeroPhotoLanded, not on this timing directly,
+      // so it stays correct even if this schedule ever changes.
+      after(end + 1100, () => {
+        const heroPhoto = document.getElementById('hero-photo');
+        if (heroPhoto) heroPhoto.style.opacity = '1';
+        win.style.display = 'none';
+        curtain.style.display = 'none';
+        meta.style.display = 'none';
+        dispatchHeroPhotoLanded(true);
+      });
+
+      // finish()'s own force-settle of every [data-reveal] element is a
+      // safety net, not the primary path — scheduled after the cue's own
+      // fade (the last of the three, ending at end+1900) has genuinely
+      // finished, so it never cuts a still-running entrance short.
+      after(end + 1950, finish);
     }
 
     run();
@@ -315,6 +340,9 @@ export default function Loader() {
       el.style.opacity = '1';
       el.style.transform = 'none';
     });
+    // No flight to skip past — the portrait shows settled immediately,
+    // same as a reduced-motion or return visit (motion/dither.ts).
+    dispatchHeroPhotoLanded(false);
     setActive(false);
   }
 
@@ -363,7 +391,7 @@ export default function Loader() {
         ))}
         <div ref={maskRef} className={styles.winMask} />
       </div>
-      <div className={styles.meta} aria-hidden="true">
+      <div ref={metaRef} className={styles.meta} aria-hidden="true">
         <span>COLLINS NWAOYO</span>
         <span ref={countRef}>000</span>
       </div>

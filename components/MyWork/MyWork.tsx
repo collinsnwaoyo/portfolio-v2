@@ -22,7 +22,13 @@ const DiscCase = memo(function DiscCase({
 }: {
   discImage: string;
   alt: string;
-  size: number;
+  // Omitted by the desktop disc row's own call sites below: its
+  // CSS (.myworkDiscCase's width/height) sizes the disc responsively
+  // from --disc-size instead (Part 3, Step 10) — an inline style here
+  // would win over that and pin it back to a fixed size. The mobile
+  // card rail still passes a fixed size; its own layout isn't subject
+  // to the same narrow-desktop overflow.
+  size?: number;
   floatDelay?: string;
 }) {
   return (
@@ -193,7 +199,7 @@ export default function MyWork() {
             >
               <span className={styles.srOnly}>Play {nestwell.title} clip</span>
               <span className={styles.discStage} data-anim="disc" aria-hidden="true">
-                <DiscCase discImage={nestwell.discImage!} alt="" size={170} />
+                <DiscCase discImage={nestwell.discImage!} alt="" />
               </span>
               <span className={styles.nowPlaying}>● NOW PLAYING</span>
               <span className={styles.discOutcome} data-anim="disc-outcome">
@@ -213,7 +219,6 @@ export default function MyWork() {
                   <DiscCase
                     discImage={project.discImage!}
                     alt=""
-                    size={170}
                     floatDelay={`-${1.6 + i}s`}
                   />
                 </span>

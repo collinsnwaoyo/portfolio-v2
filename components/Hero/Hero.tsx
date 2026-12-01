@@ -1,6 +1,11 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
 import styles from './Hero.module.css';
 import { site } from '../../content/content';
 import { asset } from '../../lib/paths';
+import { prefersReducedMotion, waitForHeroPhotoLanding } from '../../motion/engine';
+import { wireDitherPortrait, wireBandAlignment } from '../../motion/dither';
 
 const SKILLS = [
   'Product strategy',
@@ -30,19 +35,64 @@ function Track() {
 }
 
 export default function Hero() {
+  const heroRef = useRef<HTMLElement>(null);
+  const photoRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const bandRef = useRef<HTMLDivElement>(null);
+
+  // The loader's own FLIP target (motion/engine.ts's hard swap flips
+  // this element's opacity the instant the window lands) and the
+  // portrait's dither settle (motion/dither.ts) — wired here, not in
+  // Loader.tsx, since the dither has to keep working long after the
+  // loader itself has unmounted (hover, touch, keyboard focus). The
+  // skills band's own vertical centring (Step 9) is measured off this
+  // same portrait rect, not a fixed % of the hero, so it's wired
+  // alongside it.
+  useEffect(() => {
+    const hero = heroRef.current;
+    const photo = photoRef.current;
+    const img = imgRef.current;
+    const canvas = canvasRef.current;
+    const band = bandRef.current;
+    if (!hero || !photo || !img || !canvas || !band) return;
+
+    const cleanupBand = wireBandAlignment(hero, photo, band);
+    const cleanupDither = wireDitherPortrait({
+      wrapper: photo,
+      img,
+      canvas,
+      reducedMotion: prefersReducedMotion(),
+      waitForLanding: waitForHeroPhotoLanding,
+    });
+    return () => {
+      cleanupBand();
+      cleanupDither();
+    };
+  }, []);
+
   return (
-    <section className={styles.hero} data-theme="light">
-      <div className={styles.marquee} aria-hidden="true">
+    <section ref={heroRef} className={styles.hero} data-theme="light">
+      <div ref={bandRef} className={styles.marquee} aria-hidden="true">
         <Track />
       </div>
 
       {/*
-        Phase-7 loader handover: the loader's last frame is this same
-        square photo. At handover it should GSAP-Flip (or similar) from
-        the loader's frame into this element's live rect while the blue
-        curtain lifts. #hero-photo is the stable Flip target.
+        The loader's own FLIP target: Loader.tsx's handover animates its
+        window into this element's live rect, then hard-swaps opacity
+        the instant it lands — #hero-photo is that stable target. Once
+        landed, motion/dither.ts owns everything drawn here: the photo
+        turns into a 1-bit dither over the canvas overlay, with its own
+        hover/touch/keyboard treatment (Step 9).
       */}
-      <div className={styles.photo} id="hero-photo">
+      <div
+        ref={photoRef}
+        className={styles.photo}
+        id="hero-photo"
+        role="img"
+        aria-label={site.name}
+        tabIndex={0}
+      >
         <picture>
           <source
             srcSet={`${asset('/images/hero-face-square-400.avif')} 1x, ${asset('/images/hero-face-square-800.avif')} 2x`}
@@ -53,13 +103,15 @@ export default function Hero() {
             type="image/webp"
           />
           <img
+            ref={imgRef}
             src={asset('/images/hero-face-square-400.webp')}
-            alt={site.name}
+            alt=""
             width={400}
             height={400}
             fetchPriority="high"
           />
         </picture>
+        <canvas ref={canvasRef} className={styles.portraitCanvas} aria-hidden="true" />
       </div>
 
       <div className={styles.topBand}>
@@ -95,7 +147,9 @@ export default function Hero() {
           Nine years turning messy, rule-heavy products into simple ones. Fintech, proptech,
           compliance and AI tools. Now I build them too.
         </p>
-        <span className={styles.scroll}>Scroll to view my work</span>
+        <span className={styles.scroll} data-reveal="cue">
+          Scroll to view my work
+        </span>
       </div>
     </section>
   );

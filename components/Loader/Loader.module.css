@@ -17,24 +17,29 @@
   background: var(--accent);
 }
 
+/* Square, not the old 220x280 rect (Step 9): it matches the hero
+   portrait's own aspect (Hero.module.css's --sq is always a square), so
+   the handover FLIP's scale is a single uniform ratio — never
+   scaleX/scaleY separately, which a non-square window would force and
+   which visibly stretched the window mid-flight. */
 .win {
   position: fixed;
   z-index: 501;
   left: 50%;
   top: 50%;
-  width: 220px;
-  height: 280px;
-  margin: -140px 0 0 -110px;
+  width: 240px;
+  height: 240px;
+  margin: -120px 0 0 -120px;
   overflow: hidden;
   transform-origin: center center;
   pointer-events: none;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 700px) {
   .win {
-    width: 160px;
-    height: 200px;
-    margin: -100px 0 0 -80px;
+    width: 180px;
+    height: 180px;
+    margin: -90px 0 0 -90px;
   }
 }
 

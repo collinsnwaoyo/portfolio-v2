@@ -76,6 +76,14 @@
   z-index: 3;
   overflow: hidden;
   background: var(--paper);
+  /* Step 9: hover shows a greyscale spotlight under the cursor once the
+     dither has settled (motion/dither.ts). */
+  cursor: crosshair;
+}
+
+.photo:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
 }
 
 .photo picture,
@@ -84,6 +92,18 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* Drawn by motion/dither.ts: the settled 1-bit dither, the hover
+   spotlight circle, and (when cleared) whatever's briefly showing the
+   plain photo underneath (hover, touch tap, keyboard focus). */
+.portraitCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
 }
 
 /* ---- Top row ---- */

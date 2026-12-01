@@ -81,10 +81,32 @@
   list-style: none;
   margin: 0;
   padding: 0;
+  width: 100%;
 }
 
 .discItem {
+  /* Five equal columns that actually fit whatever room is available
+     (Part 3, Step 10): at a fixed 170px per disc (954px total with
+     these gaps), the row simply overflowed the viewport at narrow
+     desktop widths — roughly 700 to 1100px — with discs and labels cut
+     off at both edges once .bodyDesktop stopped being allowed to
+     scroll internally (globals.css's own earlier overflow fix). flex's
+     own 1/5-share sizing, not a custom property computed from a
+     percentage: a calc(100% - …) stored in a custom property and
+     consumed several elements further down the tree resolves its own
+     % against *that* element's containing block, not .discRow's —
+     nested deeply enough (.discItem > .discLink > .discStage >
+     .myworkDiscCase, several of them shrink-to-fit), that's a circular
+     reference the browser can't resolve, and it collapsed every disc
+     to 0×0. flex:1 1 0 instead gives .discItem itself a genuinely
+     definite width (an actual distributed share, not a percentage
+     formula), and every element below it is just width:100% of
+     whichever definite width sits directly above it, one definite
+     step at a time. */
   display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: center;
 }
 
 .discLink {
@@ -100,6 +122,13 @@
   color: inherit;
   border-radius: var(--radius-md);
   cursor: pointer;
+  /* Capped at the old ideal disc size, not left to grow to fit an
+     unwrapped label — that's what makes a long label actually wrap to
+     a second line instead of forcing the row wider than its container.
+     width:100% of .discItem's own definite (flex-share) width is what
+     lets this shrink below 180px at narrower widths in the first place. */
+  width: 100%;
+  max-width: 180px;
 }
 
 .discLink:focus-visible {
@@ -108,7 +137,13 @@
 }
 
 .discStage {
-  display: inline-flex;
+  /* display:flex + width:100%, not inline-flex's own shrink-to-fit —
+     .myworkDiscCase's width:100% below needs a definite width to
+     resolve against, and shrink-to-fit content has none (its own
+     children are all position:absolute, contributing nothing to it). */
+  display: flex;
+  width: 100%;
+  justify-content: center;
   transform-origin: 50% 100%;
   transition:
     transform 0.3s cubic-bezier(0.215, 0.61, 0.355, 1),
@@ -138,6 +173,12 @@
 
 .myworkDiscCase {
   position: relative;
+  /* 100% of .discStage's own (definite) width, square via aspect-ratio
+     — not a fixed size. The mobile card rail's own DiscCase usage sets
+     an explicit inline width/height instead (MyWork.tsx), which wins
+     over this regardless of what this rule says. */
+  width: 100%;
+  aspect-ratio: 1;
   animation: myworkDiscFloat 6.5s ease-in-out infinite;
   /* Held paused until the entrance settles (motion/reveal.ts's
      wireDiscRow flips data-float-on once the tilt-in finishes), so the

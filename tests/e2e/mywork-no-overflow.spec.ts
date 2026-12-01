@@ -1,0 +1,51 @@
+import { test, expect } from '@playwright/test';
+
+// Part 3, Step 10: the five-disc row used a fixed 170px per disc
+// (~954px total with gaps), overflowing the viewport at narrow desktop
+// widths — roughly 700 to 1100px — with discs and labels cut off at
+// both edges. Fixed by making .discItem take an equal flex share of
+// the row (never wider than its container) and capping each disc at
+// its old 180px ideal size only once there's actually room for it.
+
+const WIDTHS = [768, 900, 1024, 1280, 1440];
+
+for (const width of WIDTHS) {
+  test(`no element extends past the viewport at ${width}px wide`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const page = await context.newPage();
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Skip intro' }).click().catch(() => {});
+    await page.locator('#work').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1200);
+
+    const overflow = await page.evaluate(() => ({
+      bodyScrollWidth: document.body.scrollWidth,
+      docScrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(
+      overflow.bodyScrollWidth,
+      `body.scrollWidth was ${overflow.bodyScrollWidth}, viewport is ${overflow.innerWidth}`
+    ).toBeLessThanOrEqual(overflow.innerWidth);
+    expect(
+      overflow.docScrollWidth,
+      `documentElement.scrollWidth was ${overflow.docScrollWidth}, viewport is ${overflow.innerWidth}`
+    ).toBeLessThanOrEqual(overflow.innerWidth);
+
+    // All five discs genuinely present and sized, not just "no overflow
+    // because they collapsed to nothing" (Step 10's other bug, caught
+    // while fixing this one — the naive responsive-sizing attempt first
+    // tried collapsed every disc to 0x0).
+    const discs = page.locator('#work [class*="bodyDesktop"] [class*="myworkDiscCase"]');
+    await expect(discs).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      const box = await discs.nth(i).boundingBox();
+      expect(box, `disc ${i} has no box`).not.toBeNull();
+      expect(box!.width, `disc ${i} has near-zero width at ${width}px`).toBeGreaterThan(20);
+      expect(box!.x + box!.width, `disc ${i} extends past the ${width}px viewport`).toBeLessThanOrEqual(width + 1);
+      expect(box!.x, `disc ${i} starts before the viewport's left edge`).toBeGreaterThanOrEqual(-1);
+    }
+
+    await context.close();
+  });
+}

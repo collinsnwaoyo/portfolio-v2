@@ -78,6 +78,58 @@ export function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+// The hero portrait's own landing signal (Part 3, Step 9): fired by
+// Loader.tsx the instant the window lands on #hero-photo's rect (a
+// genuine play-through's hard swap) or immediately on skip — never a
+// guessed delay. motion/dither.ts's settle sequence waits on this
+// rather than Loader.tsx's own internal timers, so it stays correct
+// even if those ever change, and works identically whether the loader
+// played, was skipped, or never ran at all (reduced motion, a return
+// visit) — in that last case data-loader is never 'pending' in the
+// first place, so this resolves immediately with animate:false, the
+// same as a skip.
+//
+// A stored promise, not a one-off addEventListener (Part 3, Step 10
+// fix): dither.ts's own start() awaits img.decode() and
+// document.fonts.ready before it ever gets here, which routinely takes
+// longer than Loader.tsx needs to land — a plain "add a listener and
+// wait" would miss an event that already fired. Whichever side calls
+// first — Loader.tsx dispatching, or a late subscriber asking —
+// creates the same shared promise; the other side's call just resolves
+// or reads it, so the order never matters.
+let heroPhotoLandedResolve: ((v: { animate: boolean }) => void) | null = null;
+let heroPhotoLandedPromise: Promise<{ animate: boolean }> | null = null;
+
+function ensureHeroPhotoLandedPromise(): Promise<{ animate: boolean }> {
+  if (!heroPhotoLandedPromise) {
+    heroPhotoLandedPromise = new Promise((resolve) => {
+      heroPhotoLandedResolve = resolve;
+    });
+  }
+  return heroPhotoLandedPromise;
+}
+
+export function dispatchHeroPhotoLanded(animate: boolean) {
+  if (typeof window === 'undefined') return;
+  ensureHeroPhotoLandedPromise();
+  heroPhotoLandedResolve?.({ animate });
+  heroPhotoLandedResolve = null;
+}
+
+export function waitForHeroPhotoLanding(): Promise<{ animate: boolean }> {
+  if (typeof document === 'undefined') return Promise.resolve({ animate: false });
+  const state = document.documentElement.dataset.loader;
+  // 'running' is still an actively-playing loader — not a go-ahead, the
+  // exact same reasoning as waitForLoaderClear's own isGo() above. Only
+  // 'pending' and 'running' genuinely have a landing still to come;
+  // everything else (done, skipped, never pending at all) means there
+  // is no handover left to wait for.
+  if (state !== 'pending' && state !== 'running') {
+    return Promise.resolve({ animate: false });
+  }
+  return ensureHeroPhotoLandedPromise();
+}
+
 /**
  * Resolves with the loaded GSAP modules once `el` is actually near the
  * viewport, instead of fetching them the moment a component mounts.
