@@ -287,31 +287,117 @@ export default function ScrollTheme() {
         // loader's own data-loader flip, not an arbitrary delay.
         waitForLoaderToEnd().then(loadMotion).then(({ gsap, ScrollTrigger }) => {
           if (cancelled) return;
-          const triggers: InstanceType<typeof ScrollTrigger>[] = [];
+
+          type Zone = { sectionIndex: number; theme: { bg: string; text: PageTheme } };
+          const zoneDefs: Zone[] = [];
           sections.forEach((section, i) => {
             if (i <= startIndex) return; // already set synchronously above
             const theme = THEME_COLORS[section.dataset.theme ?? ''];
             if (!theme) return;
             section.style.background = 'transparent';
+            zoneDefs.push({ sectionIndex: i, theme });
+          });
+          if (zoneDefs.length === 0) return;
+
+          // One shared driver choosing which single section currently
+          // owns the crossfade, not six permanently-live ScrollTriggers
+          // (Part 3, architectural follow-up): a CPU profile of a full
+          // scroll found GSAP's own ScrollTrigger runtime — not
+          // application code — was the dominant remaining cost,
+          // evaluating all six sections' live scrub triggers on every
+          // tick regardless of scroll position (KNOWN_ISSUES.md #2). At
+          // most one section's crossfade is ever genuinely active
+          // (non-clamped) at a time anyway — the same single section
+          // currentSectionIndex() above already picks for the instant,
+          // non-scrubbed theme paths — so this driver only ever gives
+          // GSAP that one section's own trigger to evaluate, created and
+          // torn down as scroll moves, instead of a constant six.
+          //
+          // A first attempt let a zone's trigger stay live for a whole
+          // viewport height around it (so an adjacent zone's margin
+          // could briefly overlap) and found a real bug: two live
+          // triggers both animating document.body's backgroundColor at
+          // once let GSAP's own tween-overwrite management split which
+          // one actually won — the page-theme text (a .call(), immune to
+          // property overwrite) flipped to the new section while the
+          // background stayed on the old one's value, caught by
+          // smoke.spec.ts's per-section contrast scan. Letting only ONE
+          // zone ever be live removes the conflict outright, since
+          // nothing else can be scrubbing body's backgroundColor at the
+          // same time.
+          //
+          // The crossfade itself is untouched: whichever zone is live
+          // gets the exact same gsap.timeline({scrollTrigger:{trigger:
+          // section, start:'top 60%', end:'top 10%', scrub:0.8, onEnter,
+          // onEnterBack}}) + tl.to(body,{backgroundColor}) as before this
+          // driver existed.
+          let cachedTops: number[] = [];
+          function measureTops() {
+            cachedTops = sections.map((s) => s.getBoundingClientRect().top + window.scrollY);
+          }
+          measureTops();
+
+          // Same comparison currentSectionIndex() above makes
+          // (s.getBoundingClientRect().top <= line), just against a
+          // cached top instead of a fresh layout read — cheap enough to
+          // run on every scroll tick, the same reasoning motion/reveal.ts's
+          // own checkPendingReveals already relies on for its pending
+          // reveals.
+          function currentIndex(): number {
+            const line = window.innerHeight * 0.6;
+            const y = window.scrollY;
+            let current = 0;
+            cachedTops.forEach((top, i) => {
+              if (top - y <= line) current = i;
+            });
+            return current;
+          }
+
+          let liveIndex = -1;
+          let liveTl: ReturnType<typeof gsap.timeline> | null = null;
+
+          function setLive(zone: Zone | undefined) {
+            const nextIndex = zone?.sectionIndex ?? -1;
+            if (liveIndex === nextIndex) return;
+            liveTl?.scrollTrigger?.kill();
+            liveTl?.kill();
+            liveTl = null;
+            liveIndex = nextIndex;
+            if (!zone) return;
             const tl = gsap.timeline({
               scrollTrigger: {
-                trigger: section,
+                trigger: sections[zone.sectionIndex],
                 start: 'top 60%',
                 end: 'top 10%',
                 scrub: 0.8,
                 onEnter: () => {
-                  document.body.dataset.pageTheme = theme.text;
+                  document.body.dataset.pageTheme = zone.theme.text;
                 },
                 onEnterBack: () => {
-                  document.body.dataset.pageTheme = theme.text;
+                  document.body.dataset.pageTheme = zone.theme.text;
                 },
               },
             });
-            tl.to(document.body, { backgroundColor: theme.bg, ease: 'power2.inOut' });
-            if (tl.scrollTrigger) triggers.push(tl.scrollTrigger);
-          });
+            tl.to(document.body, { backgroundColor: zone.theme.bg, ease: 'power2.inOut' });
+            liveTl = tl;
+          }
+
+          function tick() {
+            const idx = currentIndex();
+            setLive(zoneDefs.find((z) => z.sectionIndex === idx));
+          }
+
+          const driver = ScrollTrigger.create({ trigger: document.documentElement, start: 0, end: 'max', onUpdate: tick });
+          ScrollTrigger.addEventListener('refresh', measureTops);
+          tick();
           ScrollTrigger.refresh();
-          cleanup = () => triggers.forEach((t) => t.kill());
+
+          cleanup = () => {
+            ScrollTrigger.removeEventListener('refresh', measureTops);
+            driver.kill();
+            liveTl?.scrollTrigger?.kill();
+            liveTl?.kill();
+          };
         });
       }
 
