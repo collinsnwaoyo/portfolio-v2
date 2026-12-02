@@ -26,6 +26,14 @@ function run(label, command) {
 // separate flag.
 const visualSnapshotProjects = process.env.CI ? [] : ['--project=motion-snapshots-1440', '--project=motion-snapshots-390'];
 
+// nestwell-snapshot.spec.ts lives in the serial gate below (contention,
+// not OS) rather than the motion-snapshots-* projects (OS) — it's a
+// win32-only visual snapshot too, same reasoning as visualSnapshotProjects
+// above, just excluded by test title instead of by project, since the
+// serial projects it shares with plenty of non-visual, OS-independent
+// tests that do need to keep running on CI.
+const serialGateExtraArgs = process.env.CI ? ['--grep-invert', '"snapshot: Nestwell case study"'] : [];
+
 try {
   run('Type-checking', 'npx tsc --noEmit');
   run('Linting', 'npx eslint .');
@@ -56,7 +64,14 @@ try {
   // projects below, only one test ever runs at a time.
   run(
     'Running the timing-sensitive motion gate serially (loader, handover, dither, disc reveal, perf, motion-conflicts)',
-    'npx playwright test --project=motion-serial-1440 --project=motion-serial-390 --project=perf --workers=1'
+    [
+      'npx playwright test',
+      '--project=motion-serial-1440',
+      '--project=motion-serial-390',
+      '--project=perf',
+      '--workers=1',
+      ...serialGateExtraArgs,
+    ].join(' ')
   );
   run('Checking Lighthouse budgets', 'node scripts/lighthouse-check.mjs');
   console.log('\nAll checks passed.');
