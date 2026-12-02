@@ -61,13 +61,13 @@ export default defineConfig({
     {
       name: 'motion-serial-1440',
       testMatch:
-        /loader-sequence\.spec\.ts|loader-handover-dither\.spec\.ts|disc-reveal-reliability\.spec\.ts|dither-settle-progression\.spec\.ts|dither-interaction\.spec\.ts|motion-conflicts\.spec\.ts|unmute-latency\.spec\.ts|grid-hover-ring-edges\.spec\.ts|disc-spin\.spec\.ts/,
+        /loader-sequence\.spec\.ts|loader-handover-dither\.spec\.ts|disc-reveal-reliability\.spec\.ts|dither-settle-progression\.spec\.ts|dither-interaction\.spec\.ts|motion-conflicts\.spec\.ts|unmute-latency\.spec\.ts|grid-hover-ring-edges\.spec\.ts|disc-spin\.spec\.ts|nestwell-snapshot\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
       workers: 1,
     },
     {
       name: 'motion-serial-390',
-      testMatch: /loader-sequence\.spec\.ts|loader-handover-dither\.spec\.ts|motion-conflicts\.spec\.ts/,
+      testMatch: /loader-sequence\.spec\.ts|loader-handover-dither\.spec\.ts|motion-conflicts\.spec\.ts|nestwell-snapshot\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } },
       workers: 1,
     },

@@ -19,8 +19,10 @@ import { execSync } from 'node:child_process';
 //   reliability harness (30 loads x 2 widths) by design — repeating
 //   that again x10 would be 600 cold browser contexts, redundant with
 //   what the file already proves and far too slow to run routinely.
-// - motion-snapshots.spec.ts: a visual-diff regression test, not a
-//   timing-determinism one — repeating a screenshot comparison x10
+// - motion-snapshots.spec.ts and nestwell-snapshot.spec.ts (the latter
+//   lives in the motion-serial-* projects for isolation, same as
+//   everything else here, but not here): visual-diff regression tests,
+//   not timing-determinism ones — repeating a screenshot comparison x10
 //   finds nothing --repeat-each is for and just multiplies the
 //   already-known Nestwell flake (see KNOWN_ISSUES.md).
 // - perf-*.spec.ts: CDP-throttled performance budgets, already slow (4x
