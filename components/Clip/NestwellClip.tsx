@@ -73,6 +73,16 @@ const NestwellClip = forwardRef<ClipHandle, NestwellClipProps>(function Nestwell
   const audioRef = useRef<HTMLAudioElement>(null);
   const bedsRef = useRef<HTMLDivElement>(null);
   const sceneElsRef = useRef<Record<string, HTMLElement | null>>({});
+  // render() runs every animation frame while playing (Part 3,
+  // interaction-polish perf pass): querySelectorAll('[data-at]') and
+  // ('[data-status-pill]') were being re-run from scratch on every one
+  // of those frames even though the set of matching elements never
+  // changes after mount (their visibility is a CSS class toggle, not
+  // conditional rendering) — confirmed the single largest self-time
+  // contributor in a CPU profile of the full-page scroll perf test.
+  // Cached once, lazily, on first use.
+  const fxElsRef = useRef<HTMLElement[] | null>(null);
+  const statusPillElsRef = useRef<HTMLElement[] | null>(null);
 
   const tRef = useRef(0);
   const playingRef = useRef(playing);
@@ -171,14 +181,15 @@ const NestwellClip = forwardRef<ClipHandle, NestwellClipProps>(function Nestwell
 
     const screen = screenRef.current;
     if (screen) {
-      const fxEls = screen.querySelectorAll<HTMLElement>('[data-at]');
-      fxEls.forEach((e) => {
+      if (!fxElsRef.current) fxElsRef.current = Array.from(screen.querySelectorAll<HTMLElement>('[data-at]'));
+      fxElsRef.current.forEach((e) => {
         const at = parseFloat(e.dataset.at || '0');
         const out = e.dataset.out ? parseFloat(e.dataset.out) : undefined;
         e.classList.toggle(styles.in, t >= at && !(out !== undefined && t >= out));
       });
       const st = t < 18.95 ? 1 : t < 19.2 ? 2 : 3;
-      screen.querySelectorAll<HTMLElement>('[data-status-pill]').forEach((e) => {
+      if (!statusPillElsRef.current) statusPillElsRef.current = Array.from(screen.querySelectorAll<HTMLElement>('[data-status-pill]'));
+      statusPillElsRef.current.forEach((e) => {
         e.classList.toggle(styles.on, e.dataset.statusPill === String(st));
       });
     }

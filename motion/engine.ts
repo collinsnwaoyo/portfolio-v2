@@ -13,43 +13,43 @@ let promise: Promise<{
 
 // The intro loader and its hero handover are their own budgeted
 // performance windows (Part 3, standing requirement C — no main-thread
-// task over 50ms); parsing GSAP is real main-thread work that measured
-// well over budget, and every call site below (motion/index.tsx's own
-// idle prefetch, MyWork's ghost-scrub wiring, and anything else that
-// ever calls whenNear/loadMotion) needs the same gate, not a copy of it
-// each — so it lives here, once, underneath loadMotion() itself.
-// Resolves immediately if the loader was never pending in the first
-// place (a return visit, a direct case-study load with no loader at
-// all, reduced motion). Otherwise it waits on data-motion-go: a single
-// DOM-observable go-ahead Loader.tsx itself sets, once, at the exact
-// moment it has decided is safe (Step 7: during the portrait hold, well
-// before the handover starts — or immediately on skip, since data-loader
-// itself already leaves 'pending' there).
+// task over 50ms); parsing GSAP is real main-thread work, and every call
+// site below (motion/index.tsx's own idle prefetch, MyWork's ghost-scrub
+// wiring, ScrollTheme's crossfade, and anything else that ever calls
+// loadMotion) needs the same gate, not a copy of it each — so it lives
+// here, once, underneath loadMotion() itself. Resolves immediately if
+// the loader was never pending in the first place (a return visit, a
+// direct case-study load with no loader at all, reduced motion).
 //
-// This is deliberately a *signal* the loader fires, not a guessed delay
-// gated here — the first call to loadMotion() can come from anywhere
-// (MyWork's effect fires on mount, long before the loader reaches its
-// hold), so if the gate itself raced to decide "now is safe" it could
-// lock in a promise that's waiting on the wrong thing. Whichever
-// component calls loadMotion() first, the underlying import() only ever
-// actually fires once Loader.tsx flips data-motion-go — that's what
-// keeps the parse out of the handover/scroll windows regardless of call
-// order.
+// Gated on the handover actually starting (data-handover), not the
+// loader's full end — a stricter version of this gate (wait for
+// data-loader='done' outright) was tried and reverted: it measured no
+// benefit to the loader's own frame budget (a CPU profile found the
+// dominant main-thread cost during the loader is React hydrating the
+// whole page tree, landing in the first ~900ms regardless of GSAP's own
+// timing — see KNOWN_ISSUES.md #3) while causing a real regression —
+// every scroll-reveal, the disc row's entrance, and parallax all depend
+// on this promise, so delaying it until ~3.8-4.8s left a visitor who
+// scrolls during a genuine (non-skipped) loader play-through with
+// nothing revealed at all for that whole window; confirmed via
+// disc-reveal-reliability.spec.ts, which deliberately exercises exactly
+// that scenario, failing 60/60. data-handover (fired at the loader's own
+// ~1900ms mark, after the frame-cycling hold where hydration's cost
+// actually concentrates, and before GSAP could realistically collide
+// with the handover's own compositor-only animation) is the middle
+// ground: clear of the worst of the measured hydration cost, without
+// real risk of visibly stalling, without leaving everything that
+// depends on this promise unrevealed for several extra seconds.
 let loaderClear: Promise<void> | null = null;
 
 function waitForLoaderClear(): Promise<void> {
   if (typeof document === 'undefined') return Promise.resolve();
   if (!loaderClear) {
     const html = document.documentElement;
-    // 'running' (Loader.tsx hands off from the SSR overlay to its own
-    // curtain one rAF after mount — Part 3's loader-overlay fix) is
-    // deliberately NOT a go-ahead here: it means a genuine play-through
-    // is actively mid-sequence, exactly what this gate exists to wait
-    // out. Only data-motion-go (the portrait-hold signal) or the loader
-    // never having been pending in the first place (skip/return/no-loader
-    // — none of which ever pass through 'running' at all) release it.
     const isGo = () =>
-      html.dataset.loader === LoaderState.Done || html.dataset.loader === undefined || html.dataset.motionGo === DOM_FLAG_SET;
+      html.dataset.loader === LoaderState.Done ||
+      html.dataset.loader === undefined ||
+      html.dataset.handover === DOM_FLAG_SET;
     loaderClear = isGo()
       ? Promise.resolve()
       : new Promise<void>((resolve) => {
@@ -59,18 +59,70 @@ function waitForLoaderClear(): Promise<void> {
               resolve();
             }
           });
-          watcher.observe(html, { attributes: true, attributeFilter: ['data-loader', 'data-motion-go'] });
+          watcher.observe(html, { attributes: true, attributeFilter: ['data-loader', 'data-handover'] });
         });
   }
   return loaderClear;
 }
 
+// Waits for an idle slice on top of waitForLoaderClear() itself — even
+// once the loader is genuinely done, the browser may still be settling
+// the handover's own last paint/composite; this is the same
+// idle-scheduling motion/index.tsx's own prefetch already did for its
+// one call site, moved here so every caller gets it for free, including
+// ScrollTheme's crossfade and MyWork's ghost-scrub wiring, which used to
+// call loadMotion() directly with no idle wrapping of their own.
+function idle(): Promise<void> {
+  if (typeof window === 'undefined') return Promise.resolve();
+  return new Promise<void>((resolve) => {
+    const schedule = typeof requestIdleCallback === 'function' ? requestIdleCallback : (fn: () => void) => window.setTimeout(fn, 1);
+    schedule(() => resolve());
+  });
+}
+
+type MotionDebugWindow = Window & {
+  __gsapImportStartedAt?: number;
+  __gsapImportCount?: number;
+  __loadMotionCallCount?: number;
+  // The loaded gsap/ScrollTrigger modules themselves, once ready — for
+  // tests that need to act on a specific live ScrollTrigger instance
+  // (e.g. freezing the case-study page's [data-parallax] scrub before a
+  // screenshot, same pattern as __revealDebug in motion/reveal.ts), not
+  // for production code to read.
+  __motionDebug?: { gsap: unknown; ScrollTrigger: { getAll: () => Array<{ vars: { trigger?: unknown }; kill: () => void }> } };
+};
+
 export function loadMotion() {
+  // Plain, DOM/window-observable counters and a timestamp — not a
+  // network-request URL match (Turbopack names chunks by content hash,
+  // e.g. "310vm2bl3xxpt.js", never "gsap"; a test can't tell which
+  // request this was from its URL alone). __loadMotionCallCount proves
+  // multiple call sites really do call this (MyWork's ghost-scrub
+  // wiring, ScrollTheme's crossfade, motion/index.tsx, whenNear);
+  // __gsapImportCount proves the import itself only ever actually runs
+  // once regardless, since `promise` is memoized below; the timestamp is
+  // when that one real import started.
+  if (typeof window !== 'undefined') {
+    const w = window as MotionDebugWindow;
+    w.__loadMotionCallCount = (w.__loadMotionCallCount ?? 0) + 1;
+  }
   if (!promise) {
     promise = waitForLoaderClear()
-      .then(() => Promise.all([import('gsap'), import('gsap/ScrollTrigger'), import('gsap/SplitText')]))
+      .then(idle)
+      .then(() => {
+        if (typeof window !== 'undefined') {
+          const w = window as MotionDebugWindow;
+          w.__gsapImportStartedAt = performance.now();
+          w.__gsapImportCount = (w.__gsapImportCount ?? 0) + 1;
+        }
+        return Promise.all([import('gsap'), import('gsap/ScrollTrigger'), import('gsap/SplitText')]);
+      })
       .then(([{ default: gsap }, { ScrollTrigger }, { SplitText }]) => {
         gsap.registerPlugin(ScrollTrigger, SplitText);
+        if (typeof document !== 'undefined') document.documentElement.dataset.gsapLoaded = DOM_FLAG_SET;
+        if (typeof window !== 'undefined') {
+          (window as MotionDebugWindow).__motionDebug = { gsap, ScrollTrigger };
+        }
         return { gsap, ScrollTrigger, SplitText };
       });
   }

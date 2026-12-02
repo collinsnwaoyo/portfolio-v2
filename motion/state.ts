@@ -67,8 +67,8 @@ export type DiscAnim = (typeof DiscAnim)[keyof typeof DiscAnim];
 
 /**
  * Plain boolean presence markers (`element.dataset.x === DOM_FLAG_SET`
- * or simply `'x' in element.dataset`) — data-handover, data-motion-go,
- * data-revealed, data-float-on, dither.ts's data-settled. All the same
+ * or simply `'x' in element.dataset`) — data-handover, data-revealed,
+ * data-float-on, data-gsap-loaded, dither.ts's data-settled. All the same
  * literal value; named so a comparison reads as "the flag is set", not
  * a magic '1'.
  */

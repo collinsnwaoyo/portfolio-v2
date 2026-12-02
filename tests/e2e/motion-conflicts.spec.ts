@@ -165,14 +165,15 @@ test('G: an instant jump to the bottom of the page reveals every tile, card and 
 // ---- D. GSAP is fetched once per page regardless of how many sections trigger it ----
 // Not "fails today" (loadMotion()'s cached promise already dedupes this),
 // but worth locking in as a regression guard given six independent call
-// sites each capable of triggering the import.
+// sites each capable of triggering the import. Checked via
+// motion/engine.ts's own debug counters, not a network-request URL
+// match — Turbopack names chunks by content hash, never "gsap", so a
+// request-URL filter can silently match nothing and pass trivially
+// (confirmed: that's exactly what this test used to do).
 
-test('D: the GSAP bundle is only ever fetched once per page load', async ({ page }) => {
-  const gsapRequests: string[] = [];
-  page.on('request', (req) => {
-    if (/gsap/i.test(req.url())) gsapRequests.push(req.url());
-  });
-
+test('D: the GSAP bundle is only ever fetched once per page load, however many call sites ask', async ({
+  page,
+}) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Skip intro' }).click().catch(() => {});
   await page.evaluate(async () => {
@@ -185,16 +186,14 @@ test('D: the GSAP bundle is only ever fetched once per page load', async ({ page
       await new Promise((r) => setTimeout(r, 100));
     }
   });
+  await page.waitForFunction(() => document.documentElement.dataset.gsapLoaded === '1', { timeout: 8_000 });
   await page.waitForTimeout(500);
 
-  const uniqueChunks = new Set(gsapRequests.map((u) => u.split('?')[0]));
-  // Each distinct GSAP submodule (core/ScrollTrigger/SplitText) is its own
-  // chunk and is expected once; none should appear twice.
-  const counts = new Map<string, number>();
-  for (const u of gsapRequests.map((u) => u.split('?')[0])) {
-    counts.set(u, (counts.get(u) ?? 0) + 1);
-  }
-  const duplicated = Array.from(counts.entries()).filter(([, n]) => n > 1);
-  expect(duplicated).toEqual([]);
-  void uniqueChunks;
+  const counts = await page.evaluate(() => {
+    const w = window as unknown as { __loadMotionCallCount?: number; __gsapImportCount?: number };
+    return { loadMotionCalls: w.__loadMotionCallCount ?? 0, gsapImports: w.__gsapImportCount ?? 0 };
+  });
+
+  expect(counts.loadMotionCalls, 'loadMotion() was never called by any component').toBeGreaterThan(1);
+  expect(counts.gsapImports, `GSAP's import() block ran ${counts.gsapImports} times, expected exactly once`).toBe(1);
 });

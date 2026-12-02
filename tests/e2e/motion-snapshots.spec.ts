@@ -95,15 +95,34 @@ test('snapshot: Nestwell case study', async ({ page }) => {
     window.scrollTo(0, 0);
   });
   await page.waitForTimeout(1000);
+
+  // [data-parallax] is a scrub, not a one-shot reveal — it continuously
+  // tracks live scroll position, so Playwright's own internal
+  // re-scrolling while stitching a fullPage capture nudges it a sub-pixel
+  // or two between the two "stability" screenshots the assertion takes,
+  // even with it masked (KNOWN_ISSUES.md #1). Kill its own ScrollTrigger
+  // outright, right before capturing, rather than relying on a mask —
+  // nothing left to move, so nothing left to flake on. motion/engine.ts's
+  // __motionDebug exposes the live ScrollTrigger class for exactly this
+  // (test-only; production code never reads it).
+  await page.waitForFunction(() => document.documentElement.dataset.gsapLoaded === '1', { timeout: 10_000 });
+  await page.evaluate(() => {
+    type STInstance = { vars: { trigger?: unknown }; kill: () => void };
+    type MotionDebug = { ScrollTrigger: { getAll: () => STInstance[] } };
+    const debug = (window as unknown as { __motionDebug?: MotionDebug }).__motionDebug;
+    const parallaxEl = document.querySelector('[data-parallax]');
+    debug?.ScrollTrigger.getAll().forEach((st) => {
+      if (st.vars.trigger === parallaxEl) st.kill();
+    });
+  });
+
   await expect(page).toHaveScreenshot('nestwell-case-study.png', {
     fullPage: true,
-    // [data-parallax] is a scrub, not a one-shot reveal — it continuously
-    // tracks live scroll position, so Playwright's own internal
-    // re-scrolling while stitching a fullPage capture can freeze it a
-    // sub-pixel or two off between runs even after settling back to the
-    // top first. Masked for the same reason the TV is masked in the "My
-    // work" snapshot: this page's layout is what the snapshot is for,
-    // not this one continuously-live element's exact frozen offset.
+    // Still masked too, belt-and-suspenders: kill() stops further
+    // updates but doesn't guarantee reverting to a pristine untransformed
+    // state, and this page's layout — not this element's exact frozen
+    // offset — is what the snapshot is for (same reasoning as the TV
+    // mask in the "My work" snapshot).
     mask: [page.locator('[data-parallax]')],
   });
 });

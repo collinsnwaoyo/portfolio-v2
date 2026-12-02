@@ -16,8 +16,7 @@ import { waitForLoaderState, LoaderState, DOM_FLAG_SET, HeroReveal } from './hel
 // Instrumented via an addInitScript MutationObserver installed before
 // navigation even starts, so no attribute/class change can be missed —
 // watching the loader window's child slide elements for the `on` class
-// (a frame becoming visible) and <html> for data-handover/data-loader/
-// data-motion-go.
+// (a frame becoming visible) and <html> for data-handover/data-loader.
 
 type LogEntry = { t: number; label: string };
 type HandoffSample = { t: number; curtainBottom: number | null; kickerTy: number | null; kickerHeight: number | null };
@@ -43,7 +42,7 @@ async function traceLoader(page: Page) {
       const mo = new MutationObserver((muts) => {
         for (const m of muts) rec(`${m.attributeName}=${html.getAttribute(m.attributeName!)}`);
       });
-      mo.observe(html, { attributes: true, attributeFilter: ['data-loader', 'data-handover', 'data-motion-go'] });
+      mo.observe(html, { attributes: true, attributeFilter: ['data-loader', 'data-handover'] });
     };
     if (document.documentElement) attachHtml();
     else document.addEventListener('DOMContentLoaded', attachHtml);
@@ -111,28 +110,41 @@ test.describe('Step 7: loader sequence timing', () => {
     ).toBeLessThan(50);
   });
 
-  test('GSAP is signalled to load during the portrait hold, strictly before the handover starts', async ({
-    page,
-  }) => {
+  // Replaces an earlier test of the same name's spirit ("GSAP is
+  // signalled to load during the portrait hold, strictly before the
+  // handover starts") — that signal (data-motion-go, fired at end-250)
+  // is gone. motion/engine.ts's loadMotion() gates the import on the
+  // handover actually starting (data-handover), not the loader's full
+  // end: a stricter version of this test (wait for data-loader='done')
+  // was tried and reverted along with the gate it was checking — it
+  // measured no benefit to the loader's own frame budget, while leaving
+  // every scroll-reveal, the disc row's entrance, and parallax
+  // unrevealed for the whole ~3.8-4.8s a non-skipped loader plays for
+  // (confirmed via disc-reveal-reliability.spec.ts failing 60/60 — see
+  // KNOWN_ISSUES.md #3). Confirmed via window.__gsapImportStartedAt (set
+  // right before the import() call fires), not a network-request URL
+  // match — Turbopack names chunks by content hash (e.g.
+  // "310vm2bl3xxpt.js"), never "gsap", so a test can't tell which
+  // request was GSAP from its URL.
+  test('the GSAP import never starts before the loader handover begins', async ({ page }) => {
     test.setTimeout(30_000);
-    await traceLoader(page);
     await page.goto('./?intro');
+    await page.waitForFunction((flagSet) => document.documentElement.dataset.handover === flagSet, DOM_FLAG_SET, {
+      timeout: 10_000,
+    });
+    const handoverAt = await page.evaluate(() => performance.now());
     await waitForLoaderState(page, LoaderState.Done, 10_000);
+    // Give the idle-scheduled import a real window to actually fire.
+    await page.waitForFunction(() => document.documentElement.dataset.gsapLoaded === '1', { timeout: 8_000 });
 
-    const log = await page.evaluate(() => window.__loaderLog);
-    const motionGoAt = entry(log, `data-motion-go=${DOM_FLAG_SET}`)?.t;
-    const handoverAt = entry(log, `data-handover=${DOM_FLAG_SET}`)?.t;
-    expect(motionGoAt, `data-motion-go=${DOM_FLAG_SET} was never recorded — log: ${JSON.stringify(log)}`).toBeDefined();
-    expect(handoverAt, `data-handover=${DOM_FLAG_SET} was never recorded — log: ${JSON.stringify(log)}`).toBeDefined();
-
-    // Scheduled at end-250 (i.e. 250ms before the handover, inside the
-    // portrait hold) — never mid-sequence, never during the handover.
-    expect(handoverAt! - motionGoAt!, `motion-go to handover gap was ${handoverAt! - motionGoAt!}ms`).toBeGreaterThan(
-      200
+    const importStartedAt = await page.evaluate(
+      () => (window as unknown as { __gsapImportStartedAt?: number }).__gsapImportStartedAt
     );
-    expect(handoverAt! - motionGoAt!, `motion-go to handover gap was ${handoverAt! - motionGoAt!}ms`).toBeLessThan(
-      300
-    );
+    expect(importStartedAt, 'GSAP import never started at all').not.toBeUndefined();
+    expect(
+      importStartedAt!,
+      `the GSAP import started ${handoverAt - importStartedAt!}ms before the handover even began — it must wait for at least that`
+    ).toBeGreaterThanOrEqual(handoverAt - 50); // 50ms slack for IPC/event-loop ordering, not a real early start
   });
 
   test('the curtain starts lifting right as the handover begins and takes ~1100ms', async ({ page }) => {

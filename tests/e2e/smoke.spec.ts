@@ -38,9 +38,75 @@ test('home page loads with the right fonts and no accessibility violations', asy
     // excluded here, not disabled globally, since the text itself stays
     // in the accessibility tree at every opacity and every other rule
     // still runs against it.
+    //
+    // Every [data-theme] section is ALSO excluded here — scanned
+    // separately, one at a time, each scrolled to its own scroll
+    // position with its own theme actually applied (the test below).
+    // Scanning them from scroll 0, as this test used to, caught real
+    // false positives: ScrollTheme.tsx clears every section's own CSS
+    // background to transparent once its scroll-linked crossfade is
+    // wired up (relying entirely on document.body's shared, scroll-
+    // position-driven background instead), so a section nobody has
+    // scrolled to yet has no background behind its own (correctly
+    // themed, for when it IS scrolled to) text — axe was right that the
+    // computed contrast was bad in that transient state, and also
+    // right that no real visitor ever sees it that way, since reaching
+    // that state at all requires scrolling there, which is also what
+    // drives the crossfade.
     .exclude('[data-scrub]')
+    .exclude('[data-theme]')
     .analyze();
   expect(results.violations).toEqual([]);
+});
+
+test('every section passes an accessibility scan with its own theme actually applied', async ({ page }) => {
+  // Six sections, each reached by its own gradual stepped scroll plus an
+  // axe pass — comfortably 15-25s on an idle machine, but tight against
+  // the 30s default under full-suite parallel load (confirmed: a
+  // mobile-390 run at 25.2s passed while desktop-1440 timed out in the
+  // same batch).
+  test.setTimeout(60_000);
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Skip intro' }).click().catch(() => {});
+  await page.evaluate(() => document.fonts.ready);
+
+  const sectionCount = await page.locator('main > section[data-theme]').count();
+  expect(sectionCount, 'no themed sections found on the page').toBeGreaterThan(0);
+
+  const violationsBySection: Record<string, unknown[]> = {};
+  for (let i = 1; i <= sectionCount; i++) {
+    const selector = `main > section[data-theme]:nth-of-type(${i})`;
+    const section = page.locator(selector);
+
+    // A gradual scroll to this section's own centre, not
+    // scrollIntoViewIfNeeded()'s instant jump — confirmed by direct
+    // comparison that the instant jump desyncs ScrollTheme's crossfade
+    // after a couple of sections in a row (body background landing on
+    // an earlier section's colour while data-page-theme already says
+    // the new section's), while a real, continuous scroll — however
+    // this test reaches each section — always lands correctly. A real
+    // visitor never teleports between sections either.
+    const targetY = await section.evaluate(
+      (el) => el.getBoundingClientRect().top + window.scrollY + el.getBoundingClientRect().height / 2 - window.innerHeight / 2
+    );
+    await page.evaluate(async (destY) => {
+      const start = window.scrollY;
+      const steps = 60;
+      for (let i = 0; i <= steps; i++) {
+        window.scrollTo(0, start + ((destY - start) * i) / steps);
+        await new Promise((r) => setTimeout(r, 20));
+      }
+    }, targetY);
+    await page.waitForTimeout(800);
+
+    const label = await section.evaluate(
+      (el) => el.id || el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.tagName
+    );
+    const results = await new AxeBuilder({ page }).include(selector).exclude('[data-scrub]').analyze();
+    if (results.violations.length > 0) violationsBySection[label] = results.violations;
+  }
+
+  expect(violationsBySection, JSON.stringify(violationsBySection, null, 2)).toEqual({});
 });
 
 test('is noindex with a canonical link to the current site', async ({ page }) => {

@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import styles from './Loader.module.css';
 import { asset } from '../../lib/paths';
 import { loaderFrames } from '../../content/content';
-import { loadMotion, dispatchHeroPhotoLanded } from '../../motion/engine';
+import { dispatchHeroPhotoLanded } from '../../motion/engine';
 import { LoaderState, HeroReveal, DOM_FLAG_SET, LOADER_PLAYED_STORAGE_KEY } from '../../motion/state';
 
 // Ported exactly from the prototype's version B (Part 3, Step 7), with
@@ -149,7 +149,6 @@ export default function Loader() {
       window.removeEventListener('resize', measureHandoverRects);
       document.documentElement.dataset.loader = LoaderState.Done;
       delete document.documentElement.dataset.handover;
-      delete document.documentElement.dataset.motionGo;
       try {
         localStorage.setItem(LOADER_PLAYED_STORAGE_KEY, DOM_FLAG_SET);
       } catch {
@@ -250,33 +249,19 @@ export default function Loader() {
 
       const end = 150 + loaderFrames.length * FLIP_MS + 250; // 1900ms
 
-      // GSAP parses as a single ~150-200ms main-thread task (measured
-      // under 4x CPU throttle) — scheduled here, in the last frame's
-      // own quiet hold, never mid-sequence (while a frame is actively
-      // flipping) and well clear of the handover that starts at `end`.
-      // Every loader animation is transform/opacity (compositor-only),
-      // so this task — wherever it lands — cannot itself drop a frame
-      // of the *visible* animation, which keeps running on the
-      // compositor thread regardless of main-thread work.
+      // GSAP itself is never fetched/parsed until data-loader flips to
+      // 'done' (motion/engine.ts's waitForLoaderClear), then only inside
+      // requestIdleCallback — the loader's own animations are WAAPI and
+      // never need it, so there is nothing left for this component to
+      // signal or trigger here (the old data-motion-go hold-window
+      // release was the regression-safety pass's own fix target: GSAP's
+      // import could still land mid-handover under throttle, which is
+      // what KNOWN_ISSUES #3 was).
       //
-      // data-motion-go, not a direct loadMotion() call: some other
-      // component (MyWork's ghost-scrub wiring, say) may have already
-      // called loadMotion() on mount, long before this fires — that
-      // call is what registers motion/engine.ts's shared promise, and
-      // it's already gated on this exact flag (see its own comment).
-      // Flipping the flag is what actually releases it, regardless of
-      // which component asked first; calling loadMotion() again here
-      // too just covers the case where nothing else has yet.
-      after(end - 250, () => {
-        if (doneRef.current) return;
-        document.documentElement.dataset.motionGo = DOM_FLAG_SET;
-        loadMotion();
-      });
-
-      // Measured here — inside the same quiet hold as the motion-go
-      // signal above, well clear of the handover itself — so the
-      // handover tick has nothing left to read from the DOM, only
-      // cached numbers (see measureHandoverRects above).
+      // Measured here, in the last frame's own quiet hold, well clear of
+      // the handover itself — so the handover tick has nothing left to
+      // read from the DOM, only cached numbers (see measureHandoverRects
+      // above).
       after(end - 150, measureHandoverRects);
 
       scheduleHandover(end);
@@ -372,7 +357,6 @@ export default function Loader() {
   function handleSkip() {
     document.documentElement.dataset.loader = LoaderState.Done;
     delete document.documentElement.dataset.handover;
-    delete document.documentElement.dataset.motionGo;
     try {
       localStorage.setItem(LOADER_PLAYED_STORAGE_KEY, DOM_FLAG_SET);
     } catch {

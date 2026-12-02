@@ -12,7 +12,8 @@ import { waitForLoaderState, LoaderState } from './helpers/state';
 // is the single longest task observed in each window; the budget is
 // that number, not an average.
 
-type LongTask = { at: number; duration: number };
+type LongTaskAttribution = { name: string; containerType: string; containerSrc: string; containerName: string };
+type LongTask = { at: number; duration: number; name: string; attribution: LongTaskAttribution[] };
 
 async function installLongTaskObserver(page: import('@playwright/test').Page) {
   await page.addInitScript(() => {
@@ -20,9 +21,17 @@ async function installLongTaskObserver(page: import('@playwright/test').Page) {
     try {
       const obs = new PerformanceObserver((list) => {
         for (const entry of list.getEntries()) {
+          const attribution = (
+            (entry as unknown as { attribution?: PerformanceEntry[] }).attribution ?? []
+          ).map((a) => {
+            const at = a as unknown as { name: string; containerType: string; containerSrc: string; containerName: string };
+            return { name: at.name, containerType: at.containerType, containerSrc: at.containerSrc, containerName: at.containerName };
+          });
           (window as unknown as { __longTasks: LongTask[] }).__longTasks.push({
             at: performance.now(),
             duration: entry.duration,
+            name: entry.name,
+            attribution,
           });
         }
       });
@@ -65,7 +74,7 @@ async function installMilestoneObserver(page: import('@playwright/test').Page) {
       const mo = new MutationObserver((muts) => {
         for (const m of muts) rec(`${m.attributeName}=${html.getAttribute(m.attributeName!)}`);
       });
-      mo.observe(html, { attributes: true, attributeFilter: ['data-loader', 'data-handover', 'data-motion-go'] });
+      mo.observe(html, { attributes: true, attributeFilter: ['data-loader', 'data-handover'] });
 
       // Frame-flip milestones too — a gap turned out to land during the
       // loader's own early frame-cycling (frames 0-2), not just around
@@ -95,24 +104,37 @@ async function installMilestoneObserver(page: import('@playwright/test').Page) {
 }
 
 test.describe('C: no frame over 50ms at 4x CPU throttle', () => {
-  // The loader itself is a deliberate, documented exception (Round B's
-  // follow-up to requirement C): the GSAP parse is scheduled inside the
-  // loader's own portrait hold, a single ~150-300ms main-thread task that
-  // the loader's own animations never need, because every one of them is
-  // transform/opacity (compositor-only — Part 3, Step 7). So instead of a
-  // hard longest-task ceiling, this proves the thing that was actually
-  // asked for: the *visible* animation never drops a frame despite that
-  // task, via a CDP screencast (real painted output, not a timer) sampled
-  // across the whole loader.
+  // The loader's own animations are all WAAPI/compositor-only (transform/
+  // opacity — Part 3, Step 7) and GSAP itself cannot even start loading
+  // until data-loader reaches 'done' (motion/engine.ts's loadMotion,
+  // regression-safety pass) — confirmed separately
+  // (loader-sequence.spec.ts's "the GSAP import never starts before the
+  // loader genuinely finishes"), so GSAP is not, and cannot be, the cause
+  // of any stall measured here, despite this describe block's history
+  // assuming it was. Long-task attribution (installLongTaskObserver
+  // below) and a CDP CPU profile both point elsewhere instead: several
+  // 300-450ms tasks landing in the first ~900ms of the page's life,
+  // before the loader even shows its first frame — consistent with
+  // React hydrating the whole page's six 'use client' sections in one
+  // synchronous pass, not with anything loader- or GSAP-specific. See
+  // KNOWN_ISSUES.md #3 for the full investigation (a next/dynamic
+  // code-split experiment found no benefit, and an rAF-cadence cross-
+  // check against the CDP screencast confirmed it's a real stall, not a
+  // measurement artifact).
+  //
+  // So instead of a hard longest-task ceiling, this proves the thing
+  // that was actually asked for: the *visible* animation never drops a
+  // frame, via a CDP screencast (real painted output, not a timer)
+  // sampled across the whole loader.
   //
   // Budget tightened from 300ms to 100ms (regression-safety request): a
   // 300ms gap is a visible stutter, not a generous allowance. Milestones
-  // (data-loader/data-handover/data-motion-go, each stamped with
+  // (data-loader/data-handover, each stamped with
   // performance.timeOrigin + performance.now() — the same wall-clock
   // epoch Date.now() uses) are logged alongside the screencast's own
   // Date.now() frame timestamps specifically so a failure here reports
   // *which moment* produced the gap, rather than just a number.
-  test('the loader never visibly drops a frame by more than 100ms, even though the GSAP parse blocks the main thread', async ({
+  test('the loader never visibly drops a frame by more than 100ms at 4x CPU throttle', async ({
     page,
     context,
   }) => {
@@ -152,6 +174,18 @@ test.describe('C: no frame over 50ms at 4x CPU throttle', () => {
       );
     } else {
       console.log(`Loader: longest main-thread task = ${longest.toFixed(1)}ms`);
+    }
+    // Every long task observed during the loader, each with what it's
+    // attributed to (Chrome's Long Tasks API attribution is mostly
+    // useful for cross-origin iframes — same-document tasks typically
+    // report containerType 'window' with no further call-site detail,
+    // which is itself worth knowing rather than assuming).
+    console.log(`Loader: ${longTasks.length} long task(s) total:`);
+    for (const t of longTasks) {
+      const wall = timeOrigin + t.at;
+      const b = milestones.filter((m) => m.wallClockMs <= wall).pop();
+      const attr = t.attribution.map((a) => `${a.name}/${a.containerType}${a.containerSrc ? `:${a.containerSrc}` : ''}`).join(', ') || '(none)';
+      console.log(`  ${t.duration.toFixed(1)}ms at +${Math.round(wall - (b?.wallClockMs ?? wall))}ms after "${b?.label}" — name=${t.name} attribution=[${attr}]`);
     }
 
     // Drop the first handful of frames (navigation/blank-tab noise, not
