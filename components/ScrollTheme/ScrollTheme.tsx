@@ -294,7 +294,17 @@ export default function ScrollTheme() {
             if (i <= startIndex) return; // already set synchronously above
             const theme = THEME_COLORS[section.dataset.theme ?? ''];
             if (!theme) return;
-            section.style.background = 'transparent';
+            // NOT cleared to transparent here: a section nobody has
+            // scrolled to yet must keep its own CSS background (Everything
+            // .module.css's .everything{background:var(--ink)} is exactly
+            // this protection) so its theme-specific text stays correctly
+            // contrasted against ITS OWN background until the moment this
+            // zone actually goes live (setLive, below) and document.body's
+            // crossfade is what's really showing through. Clearing it here
+            // instead — before any trigger has fired — was a real bug: a
+            // static accessibility scan (or anyone viewing the full DOM
+            // without scrolling) saw this section's text against
+            // whatever body happened to be, not its own theme.
             zoneDefs.push({ sectionIndex: i, theme });
           });
           if (zoneDefs.length === 0) return;
@@ -364,6 +374,12 @@ export default function ScrollTheme() {
             liveTl = null;
             liveIndex = nextIndex;
             if (!zone) return;
+            // Only now — this zone actually becoming live — does it give
+            // up its own CSS background in favour of the shared,
+            // scroll-driven body colour the tween below is about to
+            // start animating. See the comment above zoneDefs for why
+            // this can't happen any earlier.
+            sections[zone.sectionIndex].style.background = 'transparent';
             const tl = gsap.timeline({
               scrollTrigger: {
                 trigger: sections[zone.sectionIndex],

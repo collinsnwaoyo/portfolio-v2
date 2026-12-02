@@ -74,3 +74,21 @@ Was: fixing the loader-wait race (see below) exposed a deeper issue — `ScrollT
 ```
 npx playwright test tests/e2e/loader-sequence.spec.ts -g "frames land ~300ms apart|the curtain starts lifting" --project=motion-serial-1440 --project=motion-serial-390 --workers=1 --repeat-each=15
 ```
+
+## 6. Homepage JS 216KB vs 150KB PRD target
+
+**Symptom:** `scripts/lighthouse-check.mjs`'s homepage JS (gzipped) metric measures 216KB, against the PRD's original 150KB target. The CI/local budget (`JS_BUDGET_BYTES`) is ratcheted to 225KB — current size plus a small margin, so it blocks any further growth without blocking today's already-over-target size. Not fixed; the real reduction is scoped as its own, separate task.
+
+**Biggest contributors**, from a one-off bundle breakdown (homepage JS requests sorted by gzipped/transfer size, matched against string signatures in each chunk since the production build has no module-path comments):
+
+| Gzipped | Chunk | Contributor |
+|---|---|---|
+| 72KB | `39_j1bdzreq0m.js` | React + ReactDOM runtime |
+| 46KB | `390jzkpdo5nx4.js` | Next.js App Router / RSC client runtime (`router`, `RSC`, `flight` signatures) |
+| 28KB | `2a3iml0rheide.js` | GSAP core + ScrollTrigger |
+| 18KB | `04s0sdy-i_vwo.js` | GSAP core + ScrollTrigger (second chunk) |
+| 17KB | `0uqhvtgremsna.js` | Next.js RSC/flight runtime (secondary chunk) |
+
+Those five chunks are 181KB of the 216KB total (84%); the remainder is application code and smaller runtime pieces. React+ReactDOM (72KB) and Next's own router/RSC runtime (46KB+17KB = 63KB) together are 135KB — unavoidable framework cost for any App Router page, confirmed in `lighthouse-check.mjs`'s own comment. GSAP (28KB+18KB = 46KB) is the one actually-addressable piece: it's imported eagerly by the loader (Part 3, Step 7's portrait-hold prefetch) and by `MyWork`'s ghost-scrub wiring on mount, rather than lazy-loaded behind the scroll depth that actually needs it — see `motion/engine.ts`'s `loadMotion()`.
+
+**Proposed fix (not started):** make `loadMotion()`'s GSAP import genuinely lazy again for the homepage's first paint — load it behind `requestIdleCallback` or the loader's own completion instead of eagerly on mount, matching the comment in `ScrollTheme.tsx` that already notes GSAP "now always loads eagerly... every single visit, loader or not." This interacts directly with the loader's own timing work (KNOWN_ISSUES.md #3 and #5) and the hero-handover FLIP, so it needs its own scoped pass, not a one-off change alongside something else.

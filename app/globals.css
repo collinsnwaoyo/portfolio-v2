@@ -122,9 +122,26 @@ pre {
      unconditional (not gated on data-loader), unlike every rule above:
      this is their state until the user actually scrolls, loader or not,
      not just a pre-paint guard — there is no "revealed" moment to mark,
-     so :not([data-revealed]) does not apply here. */
-  html.js [data-scrub] {
-    opacity: 0.2;
+     so :not([data-revealed]) does not apply here.
+     Opacity floor raised from the original 0.2 (a genuine, non-transient
+     contrast failure — confirmed the title/desc are already on screen,
+     mid-scrub, for a real stretch of scroll before scrubGhostReveal's
+     own end point, not only while off-screen) — but kept as low as each
+     element's own WCAG floor allows, not a shared value sized to the
+     stricter one, so the heading keeps as much of the ghost effect as
+     correctness allows. Measured analytically against ink-on-white
+     (#0e0e0e / #2a2a2a on #ffffff, this section's actual background at
+     scroll 0): the heading is large text at both 96px (desktop) and
+     56px (mobile) — bold text only needs 18.66px to qualify — so it
+     only needs 3:1, reached at opacity 0.44; the explainer is normal-
+     weight 17px/15px text, needing 4.5:1, reached at opacity 0.64. Both
+     get one step of margin above their own measured minimum. */
+  html.js [data-scrub='mywork-title'] {
+    opacity: 0.46;
+    transform: translateY(60px);
+  }
+  html.js [data-scrub='mywork-desc'] {
+    opacity: 0.66;
     transform: translateY(60px);
   }
 }

@@ -2,12 +2,19 @@ import { test, expect } from '@playwright/test';
 import { waitForLoaderState, LoaderState, ScrubTarget, scrubSelector } from './helpers/state';
 
 // Step 8 (Part 3): My work's title and explainer sit below the fold as a
-// "ghost" on load (opacity 0.2, translateY(60px) — globals.css's
-// unconditional [data-scrub] rule) and are scrubbed, not triggered, up
+// "ghost" on load (opacity 0.46 for the title, 0.66 for the desc,
+// translateY(60px) — globals.css's [data-scrub="mywork-title"] /
+// [data-scrub="mywork-desc"] rules) and are scrubbed, not triggered, up
 // to full opacity/position as the page scrolls (motion/reveal.ts's
 // scrubGhostReveal): from scrollY 0 to the moment the heading's own top
 // reaches 30% of the viewport. Scroll back up and they return to the
 // ghost state, unlike every other once:true reveal on the page.
+// Raised from the original, shared 0.2 for a real color-contrast fix
+// (see motion/reveal.ts's scrubGhostReveal comment) — this ghost state
+// is on screen, readable, for a real stretch of scroll before the
+// scrub's own end point, not only while off-screen — each element to
+// its own measured WCAG floor (title needs 3:1, desc needs 4.5:1) plus
+// margin, not a value shared across both.
 
 function readOpacityAndY(sel: string) {
   const el = document.querySelector(sel) as HTMLElement | null;
@@ -32,7 +39,7 @@ async function readScrubState(page: import('@playwright/test').Page, selector: s
 }
 
 test.describe('Step 8: My work ghost-scrub entrance', () => {
-  test('at scroll 0 the heading is a ghost: opacity 0.2, translateY 60px', async ({ page }) => {
+  test('at scroll 0 the heading is a ghost: opacity 0.46, translateY 60px', async ({ page }) => {
     await page.goto('./');
     await waitForLoaderState(page, LoaderState.Done, 10_000);
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -40,8 +47,8 @@ test.describe('Step 8: My work ghost-scrub entrance', () => {
 
     const state = await readScrubState(page, scrubSelector(ScrubTarget.MyworkTitle));
     expect(state, 'mywork-title not found').not.toBeNull();
-    expect(state!.opacity).toBeGreaterThan(0.15);
-    expect(state!.opacity).toBeLessThan(0.25);
+    expect(state!.opacity).toBeGreaterThan(0.41);
+    expect(state!.opacity).toBeLessThan(0.51);
     expect(state!.y).toBeGreaterThan(55);
     expect(state!.y).toBeLessThan(65);
   });
@@ -88,8 +95,8 @@ test.describe('Step 8: My work ghost-scrub entrance', () => {
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(600);
     state = await readScrubState(page, scrubSelector(ScrubTarget.MyworkTitle));
-    expect(state!.opacity).toBeGreaterThan(0.15);
-    expect(state!.opacity).toBeLessThan(0.25);
+    expect(state!.opacity).toBeGreaterThan(0.41);
+    expect(state!.opacity).toBeLessThan(0.51);
     expect(state!.y).toBeGreaterThan(55);
     expect(state!.y).toBeLessThan(65);
   });

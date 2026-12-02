@@ -482,19 +482,31 @@ export function countUp(el: HTMLElement, { gsap, ScrollTrigger }: Loaded) {
 
 /**
  * The first screen's "ghost" entrance (Part 3, Step 8): My work's title
- * and its explainer paragraph sit below the fold at opacity 0.2,
- * translateY(60px) on load (the CSS pre-paint state — see globals.css's
- * [data-scrub] rule, which applies unconditionally, not just while
- * html.js — this is their resting ghost state, not just a pre-paint
- * flash guard). Scrubbed, not triggered: from the very top of the page
- * (scrollY 0) to the moment the title's own top reaches 30% of the
- * viewport, they animate up to full opacity/position in lockstep with
- * scroll position — scroll back up and they return to the ghost state,
- * exactly like any other scrub (ScrollTrigger's own scrub option, not a
- * once:true trigger). The explainer runs the same range but starts 10%
- * into it, ending at the same point, so it visibly follows the title in.
- * Everything else in the section (the TV, the discs) is unaffected —
- * motion/index.tsx's own ordinary once:true reveals still own those.
+ * and its explainer paragraph sit below the fold at a rest opacity
+ * (translateY(60px) on load — the CSS pre-paint state, see globals.css's
+ * [data-scrub="mywork-title"]/[data-scrub="mywork-desc"] rules, which
+ * apply unconditionally, not just while html.js — this is their resting
+ * ghost state, not just a pre-paint flash guard). Scrubbed, not
+ * triggered: from the very top of the page (scrollY 0) to the moment
+ * the title's own top reaches 30% of the viewport, they animate up to
+ * full opacity/position in lockstep with scroll position — scroll back
+ * up and they return to the ghost state, exactly like any other scrub
+ * (ScrollTrigger's own scrub option, not a once:true trigger). The
+ * explainer runs the same range but starts 10% into it, ending at the
+ * same point, so it visibly follows the title in. Everything else in
+ * the section (the TV, the discs) is unaffected — motion/index.tsx's
+ * own ordinary once:true reveals still own those.
+ *
+ * Rest opacity was 0.2 originally for both; raised — unlike a once-
+ * triggered reveal, this ghost state is visible on screen, readable,
+ * for a real stretch of scrolling before the scrub reaches its own end
+ * point, not only while off-screen before the user gets there — but
+ * raised separately per element, each to its own measured WCAG floor
+ * plus one step of margin (globals.css has the numbers): 0.46 for the
+ * title (large bold text, only needs 3:1) and 0.66 for the desc
+ * (normal-weight text, needs 4.5:1), so the title keeps as much of the
+ * ghost effect as correctness allows instead of both sharing the
+ * stricter figure.
  */
 export function scrubGhostReveal(titleEl: HTMLElement, descEl: HTMLElement | null, { gsap }: Loaded) {
   const endY = Math.max(1, titleEl.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.3);
@@ -507,9 +519,9 @@ export function scrubGhostReveal(titleEl: HTMLElement, descEl: HTMLElement | nul
       scrub: 0.6,
     },
   });
-  tl.fromTo(titleEl, { opacity: 0.2, y: 60 }, { opacity: 1, y: 0, ease: 'none', duration: 1 }, 0);
+  tl.fromTo(titleEl, { opacity: 0.46, y: 60 }, { opacity: 1, y: 0, ease: 'none', duration: 1 }, 0);
   if (descEl) {
-    tl.fromTo(descEl, { opacity: 0.2, y: 60 }, { opacity: 1, y: 0, ease: 'none', duration: 0.9 }, 0.1);
+    tl.fromTo(descEl, { opacity: 0.66, y: 60 }, { opacity: 1, y: 0, ease: 'none', duration: 0.9 }, 0.1);
   }
 
   return () => {
