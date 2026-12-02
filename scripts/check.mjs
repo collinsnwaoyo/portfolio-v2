@@ -26,13 +26,42 @@ function run(label, command) {
 // separate flag.
 const visualSnapshotProjects = process.env.CI ? [] : ['--project=motion-snapshots-1440', '--project=motion-snapshots-390'];
 
-// nestwell-snapshot.spec.ts lives in the serial gate below (contention,
-// not OS) rather than the motion-snapshots-* projects (OS) — it's a
-// win32-only visual snapshot too, same reasoning as visualSnapshotProjects
-// above, just excluded by test title instead of by project, since the
-// serial projects it shares with plenty of non-visual, OS-independent
-// tests that do need to keep running on CI.
-const serialGateExtraArgs = process.env.CI ? ['--grep-invert', '"snapshot: Nestwell case study"'] : [];
+// Timing and perf budgets are a local gate, not a CI gate: shared CI
+// runners are too noisy to measure frame timing or wall-clock durations
+// reliably, so a failure there says nothing about the site (confirmed:
+// perf-budget.spec.ts's frame-gap budgets, which pass locally, failed on
+// CI's own Linux runner — a 200ms gap against a <100ms budget, a 263ms
+// gap against <50ms). Excluded here, same --grep-invert-by-title
+// mechanism as the Nestwell snapshot below, are every spec whose
+// assertions are themselves a wall-clock duration or frame-gap budget
+// (not specs that merely `waitForTimeout` as a settle buffer before
+// checking a final state, which stay in CI):
+//   - perf-budget.spec.ts (frame-gap / long-task ms budgets — the
+//     deploy failure above)
+//   - loader-sequence.spec.ts (frame-gap and curtain-duration ms
+//     budgets — KNOWN_ISSUES.md #5's under-shoot flake lives here)
+//   - loader-handover-dither.spec.ts (dither-canvas-settled-by-4400ms
+//     budget, and a second describe block sharing the file)
+//   - disc-spin.spec.ts, unmute-latency.spec.ts (rotation/latency
+//     budgets measured against real elapsed time)
+//   - dither-settle-progression.spec.ts (samples progress at fixed
+//     +100/+500/+900ms offsets and asserts monotonic increase — the
+//     same real-time-sampling character as the rest of this list)
+// perf-loader.spec.ts stays in CI: it asserts painted pixel colour, not
+// a duration or frame gap, despite living in the same `perf` project.
+// Locally nothing changes — npm run check and npm run check:motion
+// still run every one of these in full; see HANDOFF.md.
+const ciTimingExclusions = [
+  'snapshot: Nestwell case study', // win32-only visual baseline (OS, not timing) — see visualSnapshotProjects above
+  'no frame over 50ms at 4x CPU throttle',
+  'loader sequence timing',
+  'handover FLIP and dither settle',
+  'skills band centred on the portrait',
+  'Nestwell disc stays visible and its spin never jumps backward',
+  'unmuting the TV is near-instant',
+  'dither settle animates, it never snaps',
+];
+const serialGateExtraArgs = process.env.CI ? ['--grep-invert', `"${ciTimingExclusions.join('|')}"`] : [];
 
 try {
   run('Type-checking', 'npx tsc --noEmit');
