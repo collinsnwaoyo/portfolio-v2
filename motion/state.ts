@@ -76,3 +76,18 @@ export const DOM_FLAG_SET = '1';
 
 /** localStorage key Loader.tsx writes once played, and app/layout.tsx's blocking head script reads back on every later visit. */
 export const LOADER_PLAYED_STORAGE_KEY = 'loader-played';
+
+/**
+ * html.documentElement.dataset.heroLanded — set by loaderDriver.ts
+ * (vanilla, pre-hydration) the instant the hero portrait's handover
+ * lands, or on skip. motion/engine.ts's own module-level observer
+ * reads this to resolve waitForHeroPhotoLanding() for
+ * motion/dither.ts's settle sequence, the same signal
+ * dispatchHeroPhotoLanded() used to carry directly from Loader.tsx
+ * before the loader became independent of hydration.
+ */
+export const HeroLanded = {
+  Animate: 'animate',
+  Instant: 'instant',
+} as const;
+export type HeroLanded = (typeof HeroLanded)[keyof typeof HeroLanded];

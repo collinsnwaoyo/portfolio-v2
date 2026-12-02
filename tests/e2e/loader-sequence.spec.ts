@@ -128,23 +128,51 @@ test.describe('Step 7: loader sequence timing', () => {
   // request was GSAP from its URL.
   test('the GSAP import never starts before the loader handover begins', async ({ page }) => {
     test.setTimeout(30_000);
+    // handoverAt is sampled from inside the page itself, via a
+    // MutationObserver installed before navigation — not by waiting for
+    // data-handover via Playwright's own page.waitForFunction and then
+    // round-tripping a separate page.evaluate() for performance.now().
+    // Found necessary once the loader became independent of hydration
+    // (Part 3, architectural follow-up): the handover now fires so early
+    // that Playwright's own polling can still be spinning up when it
+    // happens, observing it a few ms late — which inflates handoverAt by
+    // exactly that much and eats into the 50ms slack below (the same
+    // observation-race the mask-currentTime test above hit, just smaller
+    // in magnitude since this margin is 50ms wide rather than the whole
+    // budget). Sampling inside the page removes the race entirely.
+    await page.addInitScript((flagSet) => {
+      const attach = () => {
+        const html = document.documentElement;
+        const mo = new MutationObserver(() => {
+          if (html.dataset.handover === flagSet) {
+            mo.disconnect();
+            (window as unknown as { __handoverAt?: number }).__handoverAt = performance.now();
+          }
+        });
+        mo.observe(html, { attributes: true, attributeFilter: ['data-handover'] });
+      };
+      if (document.documentElement) attach();
+      else document.addEventListener('DOMContentLoaded', attach);
+    }, DOM_FLAG_SET);
+
     await page.goto('./?intro');
     await page.waitForFunction((flagSet) => document.documentElement.dataset.handover === flagSet, DOM_FLAG_SET, {
       timeout: 10_000,
     });
-    const handoverAt = await page.evaluate(() => performance.now());
     await waitForLoaderState(page, LoaderState.Done, 10_000);
     // Give the idle-scheduled import a real window to actually fire.
     await page.waitForFunction(() => document.documentElement.dataset.gsapLoaded === '1', { timeout: 8_000 });
 
-    const importStartedAt = await page.evaluate(
-      () => (window as unknown as { __gsapImportStartedAt?: number }).__gsapImportStartedAt
-    );
+    const { handoverAt, importStartedAt } = await page.evaluate(() => {
+      const w = window as unknown as { __handoverAt?: number; __gsapImportStartedAt?: number };
+      return { handoverAt: w.__handoverAt, importStartedAt: w.__gsapImportStartedAt };
+    });
+    expect(handoverAt, 'handover was never observed').not.toBeUndefined();
     expect(importStartedAt, 'GSAP import never started at all').not.toBeUndefined();
     expect(
       importStartedAt!,
-      `the GSAP import started ${handoverAt - importStartedAt!}ms before the handover even began — it must wait for at least that`
-    ).toBeGreaterThanOrEqual(handoverAt - 50); // 50ms slack for IPC/event-loop ordering, not a real early start
+      `the GSAP import started ${handoverAt! - importStartedAt!}ms before the handover even began — it must wait for at least that`
+    ).toBeGreaterThanOrEqual(handoverAt! - 50); // 50ms slack for IPC/event-loop ordering, not a real early start
   });
 
   test('the curtain starts lifting right as the handover begins and takes ~1100ms', async ({ page }) => {
@@ -290,25 +318,57 @@ test.describe('Step 7: loader sequence timing', () => {
   // it had moved — fixed below, not here), and the FLIP itself read as
   // a fade rather than a flight (opacity decoupled from transform, now
   // holding at 1 for the first 70% of the 1100ms).
+  // Sampled from inside the page itself via a MutationObserver installed
+  // before navigation, not by waiting for data-loader via Playwright's
+  // own page.waitForFunction and then round-tripping a separate
+  // page.evaluate() — found necessary once the loader became independent
+  // of hydration (Part 3, architectural follow-up): the 'running' flip
+  // now happens so early (often within the first couple of frames of the
+  // page's life, no longer waiting on React to hydrate first) that
+  // Playwright's own polling infrastructure can still be spinning up
+  // when it happens, observing it several frames late — every failure
+  // this produced read suspiciously close to a multiple of ~16.7ms
+  // (66.6, 83.3, 100ms), the signature of a late *observation*, not a
+  // late animation. Sampling inside the page removes that race
+  // entirely: the observer fires in the same microtask the attribute
+  // changes in, synchronously reading the mask's own WAAPI currentTime
+  // (its own clock, immune to how long anything downstream took) right
+  // then.
   test('the window starts opening within 50ms of the loader taking over from the SSR overlay', async ({
     page,
   }) => {
     test.setTimeout(30_000);
+    await page.addInitScript((runningState) => {
+      const attach = () => {
+        const html = document.documentElement;
+        const mo = new MutationObserver(() => {
+          if (html.dataset.loader === runningState) {
+            mo.disconnect();
+            const mask = document.querySelector('[class*="winMask"]') as HTMLElement | null;
+            const anim = mask?.getAnimations()[0];
+            (window as unknown as { __maskCurrentTimeAtRunning?: number | null }).__maskCurrentTimeAtRunning =
+              anim ? (anim.currentTime as number) : null;
+          }
+        });
+        mo.observe(html, { attributes: true, attributeFilter: ['data-loader'] });
+      };
+      if (document.documentElement) attach();
+      else document.addEventListener('DOMContentLoaded', attach);
+    }, LoaderState.Running);
+
     await page.goto('./?intro');
     await waitForLoaderState(page, LoaderState.Running, 10_000);
 
-    const currentTime = await page.evaluate(() => {
-      const mask = document.querySelector('[class*="winMask"]') as HTMLElement | null;
-      const anim = mask?.getAnimations()[0];
-      return anim ? (anim.currentTime as number) : null;
-    });
+    const currentTime = await page.evaluate(
+      () => (window as unknown as { __maskCurrentTimeAtRunning?: number | null }).__maskCurrentTimeAtRunning
+    );
 
     // 'running' itself only fires one rAF after the mask has already
-    // painted its open animation — so by the time it fires, the mask's
-    // own WAAPI currentTime (its own clock, immune to how long the
-    // Playwright round-trip above took) should already read well under
-    // 50ms, proving the open began at mount, not sometime after.
+    // painted its open animation — so at the exact moment it fires, the
+    // mask's own WAAPI currentTime should already read well under 50ms,
+    // proving the open began at mount, not sometime after.
     expect(currentTime, 'mask has no running animation at data-loader="running"').not.toBeNull();
+    expect(currentTime, `mask animation currentTime was ${currentTime}ms — expected well under 50ms`).not.toBeUndefined();
     expect(currentTime!, `mask animation currentTime was ${currentTime}ms — expected well under 50ms`).toBeLessThan(50);
   });
 

@@ -12,6 +12,16 @@ function isDesktop(page: Page) {
   return !!vp && vp.width > 640;
 }
 
+type LoaderOverlayState = {
+  loaderState?: string;
+  overlayExists: boolean;
+  position?: string;
+  inset: string | null;
+  zIndex?: string;
+  bg?: string;
+  display?: string;
+};
+
 // ---- 1. Loader shows nothing of the page on frame one ----
 
 test('loader overlay structurally covers the whole page before data-loader flips to done', async ({
@@ -19,25 +29,53 @@ test('loader overlay structurally covers the whole page before data-loader flips
   context,
 }) => {
   await context.clearCookies();
-  await page.goto('./', { waitUntil: 'commit' });
-  // The blocking head script runs synchronously before paint, but it still
-  // needs a tick after 'commit' (which fires on the network response, not
-  // on script execution) — wait for it rather than racing it.
-  await page.waitForFunction(() => document.documentElement.dataset.loader !== undefined, { timeout: 2000 });
 
-  const state = await page.evaluate(() => {
-    const overlay = document.getElementById('loader-overlay');
-    const cs = overlay ? getComputedStyle(overlay) : null;
-    return {
-      loaderState: document.documentElement.dataset.loader,
-      overlayExists: !!overlay,
-      position: cs?.position,
-      inset: cs ? `${cs.top} ${cs.right} ${cs.bottom} ${cs.left}` : null,
-      zIndex: cs?.zIndex,
-      bg: cs?.backgroundColor,
-      display: cs?.display,
-    };
+  // Everything this test checks is captured from inside the page, at the
+  // earliest possible animation frame — not by waiting for page.goto to
+  // return and then round-tripping a page.evaluate() to read it live.
+  // Found necessary once the loader became independent of hydration
+  // (Part 3, architectural follow-up): loaderDriver.ts's own rAF now
+  // flips data-loader to 'running' within about one frame of the parser
+  // reaching it, well before the head script's own setting of 'pending'
+  // — fast enough that Playwright's own goto()+evaluate() round trip
+  // (two separate CDP round trips, not free even with nothing else
+  // running) can lose the race and observe 'running' already, 10/30
+  // times in true isolation, not contention.
+  //
+  // This addInitScript is guaranteed to run before any script the page
+  // itself contains (Playwright's own contract for addInitScript), so a
+  // requestAnimationFrame registered here queues strictly before
+  // loaderDriver's own — rAF callbacks always fire in registration
+  // order — guaranteeing this one's callback runs first, while
+  // data-loader is still whatever the head script set it to initially,
+  // and well after #loader-overlay itself has been parsed (it's the
+  // very first element in <body>, long before loaderDriver's own
+  // <script> tag further down).
+  await page.addInitScript(() => {
+    requestAnimationFrame(() => {
+      const overlay = document.getElementById('loader-overlay');
+      const cs = overlay ? getComputedStyle(overlay) : null;
+      (window as unknown as { __loaderOverlayState?: unknown }).__loaderOverlayState = {
+        loaderState: document.documentElement.dataset.loader,
+        overlayExists: !!overlay,
+        position: cs?.position,
+        inset: cs ? `${cs.top} ${cs.right} ${cs.bottom} ${cs.left}` : null,
+        zIndex: cs?.zIndex,
+        bg: cs?.backgroundColor,
+        display: cs?.display,
+      };
+    });
   });
+
+  await page.goto('./', { waitUntil: 'commit' });
+  await page.waitForFunction(
+    () => (window as unknown as { __loaderOverlayState?: unknown }).__loaderOverlayState !== undefined,
+    { timeout: 2000 }
+  );
+
+  const state = await page.evaluate(
+    () => (window as unknown as { __loaderOverlayState?: unknown }).__loaderOverlayState as LoaderOverlayState
+  );
 
   // Fresh visitor: nothing played yet, loader is pending.
   expect(state.loaderState).toBe(LoaderState.Pending);

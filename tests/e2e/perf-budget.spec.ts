@@ -228,6 +228,29 @@ test.describe('C: no frame over 50ms at 4x CPU throttle', () => {
     const client = await context.newCDPSession(page);
     await installLongTaskObserver(page);
 
+    // A second, independent signal alongside the CDP screencast below —
+    // in-page requestAnimationFrame cadence, sampled from inside the
+    // page itself rather than over the CDP wire. The screencast is the
+    // actual budget (it measures what a visitor's screen really shows,
+    // which a compositor-only WAAPI animation can satisfy even while the
+    // main thread is blocked); this exists only to confirm a screencast
+    // gap is a real stall and not a screencast-pipeline artifact — the
+    // same cross-check this architectural follow-up's own investigation
+    // did ad hoc (KNOWN_ISSUES.md #3), now codified so a future session
+    // doesn't have to redo it by hand.
+    await page.addInitScript(() => {
+      const samples: number[] = [];
+      let last = performance.now();
+      const tick = () => {
+        const now = performance.now();
+        samples.push(now - last);
+        last = now;
+        if (now < 6000) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      (window as unknown as { __rafGaps?: number[] }).__rafGaps = samples;
+    });
+
     const frameTimes: number[] = [];
     client.on('Page.screencastFrame', (params) => {
       frameTimes.push(Date.now());
@@ -239,6 +262,10 @@ test.describe('C: no frame over 50ms at 4x CPU throttle', () => {
     await waitForLoaderState(page, LoaderState.Done, 20_000).catch(() => {});
     await page.waitForTimeout(300);
     await client.send('Page.stopScreencast');
+
+    const rafGaps = await page.evaluate(() => (window as unknown as { __rafGaps?: number[] }).__rafGaps ?? []);
+    const maxRafGap = rafGaps.length ? Math.max(...rafGaps) : 0;
+    console.log(`Loader (unthrottled): largest in-page rAF gap = ${maxRafGap.toFixed(1)}ms (${rafGaps.length} samples)`);
 
     const settled = frameTimes.slice(5);
     expect(settled.length, 'too few screencast frames captured to judge continuity').toBeGreaterThan(10);

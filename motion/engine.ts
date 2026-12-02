@@ -1,4 +1,4 @@
-import { LoaderState, DOM_FLAG_SET } from './state';
+import { LoaderState, DOM_FLAG_SET, HeroLanded } from './state';
 
 // Shared GSAP loader: every component that needs scroll-driven motion
 // calls loadMotion() instead of importing gsap itself, so the ~150KB of
@@ -169,6 +169,28 @@ export function dispatchHeroPhotoLanded(animate: boolean) {
   ensureHeroPhotoLandedPromise();
   heroPhotoLandedResolve?.({ animate });
   heroPhotoLandedResolve = null;
+}
+
+// The loader's own sequence now runs as vanilla JS started by the
+// blocking head script (loaderDriver.ts), well before React hydrates
+// — it can't call dispatchHeroPhotoLanded() directly (no module
+// import reaches it). It sets data-hero-landed on <html> instead, the
+// same DOM-attribute-as-source-of-truth pattern data-loader/
+// data-handover already use elsewhere in this file. This observer is
+// the other half: translating that attribute back into the exact same
+// dispatchHeroPhotoLanded() call Loader.tsx used to make directly, so
+// motion/dither.ts's waitForHeroPhotoLanding() needs no changes at
+// all. Module-level, not routed through any component's effect — the
+// signal can fire before React has mounted anything.
+if (typeof window !== 'undefined') {
+  const html = document.documentElement;
+  const relay = () => {
+    const landed = html.dataset.heroLanded;
+    if (landed === HeroLanded.Animate) dispatchHeroPhotoLanded(true);
+    else if (landed === HeroLanded.Instant) dispatchHeroPhotoLanded(false);
+  };
+  if (html.dataset.heroLanded) relay();
+  new MutationObserver(relay).observe(html, { attributes: true, attributeFilter: ['data-hero-landed'] });
 }
 
 export function waitForHeroPhotoLanding(): Promise<{ animate: boolean }> {

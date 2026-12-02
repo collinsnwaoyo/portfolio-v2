@@ -1,8 +1,20 @@
+/* Always server-rendered now (Part 3, architectural follow-up: loader
+   independent of hydration) — no React state gates whether this exists
+   in the DOM, so visibility is CSS, keyed off data-loader the same way
+   the SSR cobalt overlay in app/layout.tsx already is: hidden by
+   default (a returning visitor, reduced motion, or no ?intro never
+   shows it at all), shown only while a genuine play-through is pending
+   or actually running. */
 .loader {
   position: fixed;
   inset: 0;
   z-index: 500;
   pointer-events: none;
+  display: none;
+}
+:global(html[data-loader='pending']) .loader,
+:global(html[data-loader='running']) .loader {
+  display: block;
 }
 
 /* The cobalt background itself — a separate element from .loader so it
