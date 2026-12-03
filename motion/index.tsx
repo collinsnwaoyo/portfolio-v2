@@ -110,7 +110,7 @@ export default function Motion() {
     // IntersectionObserver's own call below are never a double-fetch —
     // whichever resolves it first, the other just gets the same cached
     // promise.
-    if (!cancelled) loadMotion();
+    if (!cancelled) loadMotion().catch(() => {});
 
     // One shared gate for the whole page: wireUp() fires the moment any
     // one of this page's reveal targets is within reach, not once per
@@ -120,7 +120,11 @@ export default function Motion() {
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
           io.disconnect();
-          loadMotion().then(wireUp);
+          // A rejected loadMotion() here (GSAP failed to load) already
+          // got the full fail-safe recovery from engine.ts itself —
+          // nothing left for wireUp to do, and no reveal targets stay
+          // hidden either way (motion/failsafe.ts's own escape hatch).
+          loadMotion().then(wireUp).catch(() => {});
         }
       },
       { rootMargin: '0px 0px 200px 0px' }

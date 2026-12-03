@@ -131,10 +131,17 @@ export default function MyWork() {
     }
     let cancelled = false;
     let cleanup: (() => void) | undefined;
-    loadMotion().then((mod) => {
-      if (cancelled) return;
-      cleanup = scrubGhostReveal(title, descRef.current, mod);
-    });
+    loadMotion()
+      .then((mod) => {
+        if (cancelled) return;
+        cleanup = scrubGhostReveal(title, descRef.current, mod);
+      })
+      // A rejected loadMotion() (GSAP failed to load) already got the
+      // full fail-safe recovery from engine.ts itself — the ghost state
+      // never progressing further is exactly what removing html.js
+      // already fixes (globals.css's [data-scrub] rules are gated on
+      // it too), nothing left to do here.
+      .catch(() => {});
     return () => {
       cancelled = true;
       cleanup?.();

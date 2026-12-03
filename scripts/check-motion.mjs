@@ -19,6 +19,11 @@ import { execSync } from 'node:child_process';
 //   reliability harness (30 loads x 2 widths) by design — repeating
 //   that again x10 would be 600 cold browser contexts, redundant with
 //   what the file already proves and far too slow to run routinely.
+// - motion-failsafe.spec.ts: same reasoning — its own fixed 30-run
+//   `?intro` + wheel-scroll-at-4.5s reliability harness, plus two
+//   fail-safe-specific tests with generous (3-5s) timeouts that don't
+//   need x10 repetition to be trustworthy the way a tight ms budget
+//   does.
 // - motion-snapshots.spec.ts and nestwell-snapshot.spec.ts (the latter
 //   lives in the motion-serial-* projects for isolation, same as
 //   everything else here, but not here): visual-diff regression tests,

@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { loadMotion } from '../../motion/engine';
+import { registerThemeSync } from '../../motion/failsafe';
 import { LoaderState, ThemeKey, PageTheme } from '../../motion/state';
 
 const THEME_COLORS: Record<string, { bg: string; text: PageTheme }> = {
@@ -225,6 +226,17 @@ if (typeof window !== 'undefined') {
       if (sections.length > 0) recomputeTheme(sections);
     }
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-loader'] });
+
+  // motion/failsafe.ts's own recovery (triggered if GSAP never finishes
+  // loading) has no way to reach this module's state directly —
+  // components/ depends on motion/, never the reverse — so it calls
+  // this instead: the exact same plain-JS, no-GSAP theme recompute
+  // recomputeTheme() already does above, just invoked on demand rather
+  // than from a data-loader change.
+  registerThemeSync(() => {
+    const sections = getSections();
+    if (sections.length > 0) recomputeTheme(sections);
+  });
 }
 
 export default function ScrollTheme() {
@@ -414,6 +426,12 @@ export default function ScrollTheme() {
             liveTl?.scrollTrigger?.kill();
             liveTl?.kill();
           };
+        }).catch(() => {
+          // A rejected loadMotion() (GSAP failed to load) already got
+          // the full fail-safe recovery from engine.ts itself — no
+          // crossfade to wire up, and the section backgrounds/theme are
+          // already corrected by motion/failsafe.ts's registered
+          // syncThemeNow(), not left on whatever they were.
         });
       }
 

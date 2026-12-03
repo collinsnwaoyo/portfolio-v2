@@ -1,4 +1,5 @@
 import { LoaderState, DOM_FLAG_SET, HeroLanded } from './state';
+import { triggerFailSafeNow } from './failsafe';
 
 // Shared GSAP loader: every component that needs scroll-driven motion
 // calls loadMotion() instead of importing gsap itself, so the ~150KB of
@@ -72,11 +73,34 @@ function waitForLoaderClear(): Promise<void> {
 // one call site, moved here so every caller gets it for free, including
 // ScrollTheme's crossfade and MyWork's ghost-scrub wiring, which used to
 // call loadMotion() directly with no idle wrapping of their own.
+//
+// Reproduced live: a bare requestIdleCallback with no `timeout` is free
+// to never fire at all on a page that's never genuinely idle (a playing
+// TV clip, a scrolling marquee) — about 1 in 3 `?intro` loads in
+// practice, which then meant GSAP itself never loaded (see
+// motion/failsafe.ts for the independent safety net on top of this
+// fix). `{ timeout: 300 }` bounds the wait outright, and starting the
+// instant the visitor's first scroll/wheel/touch/keydown happens means
+// the common case — someone actually using the page — never waits on
+// idle scheduling at all.
+const EAGER_IDLE_EVENTS = ['scroll', 'wheel', 'touchstart', 'keydown'] as const;
+
 function idle(): Promise<void> {
   if (typeof window === 'undefined') return Promise.resolve();
   return new Promise<void>((resolve) => {
-    const schedule = typeof requestIdleCallback === 'function' ? requestIdleCallback : (fn: () => void) => window.setTimeout(fn, 1);
-    schedule(() => resolve());
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      EAGER_IDLE_EVENTS.forEach((ev) => window.removeEventListener(ev, finish));
+      resolve();
+    };
+    if (typeof requestIdleCallback === 'function') {
+      requestIdleCallback(finish, { timeout: 300 });
+    } else {
+      window.setTimeout(finish, 1);
+    }
+    EAGER_IDLE_EVENTS.forEach((ev) => window.addEventListener(ev, finish, { once: true, passive: true }));
   });
 }
 
@@ -124,6 +148,20 @@ export function loadMotion() {
           (window as MotionDebugWindow).__motionDebug = { gsap, ScrollTrigger };
         }
         return { gsap, ScrollTrigger, SplitText };
+      })
+      .catch((err) => {
+        // A network error on the GSAP chunk itself (not just a starved
+        // idle callback — see the comment above idle()) gets the exact
+        // same recovery, immediately, rather than waiting out
+        // failsafe.ts's own 2.5s watchdog. Re-thrown so every existing
+        // `.then()` call site's own derived promise still rejects
+        // (each has its own `.catch(() => {})` precisely for this, so
+        // nothing here becomes an unhandled rejection) — this module's
+        // `promise` singleton is left genuinely rejected, not silently
+        // swapped for a fake success, since nothing downstream can
+        // actually use a GSAP module that was never loaded.
+        triggerFailSafeNow();
+        throw err;
       });
   }
   return promise;
