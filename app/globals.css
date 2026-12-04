@@ -16,9 +16,16 @@ body {
 }
 
 body {
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--theme-bg);
+  color: var(--theme-fg);
+  transition: background-color 0.5s ease, color 0.5s ease;
   font-family: var(--font-body), system-ui, sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body {
+    transition: none;
+  }
 }
 
 code,

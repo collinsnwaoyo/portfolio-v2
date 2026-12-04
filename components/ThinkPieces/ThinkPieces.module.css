@@ -1,7 +1,8 @@
 .section {
+  /* No background or text colour of its own — see Everything.module.css's
+     .everything for why: body's shared --theme-bg/--theme-fg paint and
+     colour every section now. */
   padding: 100px 0;
-  background: var(--panel);
-  color: var(--ink);
 }
 
 .grid {
