@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { loadMotion, prefersReducedMotion } from './engine';
-import { revealText, revealFadeUp, revealTiles, revealRows, revealImage, parallax, countUp, wireDiscRow } from './reveal';
+import { revealText, revealFadeUp, revealTiles, revealRows, revealImage, parallax, countUp, wireDiscRow, armLandingIdleCheck } from './reveal';
 import { DiscAnim, DOM_FLAG_SET } from './state';
 
 /**
@@ -97,6 +97,13 @@ export default function Motion() {
       counts.forEach((el) => cleanups.push(countUp(el, mod)));
       discRows.forEach((row) => cleanups.push(wireDiscRow(row, mod)));
       mod.ScrollTrigger.refresh();
+      // A landing with no scroll at all (a direct visit, a case-study
+      // page with everything already on screen) never fires the
+      // scroll-idle fail-safe's own 'scroll' listener — this is the
+      // same idle re-check, run once here instead, so a target already
+      // sitting in the excluded bottom 15% band on first paint doesn't
+      // stay pending forever just because nobody scrolled.
+      armLandingIdleCheck();
     }
 
     // Fetching + parsing the ~150KB GSAP bundle is real main-thread work

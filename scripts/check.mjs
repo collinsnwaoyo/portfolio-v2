@@ -50,7 +50,9 @@ const visualSnapshotProjects = process.env.CI ? [] : ['--project=motion-snapshot
 //   - scroll-jump-theme.spec.ts (a 300ms budget from a scroll jump to
 //     either the correct theme or the disc row's entrance starting, the
 //     latter also covering a layout shift injected right before the
-//     jump; plus a 600ms budget for the scroll-idle reveal fail-safe)
+//     jump; a 600ms budget for the scroll-idle reveal fail-safe on a
+//     bottom-15%-band landing; and the same 600ms budget again for a
+//     no-scroll-at-all landing, homepage and case study)
 // perf-loader.spec.ts stays in CI: it asserts painted pixel colour, not
 // a duration or frame gap, despite living in the same `perf` project.
 // Locally nothing changes — npm run check and npm run check:motion
@@ -68,6 +70,7 @@ const ciTimingExclusions = [
   'disc row entrance starts promptly',
   'disc entrance stays prompt even after a layout shift',
   'still reveals within 600ms once scrolling stops',
+  'reveals every on-screen target within 600ms',
 ];
 const serialGateExtraArgs = process.env.CI ? ['--grep-invert', `"${ciTimingExclusions.join('|')}"`] : [];
 

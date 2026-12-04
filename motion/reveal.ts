@@ -1,6 +1,6 @@
 import { loadMotion } from './engine';
 import { EASE, DURATION, STAGGER } from './tokens';
-import { DOM_FLAG_SET, DiscAnim } from './state';
+import { DOM_FLAG_SET, DiscAnim, LoaderState } from './state';
 
 type Gsap = Awaited<ReturnType<typeof loadMotion>>['gsap'];
 type ScrollTrigger = Awaited<ReturnType<typeof loadMotion>>['ScrollTrigger'];
@@ -148,6 +148,44 @@ function armScrollFailSafe() {
   if (scrollFailSafeArmed || typeof window === 'undefined') return;
   scrollFailSafeArmed = true;
   window.addEventListener('scroll', scheduleIdleCheck, { passive: true });
+}
+
+// Same pattern as ScrollTheme.tsx's own waitForLoaderToEnd (components/
+// can't be imported from here, motion/ is the other way round — so this
+// is a second, small copy of the same data-loader check, not a shared
+// import). scheduleIdleCheck's own debounce is otherwise armed only by a
+// 'scroll' event — on a landing with no scroll at all (a direct visit,
+// or a case-study page with everything already on screen), nothing ever
+// fires it, so a target already sitting in the excluded bottom 15% band
+// on first paint would stay pending forever. Waiting for the loader to
+// genuinely end (not just reach handover, the looser gate loadMotion()
+// itself waits for) before this fires means it never races the loader's
+// own in-progress reveal/hide sequence on a real play-through.
+function waitForLoaderToEnd(): Promise<void> {
+  if (typeof document === 'undefined') return Promise.resolve();
+  const html = document.documentElement;
+  const isDone = () => html.dataset.loader !== LoaderState.Pending && html.dataset.loader !== LoaderState.Running;
+  if (isDone()) return Promise.resolve();
+  return new Promise((resolve) => {
+    const observer = new MutationObserver(() => {
+      if (isDone()) {
+        observer.disconnect();
+        resolve();
+      }
+    });
+    observer.observe(html, { attributes: true, attributeFilter: ['data-loader'] });
+  });
+}
+
+/**
+ * Called once, right after a route's reveals are first wired
+ * (motion/index.tsx's wireUp) — scheduleIdleCheck's own debounce is
+ * otherwise only armed by scrolling, so a landing with no scroll at all
+ * would never get the scroll-idle fail-safe's benefit on first paint.
+ */
+export function armLandingIdleCheck() {
+  if (typeof window === 'undefined') return;
+  waitForLoaderToEnd().then(scheduleIdleCheck);
 }
 
 function ensureRevealObserver(): IntersectionObserver {

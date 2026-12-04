@@ -305,6 +305,131 @@ test('a heading landing in the bottom 15% of the viewport still reveals within 6
   );
 });
 
+// The shared mechanism's own selector (motion/index.tsx's titles/
+// bodyCards/tiles/rows/images — everything that goes through
+// motion/reveal.ts's revealOnEnter and therefore gets flagged
+// data-revealed by revealNow). Deliberately excludes data-parallax and
+// data-count (continuous scrub / never flagged data-revealed at all,
+// see motion/reveal.ts's countUp) and the disc row's own data-anim
+// values (DiscAnim.Disc/Outcome: a separate, dedicated
+// IntersectionObserver with no -15% rootMargin, motion/reveal.ts's
+// wireDiscRow, so it was never exposed to the gap this fix closes).
+const REVEAL_TARGET_SELECTOR =
+  '[data-anim="title"], [data-anim="label"], [data-anim="body"], [data-anim="card"], [data-anim="tile"], [data-anim="row"], [data-reveal="image"]';
+
+// page.evaluate(fn) ships fn's source text into the browser as-is — a
+// free variable like the module-level REVEAL_TARGET_SELECTOR const has
+// no binding there, so the selector has to be threaded in as this
+// function's own argument every time it's called, not closed over.
+function onScreenRevealState(selector: string) {
+  const onScreen = Array.from(document.querySelectorAll<HTMLElement>(selector)).filter((el) => {
+    const r = el.getBoundingClientRect();
+    return r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+  });
+  return {
+    count: onScreen.length,
+    allRevealed: onScreen.every((el) => el.dataset.revealed === '1'),
+    maxDelay: onScreen.reduce((max, el) => {
+      const t = Number(el.dataset.revealTriggeredAt ?? 'NaN');
+      return Number.isFinite(t) ? Math.max(max, t) : max;
+    }, 0),
+  };
+}
+
+test('landing with no scroll at all still reveals every on-screen target within 600ms of the loader ending, homepage', async ({ page }) => {
+  // At 1440x700, Hero's own `min-height: 100svh`
+  // (globals.css) fills the whole configured viewport exactly, no matter
+  // what height is chosen, so at scrollY 0 nothing below Hero — where
+  // every target REVEAL_TARGET_SELECTOR matches lives — is ever on
+  // screen without scrolling. This half currently checks an empty set
+  // (onScreen.length === 0, allRevealed/maxDelay both vacuously true/0).
+  // Kept anyway, as a forward-looking guard: it's the literal scenario
+  // asked for, and it starts actually checking something the moment a
+  // future layout change puts one of these targets above the fold,
+  // rather than that case going uncovered with no test ever noticing.
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.goto('./');
+  // Recorded via the page's own MutationObserver, the same pattern as
+  // motion/reveal.ts's own waitForLoaderToEnd, so "the loader ending" is
+  // a real DOM-observed moment on this page's own performance.now()
+  // clock (the same clock revealTriggeredAt uses) — not a Node-side
+  // waitForFunction poll, which would add its own poll-interval slop to
+  // a 600ms budget.
+  await page.evaluate(() => {
+    const html = document.documentElement;
+    const isDone = () => html.dataset.loader !== 'pending' && html.dataset.loader !== 'running';
+    if (isDone()) {
+      (window as unknown as { __loaderEndedAt?: number }).__loaderEndedAt = performance.now();
+      return;
+    }
+    const observer = new MutationObserver(() => {
+      if (isDone()) {
+        (window as unknown as { __loaderEndedAt?: number }).__loaderEndedAt = performance.now();
+        observer.disconnect();
+      }
+    });
+    observer.observe(html, { attributes: true, attributeFilter: ['data-loader'] });
+  });
+  await waitForLoaderState(page, LoaderState.Done, 10_000);
+
+  await page.waitForFunction(
+    (selector) => {
+      const onScreen = Array.from(document.querySelectorAll<HTMLElement>(selector)).filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+      });
+      return onScreen.every((el) => el.dataset.revealed === '1');
+    },
+    REVEAL_TARGET_SELECTOR,
+    { timeout: 2_000 }
+  );
+  const home = await page.evaluate(onScreenRevealState, REVEAL_TARGET_SELECTOR);
+  const homeLoaderEndedAt = await page.evaluate(() => (window as unknown as { __loaderEndedAt?: number }).__loaderEndedAt ?? NaN);
+  expect(home.allRevealed, `${home.count} on-screen reveal target(s), not all flagged data-revealed`).toBe(true);
+  if (home.count > 0) {
+    const delay = home.maxDelay - homeLoaderEndedAt;
+    expect(delay, `slowest on-screen reveal triggered ${delay}ms after the loader ended, should be under 600ms`).toBeLessThan(600);
+  }
+});
+
+test('landing with no scroll at all still reveals every on-screen target within 600ms of load, case study (/work/nestwell)', async ({ page }) => {
+  // A fresh page/context (Playwright gives each test its own, same as
+  // every other test in this file) has no loader-played flag in
+  // localStorage, so a direct goto plays the full intro loader rather
+  // than the instant return-visit skip — same "Skip intro" click this
+  // suite's own motion-snapshots.spec.ts already relies on to get past
+  // it quickly, same .catch(() => {}) (the button only exists mid-play,
+  // a race against the loader's own auto-advance). Measured from load,
+  // per the brief, not from the loader ending: nestwell's only reveal
+  // target (its hero image) sits above the 85% line already, so this
+  // exercises the general "on-load reveal happens promptly" guarantee,
+  // not specifically the excluded-bottom-15% gap this fix closes.
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.goto('./work/nestwell/');
+  await page.getByRole('button', { name: 'Skip intro' }).click().catch(() => {});
+  const loadedAt = await page.evaluate(
+    () => (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.loadEventEnd ?? 0
+  );
+
+  await page.waitForFunction(
+    (selector) => {
+      const onScreen = Array.from(document.querySelectorAll<HTMLElement>(selector)).filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+      });
+      return onScreen.every((el) => el.dataset.revealed === '1');
+    },
+    REVEAL_TARGET_SELECTOR,
+    { timeout: 10_000 }
+  );
+  const nestwell = await page.evaluate(onScreenRevealState, REVEAL_TARGET_SELECTOR);
+  expect(nestwell.allRevealed, `${nestwell.count} on-screen reveal target(s), not all flagged data-revealed`).toBe(true);
+  if (nestwell.count > 0) {
+    const delay = nestwell.maxDelay - loadedAt;
+    expect(delay, `slowest on-screen reveal triggered ${delay}ms after load, should be under 600ms`).toBeLessThan(600);
+  }
+});
+
 test('jumping to the bottom then back to the top leaves every reveal above already fired', async ({ page }) => {
   await page.goto('./');
   await waitForLoaderState(page, LoaderState.Done, 10_000);
