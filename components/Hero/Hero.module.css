@@ -6,13 +6,12 @@
      only the title's top half shows on load, never the whole thing. The
      hero's own content group is positioned by percentage (.marquee,
      .photo, .below all key off this element's own height), so it stays
-     centred automatically as this height changes. No background colour:
-     the fixed scroll-theme layer (document.body) paints behind both this
-     and My work, so there's nothing for a hard edge to come from. */
+     centred automatically as this height changes. No background or text
+     colour of its own: body's shared --theme-bg/--theme-fg paint and
+     colour this section like every other one. */
   min-height: 100svh;
   box-sizing: border-box;
   overflow: hidden;
-  color: var(--ink);
 }
 
 /* ---- Scrolling skills band ---- */

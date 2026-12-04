@@ -16,6 +16,55 @@ import { test, expect } from '@playwright/test';
 // give this file two viewports for free.
 
 
+// Replaces a fixed post-scroll delay: a snapshot taken at a fixed delay
+// after scrolling in can land on any point of a reveal's own tween (found
+// chasing the My work @390 baseline — the Case studies heading, barely
+// visible at the bottom edge, was caught mid-tween in one build and
+// pre-tween in the next, a one-pixel-timing-shift-sized difference with
+// no code regression behind it). Settled means two things, both true:
+// no running Web Animation (document.getAnimations(), covers the CSS
+// opacity/transform transitions ScrollTheme and the loader use) and no
+// active GSAP tween (window.__motionDebug.gsap — set once loadMotion()
+// resolves, motion/engine.ts — via gsap.globalTimeline.getChildren(true,
+// true, false).some(t => t.isActive()), covers every motion/reveal.ts
+// entrance). Checked twice, 100ms apart, so a genuinely still frame
+// between two tweens in the same stagger doesn't read as "done" — if
+// settled again after the wait, it is. A 5s budget throws (failing the
+// test with a clear message) rather than falling through to a screenshot
+// taken mid-animation, which would just move this same flakiness into
+// the pixel diff instead of catching it here.
+async function waitForMotionSettled(page: import('@playwright/test').Page) {
+  await page.evaluate(async () => {
+    // Infinite-loop decoration (Hero's skills marquee, a disc's idle spin)
+    // is deliberately excluded from both checks below — it never finishes
+    // by design, so it would make every page "never settled." Only a
+    // finite-duration animation/tween (an entrance) counts.
+    function isSettled(): boolean {
+      const stillRunning = document
+        .getAnimations()
+        .some((a) => a.effect?.getTiming().iterations !== Infinity);
+      if (stillRunning) return false;
+      const gsap = (
+        window as unknown as {
+          __motionDebug?: { gsap: { globalTimeline: { getChildren: (a: boolean, b: boolean, c: boolean) => Array<{ isActive: () => boolean; repeat: () => number }> } } };
+        }
+      ).__motionDebug?.gsap;
+      if (gsap && gsap.globalTimeline.getChildren(true, true, false).some((t) => t.repeat() !== -1 && t.isActive())) return false;
+      return true;
+    }
+
+    const deadline = performance.now() + 5000;
+    while (performance.now() < deadline) {
+      if (isSettled()) {
+        await new Promise((r) => setTimeout(r, 100));
+        if (isSettled()) return;
+      }
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    throw new Error('motion did not settle within 5000ms (document.getAnimations() or gsap.globalTimeline still active)');
+  });
+}
+
 async function landOn(page: import('@playwright/test').Page, selector: string) {
   await page.goto('./');
   await page.getByRole('button', { name: 'Skip intro' }).click().catch(() => {});
@@ -38,7 +87,7 @@ async function landOn(page: import('@playwright/test').Page, selector: string) {
       await new Promise((r) => setTimeout(r, 60));
     }
   }, targetY);
-  await page.waitForTimeout(1200);
+  await waitForMotionSettled(page);
 }
 
 test('snapshot: hero', async ({ page }) => {

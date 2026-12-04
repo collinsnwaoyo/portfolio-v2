@@ -24,6 +24,10 @@ import { execSync } from 'node:child_process';
 //   fail-safe-specific tests with generous (3-5s) timeouts that don't
 //   need x10 repetition to be trustworthy the way a tight ms budget
 //   does.
+// - scroll-jump-theme.spec.ts: same reasoning again — the disc-row half
+//   is already its own fixed 10-run reliability harness, and the
+//   per-section theme-jump tests already cover all 6 sections once each;
+//   x10-ing either on top is redundant with what each already proves.
 // - motion-snapshots.spec.ts and nestwell-snapshot.spec.ts (the latter
 //   lives in the motion-serial-* projects for isolation, same as
 //   everything else here, but not here): visual-diff regression tests,

@@ -2,14 +2,13 @@
 
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { loadMotion } from '../../motion/engine';
 import { registerThemeSync } from '../../motion/failsafe';
 import { LoaderState, ThemeKey, PageTheme } from '../../motion/state';
 
-const THEME_COLORS: Record<string, { bg: string; text: PageTheme }> = {
-  [ThemeKey.Light]: { bg: '#ffffff', text: PageTheme.Ink },
-  [ThemeKey.Panel]: { bg: '#f3f3f1', text: PageTheme.Ink },
-  [ThemeKey.Dark]: { bg: '#0e0e0e', text: PageTheme.Paper },
+const THEME_COLORS: Record<string, { bg: string; fg: string; text: PageTheme }> = {
+  [ThemeKey.Light]: { bg: 'var(--paper)', fg: 'var(--ink)', text: PageTheme.Ink },
+  [ThemeKey.Panel]: { bg: 'var(--panel)', fg: 'var(--ink)', text: PageTheme.Ink },
+  [ThemeKey.Dark]: { bg: 'var(--ink)', fg: 'var(--paper)', text: PageTheme.Paper },
 };
 
 const SCROLL_KEY_PREFIX = 'scrollpos:';
@@ -17,10 +16,19 @@ const SCROLL_KEY_PREFIX = 'scrollpos:';
 /**
  * ScrollTheme is the single owner of scroll position and theme for the
  * whole app — nothing else reads or writes a `scrollpos:*` key, and
- * nothing else sets document.body's background. (Part 3, Step 1 of
- * MOTION_AUDIT.md's rebuild: this replaces the dual pageshow ownership —
- * app/layout.tsx's head script no longer touches scroll at all — and the
- * click-save race described there.)
+ * nothing else sets the page's theme.
+ *
+ * The browser tracks which section is current, not a saved position:
+ * one IntersectionObserver per mount (observeTheme, below), rootMargin
+ * "-60% 0px -40% 0px" — a 1px line sitting at 60% down the viewport.
+ * Whichever section's own box crosses that line sets `--theme-bg`/
+ * `--theme-fg` (two CSS variables on <html>, styles/tokens.css) and a
+ * `data-theme` attribute, also on <html>; body (app/globals.css) reads
+ * the two variables and transitions between them over 0.5s. No section
+ * paints a background of its own any more, so there is nothing for a
+ * stale position to leave stranded: body's background and every
+ * section's (inherited, not individually hard-coded) text colour are
+ * always the same two variables, always moving together.
  *
  * Saving: only ever on a click/pointerdown that targets an internal link,
  * which also sets `navigating` to block every later write until the next
@@ -31,13 +39,17 @@ const SCROLL_KEY_PREFIX = 'scrollpos:';
  *
  * Restoring: on a "return" — a browser back/forward (popstate), a bfcache
  * restore (pageshow with persisted:true), or a URL that already carries a
- * hash — the loader is skipped, fonts and ScrollTrigger are given a
- * chance to settle, then we jump to the hash target or the saved
- * position, and only then compute the theme from whichever section is
- * actually under the 60%-of-viewport line. A bfcache pageshow doesn't run
- * React effects (the whole page is frozen and resumed as-is), so it's
- * handled directly from the module-level listener below, not routed
- * through this component's effect.
+ * hash — the loader is skipped, fonts are given a chance to settle, then
+ * we jump to the hash target or the saved position. The observer's own
+ * first callback is inherently asynchronous — not fast enough to promise
+ * no flash of the wrong theme on a jump that's about to happen anyway —
+ * so the jump is immediately followed by one synchronous, un-cached read
+ * (currentThemeKey) that sets the right theme in the same tick, before
+ * the next paint. A bfcache pageshow doesn't run React effects (the whole
+ * page is frozen and resumed as-is), so it's handled directly from the
+ * module-level listener below, not routed through this component's
+ * effect — its already-live IntersectionObserver (from before the freeze)
+ * keeps working once the page resumes, nothing to set up again.
  */
 
 let navigating = false;
@@ -60,54 +72,89 @@ function getSections(): HTMLElement[] {
   return Array.from(document.querySelectorAll<HTMLElement>('[data-theme]'));
 }
 
-function currentSectionIndex(sections: HTMLElement[]): number {
-  let current = 0;
+/**
+ * Sets the page's theme: the two shared CSS variables body reads for its
+ * own background/text colour (styles/tokens.css, app/globals.css), a
+ * data-theme attribute (both on <html> — a future sticky nav or
+ * back-to-top button reads these directly rather than measuring
+ * sections itself), and document.body.dataset.pageTheme (ink/paper),
+ * kept only because the existing test suite already reads it.
+ */
+function applyTheme(themeKey: string) {
+  const theme = THEME_COLORS[themeKey];
+  if (!theme) return;
+  const html = document.documentElement;
+  html.style.setProperty('--theme-bg', theme.bg);
+  html.style.setProperty('--theme-fg', theme.fg);
+  html.dataset.theme = themeKey;
+  document.body.dataset.pageTheme = theme.text;
+}
+
+/**
+ * The one synchronous, un-cached position read left in this file — not
+ * a position saved for a later tick to reuse (nothing here is stored),
+ * just an immediate decision for the two moments that can't wait for the
+ * IntersectionObserver's own, inherently async, first callback: a
+ * return (bfcache/back/hash) must land on the right theme with no flash,
+ * which an async callback landing after the next paint can't guarantee.
+ * Every ordinary scroll, and a jump of any size while already on the
+ * page, is observeTheme's job below — nothing cached, nothing to re-
+ * measure, because the browser's own intersection tracking never goes
+ * stale in the first place.
+ */
+function currentThemeKey(sections: HTMLElement[]): string | undefined {
+  let current = sections[0]?.dataset.theme;
   const line = window.innerHeight * 0.6;
-  sections.forEach((s, i) => {
-    if (s.getBoundingClientRect().top <= line) current = i;
+  sections.forEach((s) => {
+    if (s.getBoundingClientRect().top <= line) current = s.dataset.theme;
   });
   return current;
 }
 
-function applyInstantTheme(sections: HTMLElement[], index: number) {
-  const theme = THEME_COLORS[sections[index]?.dataset.theme ?? ''];
-  if (!theme) return;
-  document.body.style.backgroundColor = theme.bg;
-  document.body.dataset.pageTheme = theme.text;
+function syncThemeNow(sections: HTMLElement[]) {
+  const key = currentThemeKey(sections);
+  if (key) applyTheme(key);
 }
 
-// Plain JS, no GSAP: the one function that decides which theme is
-// correct for the current scroll position. This is the actual source of
-// truth on load, on a bfcache pageshow, and once the loader ends (see
-// the module-level listeners below) — never something that waits on
-// loadMotion(). ScrollTrigger (startCrossfade, further down) only takes
-// over the smooth scrubbed cross-fade between sections once GSAP has
-// actually loaded; until then, and at each of those three moments, this
-// is what keeps the body's colour and data-pageTheme correct.
-function recomputeTheme(sections: HTMLElement[]) {
-  applyInstantTheme(sections, currentSectionIndex(sections));
+/**
+ * The single live driver, for the whole page's life: one
+ * IntersectionObserver, rootMargin "-60% 0px -40% 0px" — a 1px line at
+ * 60% down the viewport, the same line currentThemeKey's one-shot check
+ * above uses. Whichever section's own box crosses that line is current.
+ * Nothing about this needs a cached position: the browser is doing the
+ * intersection math, continuously, against each section's real, current
+ * layout box, so there's nothing that can go stale after a layout shift
+ * — and nothing to re-measure, because nothing was ever measured once
+ * and kept. Replaces the old scroll-tick driver entirely (a shared
+ * ScrollTrigger ticker, cached section tops re-measured on refresh, a
+ * scrubbed GSAP tween with its own catch-up lag): the crossfade itself
+ * is now just body's CSS transition reacting to the variables applyTheme
+ * sets, which starts the instant this callback does, never behind a
+ * stale number or a tween with its own smoothing to catch up on.
+ */
+function observeTheme(sections: HTMLElement[]): () => void {
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const key = (entry.target as HTMLElement).dataset.theme;
+        if (key) applyTheme(key);
+      });
+    },
+    { rootMargin: '-60% 0px -40% 0px' }
+  );
+  sections.forEach((s) => observer.observe(s));
+  return () => observer.disconnect();
 }
 
-// The crossfade's own ScrollTrigger setup (startCrossfade, further down)
-// waits for this before it ever creates a single trigger. Nothing
-// *needs* it before the loader ends — nothing can have scrolled yet,
-// scroll position is still 0, and recomputeTheme (the plain-JS function
-// above) is already keeping body's colour correct the whole time — so
-// setting it up early just means GSAP is evaluating every section's
-// ScrollTrigger and rendering a body-backgroundColor tween for each one
-// while the loader is still mid-sequence, for no benefit. That turned
-// out not to be free: with every section's crossfade live that early,
-// axe flagged a genuine color-contrast false positive on later sections
-// styled for their own (not-yet-applied) dark theme (smoke.spec.ts) —
-// found and fixed in the same round this comment was added.
+// 'running' (Loader.tsx's own hand-off from the SSR overlay, set one rAF
+// after mount) is deliberately not treated as "ended" — a genuine play-
+// through is still actively mid-sequence then, which is exactly the
+// window this function exists to wait out. Only 'done' (finish() or
+// handleSkip()) — or the loader never having been pending in the first
+// place — resolves.
 function waitForLoaderToEnd(): Promise<void> {
   const html = document.documentElement;
-  // 'running' (Loader.tsx's own hand-off from the SSR overlay, set one
-  // rAF after mount) is deliberately not treated as "ended" — a genuine
-  // play-through is still actively mid-sequence then, which is exactly
-  // the window this function exists to wait out. Only 'done' (finish()
-  // or handleSkip()) — or the loader never having been pending in the
-  // first place, which never passes through 'running' at all — resolves.
   if (html.dataset.loader !== LoaderState.Pending && html.dataset.loader !== LoaderState.Running) return Promise.resolve();
   return new Promise((resolve) => {
     const observer = new MutationObserver(() => {
@@ -140,7 +187,7 @@ function resolveReturnTarget(): HTMLElement | number | null {
 }
 
 /**
- * The shared "skip loader, wait fonts + refresh, jump, compute theme"
+ * The shared "skip loader, wait fonts, jump, set the theme instantly"
  * sequence, usable both from this component's mount effect (popstate /
  * hash / fresh visit) and directly from the bfcache pageshow listener,
  * which never gets a React effect re-run to hook into.
@@ -156,26 +203,15 @@ async function performReturn() {
     /* ignore */
   }
 
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!reduce) {
-    try {
-      const { ScrollTrigger } = await loadMotion();
-      ScrollTrigger.refresh();
-    } catch {
-      /* ignore */
-    }
-  }
-
   const target = resolveReturnTarget();
   if (target !== null) {
     if (typeof target === 'number') window.scrollTo(0, target);
     else target.scrollIntoView();
   }
 
-  recomputeTheme(sections);
-  sections.forEach((s) => {
-    s.style.background = 'transparent';
-  });
+  // Synchronous, immediate — see currentThemeKey's own comment above.
+  // The whole point: no frame where the wrong theme is visible.
+  syncThemeNow(sections);
 }
 
 if (typeof window !== 'undefined') {
@@ -208,14 +244,10 @@ if (typeof window !== 'undefined') {
 
   // Re-derives the theme, plain JS, the moment the loader actually ends
   // (a genuine play-through's finish(), or handleSkip() — both flip
-  // data-loader to 'done') — a real signal, not a guessed delay, and
-  // independent of whether GSAP/ScrollTrigger has loaded yet. 'running'
-  // (set one rAF after Loader.tsx mounts, handing off from the SSR
-  // overlay to its own curtain) is deliberately not "ended" — the
-  // sequence is still actively playing then. Module-level, not routed
-  // through the component effect below: the loader can finish well
-  // after mount, and nothing about its own lifecycle is tied to a React
-  // re-render.
+  // data-loader to 'done') — a real signal, not a guessed delay.
+  // Module-level, not routed through the component effect below: the
+  // loader can finish well after mount, and nothing about its own
+  // lifecycle is tied to a React re-render.
   let lastLoaderState = document.documentElement.dataset.loader;
   new MutationObserver(() => {
     const next = document.documentElement.dataset.loader;
@@ -223,19 +255,20 @@ if (typeof window !== 'undefined') {
     lastLoaderState = next;
     if (next === LoaderState.Done) {
       const sections = getSections();
-      if (sections.length > 0) recomputeTheme(sections);
+      if (sections.length > 0) syncThemeNow(sections);
     }
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-loader'] });
 
   // motion/failsafe.ts's own recovery (triggered if GSAP never finishes
   // loading) has no way to reach this module's state directly —
   // components/ depends on motion/, never the reverse — so it calls
-  // this instead: the exact same plain-JS, no-GSAP theme recompute
-  // recomputeTheme() already does above, just invoked on demand rather
-  // than from a data-loader change.
+  // this instead. The theme itself no longer depends on GSAP loading at
+  // all (observeTheme is plain IntersectionObserver), so this is mostly
+  // a defensive re-sync at this point, not a recovery from a theme that
+  // never got wired up — kept because failsafe.ts's contract expects it.
   registerThemeSync(() => {
     const sections = getSections();
-    if (sections.length > 0) recomputeTheme(sections);
+    if (sections.length > 0) syncThemeNow(sections);
   });
 }
 
@@ -259,197 +292,22 @@ export default function ScrollTheme() {
     async function init() {
       if (isReturn) {
         await performReturn();
-        if (cancelled) return;
       } else {
-        recomputeTheme(sections);
+        syncThemeNow(sections);
       }
       if (cancelled) return;
 
-      const startIndex = currentSectionIndex(sections);
-      for (let i = 0; i <= Math.max(startIndex, 1) && i < sections.length; i++) {
-        sections[i].style.background = 'transparent';
-      }
-
-      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reduce) {
-        sections.forEach((s) => {
-          s.style.background = 'transparent';
-        });
-        const io = new IntersectionObserver(
-          (entries) => {
-            entries.forEach((entry) => {
-              if (!entry.isIntersecting) return;
-              applyInstantTheme(sections, sections.indexOf(entry.target as HTMLElement));
-            });
-          },
-          { rootMargin: '0px 0px -40% 0px' }
-        );
-        sections.forEach((s) => io.observe(s));
-        cleanup = () => io.disconnect();
-        return;
-      }
-
-      let started = false;
-      function startCrossfade() {
-        if (started) return;
-        started = true;
-        // Resolves instantly for a return/skip (data-loader is already
-        // not 'pending' by the time either reaches here) — only a
-        // genuine play-through actually waits, and only until the
-        // loader's own data-loader flip, not an arbitrary delay.
-        waitForLoaderToEnd().then(loadMotion).then(({ gsap, ScrollTrigger }) => {
-          if (cancelled) return;
-
-          type Zone = { sectionIndex: number; theme: { bg: string; text: PageTheme } };
-          const zoneDefs: Zone[] = [];
-          sections.forEach((section, i) => {
-            if (i <= startIndex) return; // already set synchronously above
-            const theme = THEME_COLORS[section.dataset.theme ?? ''];
-            if (!theme) return;
-            // NOT cleared to transparent here: a section nobody has
-            // scrolled to yet must keep its own CSS background (Everything
-            // .module.css's .everything{background:var(--ink)} is exactly
-            // this protection) so its theme-specific text stays correctly
-            // contrasted against ITS OWN background until the moment this
-            // zone actually goes live (setLive, below) and document.body's
-            // crossfade is what's really showing through. Clearing it here
-            // instead — before any trigger has fired — was a real bug: a
-            // static accessibility scan (or anyone viewing the full DOM
-            // without scrolling) saw this section's text against
-            // whatever body happened to be, not its own theme.
-            zoneDefs.push({ sectionIndex: i, theme });
-          });
-          if (zoneDefs.length === 0) return;
-
-          // One shared driver choosing which single section currently
-          // owns the crossfade, not six permanently-live ScrollTriggers
-          // (Part 3, architectural follow-up): a CPU profile of a full
-          // scroll found GSAP's own ScrollTrigger runtime — not
-          // application code — was the dominant remaining cost,
-          // evaluating all six sections' live scrub triggers on every
-          // tick regardless of scroll position (KNOWN_ISSUES.md #2). At
-          // most one section's crossfade is ever genuinely active
-          // (non-clamped) at a time anyway — the same single section
-          // currentSectionIndex() above already picks for the instant,
-          // non-scrubbed theme paths — so this driver only ever gives
-          // GSAP that one section's own trigger to evaluate, created and
-          // torn down as scroll moves, instead of a constant six.
-          //
-          // A first attempt let a zone's trigger stay live for a whole
-          // viewport height around it (so an adjacent zone's margin
-          // could briefly overlap) and found a real bug: two live
-          // triggers both animating document.body's backgroundColor at
-          // once let GSAP's own tween-overwrite management split which
-          // one actually won — the page-theme text (a .call(), immune to
-          // property overwrite) flipped to the new section while the
-          // background stayed on the old one's value, caught by
-          // smoke.spec.ts's per-section contrast scan. Letting only ONE
-          // zone ever be live removes the conflict outright, since
-          // nothing else can be scrubbing body's backgroundColor at the
-          // same time.
-          //
-          // The crossfade itself is untouched: whichever zone is live
-          // gets the exact same gsap.timeline({scrollTrigger:{trigger:
-          // section, start:'top 60%', end:'top 10%', scrub:0.8, onEnter,
-          // onEnterBack}}) + tl.to(body,{backgroundColor}) as before this
-          // driver existed.
-          let cachedTops: number[] = [];
-          function measureTops() {
-            cachedTops = sections.map((s) => s.getBoundingClientRect().top + window.scrollY);
-          }
-          measureTops();
-
-          // Same comparison currentSectionIndex() above makes
-          // (s.getBoundingClientRect().top <= line), just against a
-          // cached top instead of a fresh layout read — cheap enough to
-          // run on every scroll tick, the same reasoning motion/reveal.ts's
-          // own checkPendingReveals already relies on for its pending
-          // reveals.
-          function currentIndex(): number {
-            const line = window.innerHeight * 0.6;
-            const y = window.scrollY;
-            let current = 0;
-            cachedTops.forEach((top, i) => {
-              if (top - y <= line) current = i;
-            });
-            return current;
-          }
-
-          let liveIndex = -1;
-          let liveTl: ReturnType<typeof gsap.timeline> | null = null;
-
-          function setLive(zone: Zone | undefined) {
-            const nextIndex = zone?.sectionIndex ?? -1;
-            if (liveIndex === nextIndex) return;
-            liveTl?.scrollTrigger?.kill();
-            liveTl?.kill();
-            liveTl = null;
-            liveIndex = nextIndex;
-            if (!zone) return;
-            // Only now — this zone actually becoming live — does it give
-            // up its own CSS background in favour of the shared,
-            // scroll-driven body colour the tween below is about to
-            // start animating. See the comment above zoneDefs for why
-            // this can't happen any earlier.
-            sections[zone.sectionIndex].style.background = 'transparent';
-            const tl = gsap.timeline({
-              scrollTrigger: {
-                trigger: sections[zone.sectionIndex],
-                start: 'top 60%',
-                end: 'top 10%',
-                scrub: 0.8,
-                onEnter: () => {
-                  document.body.dataset.pageTheme = zone.theme.text;
-                },
-                onEnterBack: () => {
-                  document.body.dataset.pageTheme = zone.theme.text;
-                },
-              },
-            });
-            tl.to(document.body, { backgroundColor: zone.theme.bg, ease: 'power2.inOut' });
-            liveTl = tl;
-          }
-
-          function tick() {
-            const idx = currentIndex();
-            setLive(zoneDefs.find((z) => z.sectionIndex === idx));
-          }
-
-          const driver = ScrollTrigger.create({ trigger: document.documentElement, start: 0, end: 'max', onUpdate: tick });
-          ScrollTrigger.addEventListener('refresh', measureTops);
-          tick();
-          ScrollTrigger.refresh();
-
-          cleanup = () => {
-            ScrollTrigger.removeEventListener('refresh', measureTops);
-            driver.kill();
-            liveTl?.scrollTrigger?.kill();
-            liveTl?.kill();
-          };
-        }).catch(() => {
-          // A rejected loadMotion() (GSAP failed to load) already got
-          // the full fail-safe recovery from engine.ts itself — no
-          // crossfade to wire up, and the section backgrounds/theme are
-          // already corrected by motion/failsafe.ts's registered
-          // syncThemeNow(), not left on whatever they were.
-        });
-      }
-
-      // Used to wait for section 1 to scroll into view before setting the
-      // crossfade's triggers up, on the assumption that GSAP itself was
-      // still being lazily loaded at that point. That's no longer true —
-      // the loader now always loads GSAP eagerly (Part 3, Step 7's
-      // portrait-hold prefetch, and MyWork's own ghost-scrub wiring on
-      // mount), every single visit, loader or not — so scroll position
-      // is no longer a meaningful signal for "is GSAP ready". The actual
-      // gate that matters now lives inside startCrossfade() itself
-      // (waitForLoaderToEnd): creating every section's ScrollTrigger
-      // while the loader is still playing turned out not to be free —
-      // that's what was producing a resting-state axe color-contrast
-      // false positive on sections styled for a theme that hadn't been
-      // crossfaded in yet (smoke.spec.ts), found and fixed in the same
-      // round this comment was added.
-      startCrossfade();
+      // Nothing about observeTheme depends on GSAP or on the loader's
+      // own sequence having finished — unlike the old per-section
+      // crossfade, no section has its own background for a false-early
+      // trigger to clash with (every section's own background is gone;
+      // body's is the only one there is). Still waits for the loader's
+      // genuine end before attaching, purely to match where every other
+      // page-wide observer in this app starts, not because anything
+      // breaks if it started earlier.
+      await waitForLoaderToEnd();
+      if (cancelled) return;
+      cleanup = observeTheme(sections);
     }
 
     init();

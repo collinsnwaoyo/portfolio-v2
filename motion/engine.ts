@@ -111,8 +111,7 @@ type MotionDebugWindow = Window & {
   // The loaded gsap/ScrollTrigger modules themselves, once ready — for
   // tests that need to act on a specific live ScrollTrigger instance
   // (e.g. freezing the case-study page's [data-parallax] scrub before a
-  // screenshot, same pattern as __revealDebug in motion/reveal.ts), not
-  // for production code to read.
+  // screenshot), not for production code to read.
   __motionDebug?: { gsap: unknown; ScrollTrigger: { getAll: () => Array<{ vars: { trigger?: unknown }; kill: () => void }> } };
 };
 

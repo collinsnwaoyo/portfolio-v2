@@ -1,6 +1,6 @@
 import { loadMotion } from './engine';
 import { EASE, DURATION, STAGGER } from './tokens';
-import { LoaderState, DOM_FLAG_SET, DiscAnim } from './state';
+import { DOM_FLAG_SET, DiscAnim } from './state';
 
 type Gsap = Awaited<ReturnType<typeof loadMotion>>['gsap'];
 type ScrollTrigger = Awaited<ReturnType<typeof loadMotion>>['ScrollTrigger'];
@@ -28,187 +28,153 @@ function clipPathMask(maskedEls: HTMLElement[]) {
 
 /**
  * Every one-shot reveal in this file goes through this one gate instead
- * of calling ScrollTrigger.create/.batch (or an IntersectionObserver)
- * directly. Found while producing Part 3's approval recording: both
- * GSAP's ScrollTrigger and an IntersectionObserver are *edge-triggered*
- * — they fire on a detected transition into view — and a scroll made of
- * a few large, discrete jumps (an automated test, or in principle a very
- * fast flick) can move an element from "below the viewport" to "already
- * scrolled past, above the viewport" without either one ever sampling it
- * in between, so the transition is never observed and the reveal never
- * fires — most of a 14-tile grid failed to reveal at all this way, each
- * one individually wired, no batching needed to reproduce it, and
- * jumping straight to the bottom of the page reproduced the same gap for
- * IntersectionObserver too.
+ * of calling ScrollTrigger.create/.batch directly. Found while producing
+ * Part 3's approval recording: a scroll made of a few large, discrete
+ * jumps (an automated test, or in principle a very fast flick) can move
+ * an element from "below the viewport" to "already scrolled past, above
+ * the viewport" without an edge-triggered observer ever sampling it in
+ * between, so the transition is never observed and the reveal never
+ * fires — most of a 14-tile grid failed to reveal at all this way.
  *
- * This instead keeps a plain list of pending reveals, each caching the
- * absolute document Y at which it should fire (`startY`, a plain
- * number). The check on every scroll tick is just `scrollY >= startY` —
- * no DOM geometry read at all, so it's safe inside ScrollTrigger's own
- * `update` event (fired on its shared ticker, the same one Lenis and
- * every other ScrollTrigger in the app already share — no bespoke
- * `scroll`/`resize` listener). `startY` itself needs one real
- * `getBoundingClientRect()`, but that only ever happens at setup and
- * again on ScrollTrigger's `refresh` event (a real layout change —
- * fonts loading, a resize — not a scroll tick), never inside the
- * per-scroll check itself. A level check, not an edge detector, so
- * however abruptly the scroll happened, the next `update` after it
- * always catches anything now past its line. Already past the line at
- * setup, it fires `onEnter` immediately and synchronously, before any of
- * this machinery is needed at all.
+ * This is one shared IntersectionObserver (rootMargin "0px 0px -15% 0px"
+ * — a target reveals once it's within the top 85% of the viewport), not
+ * a cached-position level-check: the browser's own intersection tracking
+ * is what decides, continuously, against each target's real, current
+ * box, so there is nothing here that can go stale and nothing to
+ * re-measure after a layout shift. The jump case above is handled by the
+ * same callback that handles everything else: IntersectionObserver's own
+ * `entry.boundingClientRect` (already computed by the browser — no
+ * extra `getBoundingClientRect()` call) tells us when a target's `bottom`
+ * is already above the viewport (`< 0`) on whichever callback is the
+ * first one it gets, meaning the jump carried it clean past without ever
+ * reporting it as intersecting — that reveals immediately too.
+ *
+ * One more edge the 85% line alone can't resolve, on its own:
+ * IntersectionObserver is edge-triggered — it only calls back when a
+ * target's own intersection ratio actually *crosses* a threshold — so a
+ * scroll made of one or a few large, discrete jumps (an automated test,
+ * or in principle a very fast flick) can carry a small target straight
+ * from "nowhere near the viewport" (ratio 0) to "already scrolled past"
+ * (ratio *still* 0, just on the opposite side) without the ratio ever
+ * having been anything but zero in between. Nothing crossed, so nothing
+ * calls back, ever — `entry.boundingClientRect.bottom < 0` inside the
+ * callback above only helps on whichever callback the browser actually
+ * delivers, and this is exactly the case where it delivers none at all.
+ * The pre-rebuild mechanism's own failSafeRevealVisible existed for
+ * this (250ms after scrolling stops, anything left pending gets a real,
+ * direct geometry read and reveals if it's sitting in the viewport —
+ * the full viewport, not just the top 85% of it). Restored here without
+ * a cached position or a `getBoundingClientRect` call of this file's
+ * own, but as two separate checks, because they answer two different
+ * questions:
+ *
+ * 1. "Did this jump clean over the 85% line without ever generating an
+ *    intersection event?" — re-asked, at idle, against revealObserver
+ *    itself (the same -15% root everything else here uses) by
+ *    unobserving then re-observing: that always forces a fresh,
+ *    non-edge-triggered callback reflecting the target's real, current
+ *    intersection against *that* root, which is exactly what fixes the
+ *    jumped-clean-over case.
+ * 2. "Is this sitting on screen at all, just below the 85% line, with
+ *    no more scrolling ever coming to carry it across?" — this is the
+ *    excluded-bottom-15% case failSafeRevealVisible actually existed
+ *    for, and re-observing revealObserver can't answer it: a target
+ *    genuinely outside the -15% root correctly, accurately keeps
+ *    reporting "not intersecting" there forever, no matter how many
+ *    times it's re-observed — that's not a bug in the re-observe, it's
+ *    the right answer to the wrong question. Answered instead with a
+ *    second, separate IntersectionObserver with no rootMargin at all
+ *    ("on screen", full stop), also forced fresh via the same
+ *    unobserve-then-observe trick at the same idle moment — never
+ *    polled continuously, only ever forced at idle, so there's nothing
+ *    kept or cached between checks either.
+ *
+ * Both observers share the same revealNow/revealCallbacks bookkeeping,
+ * so whichever one answers "yes" first wins and the other's own fresh
+ * callback (if it fires a moment later) is a harmless no-op.
  */
-type PendingReveal = { el: HTMLElement; startFraction: number; startY: number; onEnter: () => void };
-const pendingReveals: PendingReveal[] = [];
-let globalListenersAttached = false;
+let revealObserver: IntersectionObserver | null = null;
+let idleVisibilityObserver: IntersectionObserver | null = null;
+const revealCallbacks = new Map<Element, () => void>();
+let scrollIdleTimer = 0;
+let scrollFailSafeArmed = false;
 
-// A record of every cacheStartY call, keyed by element, kept even after
-// the reveal has fired and left pendingReveals — Step 10's own
-// diagnostic (motion/reveal.ts owns this, not a one-off test script, so
-// the same history is available however a future regression is
-// reproduced). Not read by anything in the hot path.
-export interface RevealCacheDebugRecord {
-  startY: number;
-  scrollYAtCache: number;
-  docHeightAtCache: number;
-  cachedAt: number;
-}
-const revealCacheDebug = new Map<HTMLElement, RevealCacheDebugRecord>();
-if (typeof window !== 'undefined') {
-  (window as unknown as { __revealDebug: { pending: PendingReveal[]; cache: Map<HTMLElement, RevealCacheDebugRecord> } }).__revealDebug = {
-    pending: pendingReveals,
-    cache: revealCacheDebug,
-  };
+function revealNow(target: Element) {
+  const onEnter = revealCallbacks.get(target);
+  if (!onEnter) return;
+  revealCallbacks.delete(target);
+  revealObserver?.unobserve(target);
+  idleVisibilityObserver?.unobserve(target);
+  // Same idea as wireDiscRow's own entranceStartedAt (motion/reveal.ts,
+  // further down) — a plain timestamp marking the moment a reveal
+  // actually triggers, whichever path did it, so a test can measure
+  // "how long until this started" without caring which one fired or
+  // waiting out a multi-line/char stagger's own full animated duration.
+  if (target instanceof HTMLElement) target.dataset.revealTriggeredAt = String(performance.now());
+  onEnter();
 }
 
-function cacheStartY(entry: PendingReveal) {
-  // The only getBoundingClientRect() call in this whole mechanism — run
-  // once per reveal at setup, and again per reveal whenever something
-  // below calls recacheAllStartYs (a real layout change — fonts
-  // loading, a resize, the loader finishing — never inside the
-  // scroll/update tick).
-  entry.startY = entry.el.getBoundingClientRect().top + window.scrollY - window.innerHeight * entry.startFraction;
-  revealCacheDebug.set(entry.el, {
-    startY: entry.startY,
-    scrollYAtCache: window.scrollY,
-    docHeightAtCache: document.documentElement.scrollHeight,
-    cachedAt: performance.now(),
+function ensureIdleVisibilityObserver(): IntersectionObserver {
+  if (idleVisibilityObserver) return idleVisibilityObserver;
+  idleVisibilityObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!revealCallbacks.has(entry.target)) return;
+      if (entry.isIntersecting) revealNow(entry.target);
+    });
   });
+  return idleVisibilityObserver;
 }
 
 /**
- * Re-measures every still-pending reveal's startY — called on
- * ScrollTrigger's own `refresh` event already, and (Step 10) also after
- * the loader finishes, after fonts are ready, after every image inside
- * a reveal's own section has loaded, and from a ResizeObserver on
- * document.body: layout can keep shifting well after a trigger's own
- * setup measured it once, and nothing before this re-cached it, which
- * is what let a stale startY sit unreachable forever.
+ * Debounced 250ms after the last 'scroll' event — re-observes every
+ * still-pending target on both observers (see the big comment above).
  */
-function recacheAllStartYs() {
-  pendingReveals.forEach(cacheStartY);
-  checkPendingReveals();
-}
-
-let idleTimer = 0;
-
-function checkPendingReveals() {
-  // scrollY is a cheap read (no forced layout) — this is the only thing
-  // read on every tick.
-  const y = window.scrollY;
-  for (let i = pendingReveals.length - 1; i >= 0; i--) {
-    if (y >= pendingReveals[i].startY) {
-      const entry = pendingReveals[i];
-      pendingReveals.splice(i, 1);
-      entry.onEnter();
-    }
-  }
-  // Fail-safe (Step 10): a reveal must never be able to stay hidden
-  // forever, however stale its cached startY turns out to be. 250ms
-  // after scrolling actually stops (this resets on every tick, so it
-  // only ever fires once things are genuinely still), anything left
-  // pending that's actually sitting in the viewport right now reveals
-  // regardless of what its own startY says — a real geometry read, but
-  // only once per idle pause, never inside the hot per-tick path above.
-  if (pendingReveals.length > 0) {
-    clearTimeout(idleTimer);
-    idleTimer = window.setTimeout(failSafeRevealVisible, 250);
-  }
-}
-
-function failSafeRevealVisible() {
-  const vh = window.innerHeight;
-  for (let i = pendingReveals.length - 1; i >= 0; i--) {
-    const entry = pendingReveals[i];
-    const rect = entry.el.getBoundingClientRect();
-    if (rect.top < vh && rect.bottom > 0) {
-      pendingReveals.splice(i, 1);
-      entry.onEnter();
-    }
-  }
-}
-
-function ensureGlobalListeners(ScrollTrigger: ScrollTrigger) {
-  if (globalListenersAttached) return;
-  globalListenersAttached = true;
-  // ScrollTrigger has no *global* "a tick happened" event (its own event
-  // list is just scrollStart/scrollEnd/refreshInit/refresh/matchMedia/
-  // revert) — a trigger's own `onUpdate` is how you ride its per-tick
-  // ticker, so this creates one spanning the whole document purely to
-  // carry it. It's on the same shared ticker every other ScrollTrigger
-  // (and Lenis, if present) already runs on — not a second, competing
-  // one — and does no work of its own beyond the cheap scrollY compare.
-  ScrollTrigger.create({ trigger: document.documentElement, start: 0, end: 'max', onUpdate: checkPendingReveals });
-  ScrollTrigger.addEventListener('refresh', recacheAllStartYs);
-
-  // Step 10: layout can keep shifting well after a reveal's own setup
-  // measured its startY once — the loader's own hero/kicker reveal
-  // settling, a webfont swap, an image finishing decode after the
-  // trigger element itself already had a box to measure, My work's own
-  // ghost-scrub heading moving the whole section underneath everything
-  // below it. Each of these re-measures every still-pending reveal, not
-  // just whichever one happened to be "near" the change.
-  if (document.documentElement.dataset.loader === LoaderState.Pending) {
-    // 'done' specifically, not merely "not pending": 'running' fires
-    // almost immediately (Loader.tsx hands off from the SSR overlay one
-    // rAF after mount), long before the hero reveal it drives — the
-    // kicker sliding in, My work's title/explainer settling — has
-    // actually finished moving things around underneath it. 'done' is
-    // the loader's own genuine end.
-    const loaderObserver = new MutationObserver(() => {
-      if (document.documentElement.dataset.loader === LoaderState.Done) {
-        loaderObserver.disconnect();
-        recacheAllStartYs();
-      }
+function scheduleIdleCheck() {
+  window.clearTimeout(scrollIdleTimer);
+  scrollIdleTimer = window.setTimeout(() => {
+    const observer = revealObserver;
+    if (!observer) return;
+    const visibilityObserver = ensureIdleVisibilityObserver();
+    revealCallbacks.forEach((_, target) => {
+      observer.unobserve(target);
+      observer.observe(target);
+      visibilityObserver.unobserve(target);
+      visibilityObserver.observe(target);
     });
-    loaderObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-loader'] });
-  }
-  document.fonts?.ready.then(recacheAllStartYs).catch(() => {});
-  document.querySelectorAll('img').forEach((img) => {
-    if (!img.complete) img.addEventListener('load', recacheAllStartYs, { once: true });
-  });
-  if (typeof ResizeObserver !== 'undefined') {
-    new ResizeObserver(recacheAllStartYs).observe(document.body);
-  }
+  }, 250);
 }
 
-function revealOnEnter(
-  trigger: HTMLElement,
-  ScrollTrigger: ScrollTrigger,
-  startFraction: number,
-  onEnter: () => void
-): () => void {
-  const line = window.innerHeight * startFraction;
-  if (trigger.getBoundingClientRect().top <= line) {
-    onEnter();
-    return () => {};
-  }
-  ensureGlobalListeners(ScrollTrigger);
-  const entry: PendingReveal = { el: trigger, startFraction, startY: 0, onEnter };
-  cacheStartY(entry);
-  pendingReveals.push(entry);
+function armScrollFailSafe() {
+  if (scrollFailSafeArmed || typeof window === 'undefined') return;
+  scrollFailSafeArmed = true;
+  window.addEventListener('scroll', scheduleIdleCheck, { passive: true });
+}
+
+function ensureRevealObserver(): IntersectionObserver {
+  if (revealObserver) return revealObserver;
+  revealObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!revealCallbacks.has(entry.target)) return;
+        const scrolledPast = entry.boundingClientRect.bottom < 0;
+        if (!entry.isIntersecting && !scrolledPast) return;
+        revealNow(entry.target);
+      });
+    },
+    { rootMargin: '0px 0px -15% 0px' }
+  );
+  return revealObserver;
+}
+
+function revealOnEnter(trigger: HTMLElement, onEnter: () => void): () => void {
+  const observer = ensureRevealObserver();
+  armScrollFailSafe();
+  revealCallbacks.set(trigger, onEnter);
+  observer.observe(trigger);
   return () => {
-    const idx = pendingReveals.indexOf(entry);
-    if (idx !== -1) pendingReveals.splice(idx, 1);
+    revealCallbacks.delete(trigger);
+    observer.unobserve(trigger);
+    idleVisibilityObserver?.unobserve(trigger);
   };
 }
 
@@ -223,7 +189,7 @@ function revealOnEnter(
  * parent's opacity back to 1, so nothing is ever visible except already
  * individually transform-hidden pieces.
  */
-export function revealText(el: HTMLElement, { gsap, ScrollTrigger, SplitText }: Loaded, type: 'lines' | 'chars' = 'lines') {
+export function revealText(el: HTMLElement, { gsap, SplitText }: Loaded, type: 'lines' | 'chars' = 'lines') {
   const split = new SplitText(el, {
     type,
     mask: type,
@@ -235,7 +201,7 @@ export function revealText(el: HTMLElement, { gsap, ScrollTrigger, SplitText }: 
   gsap.set(pieces, { yPercent: 100 });
   el.style.opacity = '1';
 
-  const cancel = revealOnEnter(el, ScrollTrigger, 0.85, () => {
+  const cancel = revealOnEnter(el, () => {
     gsap.to(pieces, {
       yPercent: 0,
       duration: type === 'chars' ? DURATION.base : DURATION.slow,
@@ -272,7 +238,7 @@ export function revealText(el: HTMLElement, { gsap, ScrollTrigger, SplitText }: 
  * entrance, which genuinely does need to hand `transform` back to its
  * hover rule.
  */
-export function revealFadeUp(els: HTMLElement[], { gsap, ScrollTrigger }: Loaded) {
+export function revealFadeUp(els: HTMLElement[], { gsap }: Loaded) {
   if (els.length === 0) return () => {};
   const groups = new Map<Element, HTMLElement[]>();
   els.forEach((el) => {
@@ -285,7 +251,7 @@ export function revealFadeUp(els: HTMLElement[], { gsap, ScrollTrigger }: Loaded
   const cancels: Array<() => void> = [];
   groups.forEach((group) => {
     cancels.push(
-      revealOnEnter(group[0], ScrollTrigger, 0.85, () => {
+      revealOnEnter(group[0], () => {
         gsap.to(group, {
           y: 0,
           opacity: 1,
@@ -318,13 +284,8 @@ export function revealFadeUp(els: HTMLElement[], { gsap, ScrollTrigger }: Loaded
  * in one scroll tick — an acceptable trade for every tile/row reliably
  * revealing at all.
  */
-function revealEach(
-  els: HTMLElement[],
-  ScrollTrigger: ScrollTrigger,
-  startFraction: number,
-  animate: (el: HTMLElement) => void
-): () => void {
-  const cancels = els.map((el) => revealOnEnter(el, ScrollTrigger, startFraction, () => animate(el)));
+function revealEach(els: HTMLElement[], animate: (el: HTMLElement) => void): () => void {
+  const cancels = els.map((el) => revealOnEnter(el, () => animate(el)));
   return () => cancels.forEach((c) => c());
 }
 
@@ -339,8 +300,8 @@ function revealEach(
  * entirely once the reveal is actually done, so nothing inside the tile
  * can ever be clipped by it again.
  */
-export function revealTiles(tiles: HTMLElement[], { gsap, ScrollTrigger }: Loaded) {
-  return revealEach(tiles, ScrollTrigger, 0.9, (tile) => {
+export function revealTiles(tiles: HTMLElement[], { gsap }: Loaded) {
+  return revealEach(tiles, (tile) => {
     gsap.to(tile, {
       y: 0,
       clipPath: 'inset(0% 0% 0% 0%)',
@@ -366,8 +327,8 @@ export function revealTiles(tiles: HTMLElement[], { gsap, ScrollTrigger }: Loade
 }
 
 /** List rows: slide in from the left + fade. */
-export function revealRows(rows: HTMLElement[], { gsap, ScrollTrigger }: Loaded) {
-  return revealEach(rows, ScrollTrigger, 0.85, (row) => {
+export function revealRows(rows: HTMLElement[], { gsap }: Loaded) {
+  return revealEach(rows, (row) => {
     gsap.to(row, {
       x: 0,
       opacity: 1,
@@ -385,8 +346,8 @@ export function revealRows(rows: HTMLElement[], { gsap, ScrollTrigger }: Loaded)
  * parallax child. Same "inset(0) still clips" trap as revealTiles above
  * — dropped to clip-path:none on completion for the same reason.
  */
-export function revealImage(el: HTMLElement, { gsap, ScrollTrigger }: Loaded) {
-  return revealOnEnter(el, ScrollTrigger, 0.85, () => {
+export function revealImage(el: HTMLElement, { gsap }: Loaded) {
+  return revealOnEnter(el, () => {
     gsap.to(el, {
       clipPath: 'inset(0% 0% 0% 0%)',
       duration: DURATION.slow,
@@ -420,12 +381,21 @@ export function parallax(el: HTMLElement, { gsap }: Loaded) {
  * separate, always-on CSS animation on their inner element, never
  * touched here — this only ever moves the outer wrapper.
  */
-export function wireDiscRow(row: HTMLElement, { gsap, ScrollTrigger }: Loaded) {
+export function wireDiscRow(row: HTMLElement, { gsap }: Loaded) {
   const discs = Array.from(row.querySelectorAll<HTMLElement>(`[data-anim="${DiscAnim.Disc}"]`));
   const outcomes = Array.from(row.querySelectorAll<HTMLElement>(`[data-anim="${DiscAnim.Outcome}"]`));
   if (discs.length === 0) return () => {};
 
-  return revealOnEnter(row, ScrollTrigger, 0.8, () => {
+  let fired = false;
+  function trigger() {
+    if (fired) return;
+    fired = true;
+    // A plain, DOM-observable timestamp of the moment the entrance tween
+    // actually starts (not a network-request match — same reasoning as
+    // engine.ts's own __gsapImportStartedAt) — the only reliable way for
+    // a test to measure "how long after the jump did the entrance start"
+    // without guessing at GSAP's own tween-progress timing.
+    row.dataset.entranceStartedAt = String(performance.now());
     const tl = gsap.timeline({
       onComplete: () => {
         row.dataset.floatOn = DOM_FLAG_SET;
@@ -455,10 +425,30 @@ export function wireDiscRow(row: HTMLElement, { gsap, ScrollTrigger }: Loaded) {
       ease: EASE.hop,
     });
     tl.to(outcomes, { opacity: 1, duration: DURATION.fast + 0.1, stagger: STAGGER.loose, delay: 0.15 }, 0);
-  });
+  }
+
+  // Its own observer, not the shared revealOnEnter gate: a 25%-visible
+  // threshold (not a rootMargin line), same number the row always used
+  // (0.8 of a viewport in from the bottom worked out close to this in
+  // practice) — kept separate because disc entrance timing is the one
+  // thing a test measures directly (entranceStartedAt), and a dedicated
+  // observer with its own fixed threshold is one less thing that moves
+  // if the shared reveal gate's own margin ever changes for everything
+  // else. Same `bottom < 0` immediate-reveal case as revealOnEnter: a
+  // jump landing past the row entirely still starts the entrance.
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting || entry.boundingClientRect.bottom < 0) trigger();
+      });
+    },
+    { threshold: 0.25 }
+  );
+  observer.observe(row);
+  return () => observer.disconnect();
 }
 
-export function countUp(el: HTMLElement, { gsap, ScrollTrigger }: Loaded) {
+export function countUp(el: HTMLElement, { gsap }: Loaded) {
   const original = el.textContent ?? '';
   const match = original.match(/^(\D*)(\d[\d,]*)([\s\S]*)$/);
   if (!match) return () => {};
@@ -467,7 +457,7 @@ export function countUp(el: HTMLElement, { gsap, ScrollTrigger }: Loaded) {
   if (!Number.isFinite(target)) return () => {};
   const counter = { value: 0 };
 
-  return revealOnEnter(el, ScrollTrigger, 0.85, () => {
+  return revealOnEnter(el, () => {
     el.textContent = `${prefix}0${suffix}`;
     gsap.to(counter, {
       value: target,
@@ -478,6 +468,24 @@ export function countUp(el: HTMLElement, { gsap, ScrollTrigger }: Loaded) {
       },
     });
   });
+}
+
+// Armed once, never disarmed — the ghost scrub is mounted once for the
+// page's whole life (MyWork.tsx, on mount), so there's exactly one of
+// these regardless. Debounced: a resize, a font swap and several image
+// loads in quick succession (the TV's own poster, every grid cover)
+// should cost one refresh, not one per event.
+let ghostResizeArmed = false;
+function armGhostResize(ScrollTrigger: ScrollTrigger) {
+  if (ghostResizeArmed) return;
+  ghostResizeArmed = true;
+  if (typeof ResizeObserver === 'undefined') return;
+  let timer = 0;
+  const observer = new ResizeObserver(() => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => ScrollTrigger.refresh(), 120);
+  });
+  observer.observe(document.body);
 }
 
 /**
@@ -508,15 +516,22 @@ export function countUp(el: HTMLElement, { gsap, ScrollTrigger }: Loaded) {
  * ghost effect as correctness allows instead of both sharing the
  * stricter figure.
  */
-export function scrubGhostReveal(titleEl: HTMLElement, descEl: HTMLElement | null, { gsap }: Loaded) {
-  const endY = Math.max(1, titleEl.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.3);
+export function scrubGhostReveal(titleEl: HTMLElement, descEl: HTMLElement | null, { gsap, ScrollTrigger }: Loaded) {
+  armGhostResize(ScrollTrigger);
 
   const tl = gsap.timeline({
     scrollTrigger: {
       trigger: document.body,
       start: 0,
-      end: endY,
+      // A function, not a number measured once: `invalidateOnRefresh`
+      // tells ScrollTrigger to call this again on every refresh rather
+      // than reuse whatever it measured at setup, which is what lets
+      // the debounced ResizeObserver below (armGhostResize) actually
+      // fix anything — a plain cached number would still go stale even
+      // with refresh() being called on it.
+      end: () => Math.max(1, titleEl.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.3),
       scrub: 0.6,
+      invalidateOnRefresh: true,
     },
   });
   tl.fromTo(titleEl, { opacity: 0.46, y: 60 }, { opacity: 1, y: 0, ease: 'none', duration: 1 }, 0);

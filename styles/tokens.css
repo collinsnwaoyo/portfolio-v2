@@ -9,6 +9,15 @@
   --muted-on-dark: #8e8e8e;
   --ok: #2f8a52;
 
+  /* The page's one shared background/text colour, read by body (and
+     nothing else — sections paint none of their own) and set by
+     components/ScrollTheme/ScrollTheme.tsx as the section currently
+     crossing its 60%-of-viewport line changes. Default matches the
+     hero (section 0, always light) so nothing needs to run before
+     first paint to get the right colour on a fresh load. */
+  --theme-bg: var(--paper);
+  --theme-fg: var(--ink);
+
   --radius-sm: 12px;
   --radius-md: 16px;
   --radius-lg: 20px;

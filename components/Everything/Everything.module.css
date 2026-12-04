@@ -1,12 +1,9 @@
 .everything {
-  /* Kept as a real background, not cleared until ScrollTheme's own
-     scroll-linked trigger for this section actually fires: axe scans the
-     whole DOM regardless of scroll position, and this section's light
-     text needs a dark backdrop from its own styles whenever body hasn't
-     been scrolled here yet — not just once a visitor happens to scroll
-     down this far. */
-  background: var(--ink);
-  color: var(--paper);
+  /* No background or text colour of its own: body's shared --theme-bg/
+     --theme-fg (styles/tokens.css, set by ScrollTheme.tsx's
+     IntersectionObserver) paint and colour every section, always in
+     step with each other, so this section's own heading is never
+     painted against a background that hasn't caught up to it yet. */
   font-family: var(--font-body), sans-serif;
   padding: 100px 0 110px;
   box-sizing: border-box;
