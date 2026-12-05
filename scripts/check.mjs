@@ -78,6 +78,7 @@ try {
   run('Type-checking', 'npx tsc --noEmit');
   run('Linting', 'npx eslint .');
   run('Building static export', 'npx next build');
+  run('Preloading GSAP chunks at first paint', 'node scripts/preload-gsap-chunks.mjs');
   run('Checking for dead href="#" links', 'node scripts/check-no-dead-links.mjs');
   run(
     'Running Playwright (flows, screenshots, accessibility)',

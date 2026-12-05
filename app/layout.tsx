@@ -109,6 +109,16 @@ export default function RootLayout({
         />
       </head>
       <body>
+        {/* One fixed, full-viewport layer behind all content, reading
+            --theme-bg directly — the crossfade's actual visible paint
+            target. body's own background-color (globals.css) no longer
+            transitions: it snaps instantly, kept in sync purely so
+            ancestor-based tooling (axe-core's color-contrast check) still
+            sees the real theme colour. A transitioning body background
+            repaints every pixel of the document on each tick, including
+            offscreen content below the fold; this layer is viewport-sized
+            and composites instead. */}
+        <div id="theme-bg-layer" aria-hidden="true" />
         <div id="loader-overlay" aria-hidden="true" />
         <ScrollTheme />
         <Motion />
