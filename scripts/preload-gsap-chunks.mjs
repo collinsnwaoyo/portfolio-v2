@@ -110,8 +110,17 @@ async function discoverGsapChunks(baseUrl) {
 }
 
 async function injectPreloadLinks(chunkFiles) {
+  // fetchpriority="low", matching Next's own preload for its own deferred
+  // chunk (out/index.html already has one at this priority) — a script
+  // preload defaults to High, which on a throttled connection competes
+  // with the hero image's own fetchPriority="high" preload for
+  // bandwidth and connection slots, pushing LCP over budget (confirmed:
+  // CI's Lighthouse check caught this at 2702ms against a 2600ms budget
+  // before this was added). Low still starts the fetch well ahead of
+  // loadMotion()'s own gated import() — that's the whole fix — without
+  // taking priority away from the resource that actually decides LCP.
   const linkTags = chunkFiles
-    .map((file) => `<link rel="preload" as="script" href="${BASE_PATH}/_next/static/chunks/${file}">`)
+    .map((file) => `<link rel="preload" as="script" fetchpriority="low" href="${BASE_PATH}/_next/static/chunks/${file}">`)
     .join('');
   const htmlFiles = await findHtmlFiles(OUT_DIR);
   let patchedCount = 0;
