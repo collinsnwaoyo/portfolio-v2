@@ -5,10 +5,34 @@ import { usePathname } from 'next/navigation';
 import { registerThemeSync } from '../../motion/failsafe';
 import { LoaderState, ThemeKey, PageTheme } from '../../motion/state';
 
-const THEME_COLORS: Record<string, { bg: string; fg: string; text: PageTheme }> = {
-  [ThemeKey.Light]: { bg: 'var(--paper)', fg: 'var(--ink)', text: PageTheme.Ink },
-  [ThemeKey.Panel]: { bg: 'var(--panel)', fg: 'var(--ink)', text: PageTheme.Ink },
-  [ThemeKey.Dark]: { bg: 'var(--ink)', fg: 'var(--paper)', text: PageTheme.Paper },
+const THEME_COLORS: Record<
+  string,
+  { bg: string; fg: string; text: PageTheme; muted: string; subtle: string; mutedStrong: string }
+> = {
+  [ThemeKey.Light]: {
+    bg: 'var(--paper)',
+    fg: 'var(--ink)',
+    text: PageTheme.Ink,
+    muted: 'var(--muted)',
+    subtle: 'var(--ink)',
+    mutedStrong: 'var(--muted-strong)',
+  },
+  [ThemeKey.Panel]: {
+    bg: 'var(--panel)',
+    fg: 'var(--ink)',
+    text: PageTheme.Ink,
+    muted: 'var(--muted)',
+    subtle: 'var(--ink)',
+    mutedStrong: 'var(--muted-strong)',
+  },
+  [ThemeKey.Dark]: {
+    bg: 'var(--ink)',
+    fg: 'var(--paper)',
+    text: PageTheme.Paper,
+    muted: 'var(--muted-on-dark)',
+    subtle: 'var(--subtle-on-dark)',
+    mutedStrong: 'var(--muted-strong-on-dark)',
+  },
 };
 
 const SCROLL_KEY_PREFIX = 'scrollpos:';
@@ -86,6 +110,9 @@ function applyTheme(themeKey: string) {
   const html = document.documentElement;
   html.style.setProperty('--theme-bg', theme.bg);
   html.style.setProperty('--theme-fg', theme.fg);
+  html.style.setProperty('--theme-muted', theme.muted);
+  html.style.setProperty('--theme-subtle', theme.subtle);
+  html.style.setProperty('--theme-muted-strong', theme.mutedStrong);
   html.dataset.theme = themeKey;
   document.body.dataset.pageTheme = theme.text;
 }

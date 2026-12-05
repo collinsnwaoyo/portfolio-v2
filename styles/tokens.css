@@ -7,6 +7,17 @@
   --muted: #6b6b6b;
   --muted-display: #767676;
   --muted-on-dark: #8e8e8e;
+  /* Light-mode values for two more dark-themed muted/subtle text roles
+     that live only inside Everything.module.css's Case studies section
+     today (ThemeKey.Dark) — see --theme-subtle/--theme-muted-strong
+     below for why these exist at all. Chosen to clear 4.5:1 against
+     both --paper and --panel (confirmed: 19.3:1/17.4:1 for --ink used
+     directly as --subtle's light value, 7.5:1/6.7:1 here), not matched
+     to any existing design value, since nothing on this site currently
+     renders this role against a light background for a real visitor. */
+  --muted-strong: #555555;
+  --subtle-on-dark: #cfcfcf;
+  --muted-strong-on-dark: #bdbdbd;
   --ok: #2f8a52;
 
   /* The page's one shared background/text colour, read by body (and
@@ -14,9 +25,27 @@
      components/ScrollTheme/ScrollTheme.tsx as the section currently
      crossing its 60%-of-viewport line changes. Default matches the
      hero (section 0, always light) so nothing needs to run before
-     first paint to get the right colour on a fresh load. */
+     first paint to get the right colour on a fresh load.
+
+     --theme-muted/--theme-subtle/--theme-muted-strong are the same
+     idea for three muted/secondary text roles (tile captions, tile
+     titles, the Case studies intro paragraph) that used to be
+     hardcoded assuming their one themed section (Dark) was always the
+     active background — true for every real visit (the section is
+     always scrolled-to, and therefore already dark, before a visitor
+     sees it) but not for a static DOM scan that never scrolls at all
+     (axe/Lighthouse's accessibility audit, which measures the whole
+     page, including below-the-fold content, against whatever theme is
+     current at load — Light, by this same default). Reactive like
+     --theme-bg/--theme-fg fixes that without giving the section back
+     its own background or changing any colour a real visitor sees:
+     the Dark-mapped value below is an exact match for each role's old
+     hardcoded hex. */
   --theme-bg: var(--paper);
   --theme-fg: var(--ink);
+  --theme-muted: var(--muted);
+  --theme-subtle: var(--ink);
+  --theme-muted-strong: var(--muted-strong);
 
   --radius-sm: 12px;
   --radius-md: 16px;

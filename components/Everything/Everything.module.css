@@ -54,7 +54,14 @@
   max-width: 560px;
   font-size: 17px;
   line-height: 1.55;
-  color: #bdbdbd;
+  /* Reactive, not this section's own hardcoded #bdbdbd any more — see
+     styles/tokens.css's --theme-muted-strong comment. Same colour this
+     always rendered at in practice (Dark, this section's only theme),
+     now also correct in the pre-scroll/Light default state a static
+     accessibility scan (or a prefers-reduced-motion visitor, who skips
+     the entrance animation that would otherwise have deferred this
+     text's reveal until the theme caught up) actually sees. */
+  color: var(--theme-muted-strong);
 }
 
 .tabs {
@@ -265,13 +272,19 @@
   justify-content: space-between;
   padding: 10px 4px 0;
   font-size: 13px;
-  color: #cfcfcf;
+  /* Reactive — see styles/tokens.css's --theme-subtle comment. Same
+     #cfcfcf a real visitor always sees (this section is only ever
+     Dark), now also correct at scroll 0 for a static scan. */
+  color: var(--theme-subtle);
 }
 
 .tileKind {
   font-family: var(--font-mono), monospace;
   font-size: 11px;
-  color: #8e8e8e;
+  /* Reactive — see styles/tokens.css's --theme-muted comment. Same
+     #8e8e8e a real visitor always sees (this section is only ever
+     Dark), now also correct at scroll 0 for a static scan. */
+  color: var(--theme-muted);
 }
 
 .lockTag {
@@ -404,13 +417,13 @@
   margin: 28px 0 0;
   font-family: var(--font-mono), monospace;
   font-size: 11px;
-  /* #8e8e8e reads ~5.95:1 against this section's real, intended
-     background (--ink, #0e0e0e) — comfortably WCAG AA compliant for its
-     actual design. Darkening it (an earlier, mistaken fix in this same
-     pass) would have made it fail against that real background instead
-     (~3.82:1) while only "fixing" a transient false state — see the
-     note on ScrollTheme's background-ownership below. */
-  color: #8e8e8e;
+  /* Reactive — see styles/tokens.css's --theme-muted comment. This used
+     to be a hardcoded #8e8e8e, correct (~5.95:1) against this section's
+     real, scrolled-to background (--ink) but not against the Light
+     default a static scan sees at scroll 0 (~3.27:1 against --paper) —
+     exactly the Lighthouse accessibility regression this variable
+     fixes, without changing the colour a real visitor ever sees. */
+  color: var(--theme-muted);
 }
 
 @media (max-width: 640px) {

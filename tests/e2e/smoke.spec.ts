@@ -39,22 +39,22 @@ test('home page loads with the right fonts and no accessibility violations', asy
     // in the accessibility tree at every opacity and every other rule
     // still runs against it.
     //
-    // Every [data-theme] section is ALSO excluded here — scanned
-    // separately, one at a time, each scrolled to its own scroll
-    // position with its own theme actually applied (the test below).
-    // Scanning them from scroll 0, as this test used to, caught real
-    // false positives: ScrollTheme.tsx clears every section's own CSS
-    // background to transparent once its scroll-linked crossfade is
-    // wired up (relying entirely on document.body's shared, scroll-
-    // position-driven background instead), so a section nobody has
-    // scrolled to yet has no background behind its own (correctly
-    // themed, for when it IS scrolled to) text — axe was right that the
-    // computed contrast was bad in that transient state, and also
-    // right that no real visitor ever sees it that way, since reaching
-    // that state at all requires scrolling there, which is also what
-    // drives the crossfade.
+    // [data-theme] sections used to be excluded here too: no section
+    // paints its own background (document.body's shared, scroll-
+    // position-driven --theme-bg/--theme-fg is the only one), so at
+    // scroll 0 a themed section's background is still Light/Hero's,
+    // not its own eventual one. Any text colour inside such a section
+    // that was hardcoded for its *eventual* background (e.g. muted grey
+    // chosen to read against Dark) failed contrast against the real,
+    // still-Light background a static scan like this one sees. Rather
+    // than exclude the symptom, every such colour now reads from
+    // --theme-muted/--theme-subtle/--theme-muted-strong (styles/
+    // tokens.css, driven by ScrollTheme.tsx) the same way --theme-bg/
+    // --theme-fg already did — correct at Light (this scan) and at
+    // Dark (the test below, and every real visitor) alike. This scan
+    // now covers every themed section's resting text colour without
+    // needing to skip them.
     .exclude('[data-scrub]')
-    .exclude('[data-theme]')
     .analyze();
   expect(results.violations).toEqual([]);
 });
