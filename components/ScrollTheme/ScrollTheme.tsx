@@ -213,6 +213,21 @@ function resolveReturnTarget(): HTMLElement | number | null {
   return null;
 }
 
+// True for the whole span of a return sequence below, from the moment
+// it starts restoring scroll until it's set the theme for the last
+// time. registerThemeSync's own callback (armed from motion/failsafe.ts,
+// below) checks this before resyncing: that callback can fire from a
+// watchdog timer armed on the *original* page load, before ever
+// navigating away — a bfcache freeze pauses a still-pending timer like
+// that rather than cancelling it, so it can fire again right on resume,
+// against whatever scroll position bfcache froze the page at, before
+// this function below has restored anything. Confirmed live (temporary
+// console logging during this fix): that stale callback firing with
+// scrollY still 0 is a second, independent source of the exact same
+// flash this function's own reordering below fixes for its own two
+// callers — this guard is what stops that third one from racing in.
+let returning = false;
+
 /**
  * The shared "skip loader, wait fonts, jump, set the theme instantly"
  * sequence, usable both from this component's mount effect (popstate /
@@ -220,10 +235,13 @@ function resolveReturnTarget(): HTMLElement | number | null {
  * which never gets a React effect re-run to hook into.
  */
 async function performReturn() {
+  returning = true;
   const sections = getSections();
-  if (sections.length === 0) return;
+  if (sections.length === 0) {
+    returning = false;
+    return;
+  }
 
-  document.documentElement.dataset.loader = LoaderState.Done;
   try {
     await document.fonts?.ready;
   } catch {
@@ -236,9 +254,30 @@ async function performReturn() {
     else target.scrollIntoView();
   }
 
+  // One frame, no more: confirmed live (same logging as above) that even
+  // this function's own geometry read — getBoundingClientRect() via
+  // currentThemeKey(), called right after the scrollTo/scrollIntoView
+  // above — can still report pre-restore positions immediately on a
+  // bfcache resume, before the browser has actually committed a layout
+  // pass for the page it just woke back up. rAF runs right before the
+  // next paint, same guarantee the old synchronous call chased, but only
+  // once the browser has genuinely caught up enough for a real layout to
+  // exist to read.
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+  // Set only now that scroll is where it's going to stay and layout has
+  // caught up: this also flips the data-loader MutationObserver below
+  // into its own syncThemeNow() call, synchronously, in the same tick —
+  // setting it any earlier (as this used to) let that resync run before
+  // either of the above had happened, landing on the wrong theme for a
+  // frame. Nothing left to race once this is the last write before the
+  // frame paints.
+  document.documentElement.dataset.loader = LoaderState.Done;
+
   // Synchronous, immediate — see currentThemeKey's own comment above.
   // The whole point: no frame where the wrong theme is visible.
   syncThemeNow(sections);
+  returning = false;
 }
 
 if (typeof window !== 'undefined') {
@@ -293,7 +332,17 @@ if (typeof window !== 'undefined') {
   // all (observeTheme is plain IntersectionObserver), so this is mostly
   // a defensive re-sync at this point, not a recovery from a theme that
   // never got wired up — kept because failsafe.ts's contract expects it.
+  //
+  // Skipped while `returning` is true: this callback can fire from a
+  // watchdog timer armed on the page's original load, long before any
+  // return — a bfcache freeze pauses a timer like that rather than
+  // cancelling it, so it can still fire right on resume, against
+  // whatever scroll position bfcache froze the page at. performReturn()
+  // owns the resync for the entire span of a return; this would only
+  // ever race it, never add anything a `returning` check wouldn't anyway
+  // make performReturn() itself cover a moment later.
   registerThemeSync(() => {
+    if (returning) return;
     const sections = getSections();
     if (sections.length > 0) syncThemeNow(sections);
   });
@@ -319,7 +368,20 @@ export default function ScrollTheme() {
     async function init() {
       if (isReturn) {
         await performReturn();
-      } else {
+      } else if (!returning) {
+        // Guarded the same way registerThemeSync's callback is (see
+        // `returning`'s own comment above): a popstate-driven back
+        // navigation can commit this effect *twice* in quick succession
+        // — once (delayed) for the route being left, with isReturn
+        // already true from the same popstate, and once for the route
+        // actually landed on, with isReturn now false because the first
+        // run already consumed cameFromPopstate. Confirmed live
+        // (temporary debug logging during this fix): that second,
+        // "not a return" run used to call syncThemeNow directly here,
+        // racing performReturn's own careful sequencing and sometimes
+        // winning with a stale, unsettled geometry read. A real,
+        // non-return mount never has a performReturn in flight, so this
+        // only ever skips the spurious duplicate.
         syncThemeNow(sections);
       }
       if (cancelled) return;
