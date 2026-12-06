@@ -1,6 +1,4 @@
 import { test, expect } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { waitForLoaderState, LoaderState, DiscAnim, discAnimSelector } from './helpers/state';
 
 // Live-site bug, reproduced on production about 1 in 3 `?intro` loads:
@@ -91,18 +89,25 @@ test.describe('motion fail-safe: content never stays hidden because motion faile
     // chunk-loading manifest records "gsap/ScrollTrigger" as a string
     // there too, to know which lazy chunk to fetch for it — blocking
     // the fail-safe mechanism along with the thing it's supposed to
-    // recover from. Previously discovered via resource-timing (requests
-    // starting at/after motion/engine.ts's own __gsapImportStartedAt
-    // marker) — no longer reliable once scripts/preload-gsap-chunks.mjs
-    // started preloading these same chunks at first paint, well before
-    // that marker is ever set, so that window no longer contains them.
-    // Reuses that script's own build-time discovery instead (the
-    // manifest it writes for tests/e2e/gsap-preload.spec.ts) — the exact
-    // same real chunk URLs, already resolved once per build.
-    const manifestPath = join(__dirname, '..', '..', '.next', 'gsap-preload-manifest.json');
-    const manifest = JSON.parse(await readFile(manifestPath, 'utf8')) as { urls: string[] };
-    expect(manifest.urls.length, 'no GSAP chunk URLs in the preload manifest for this build').toBeGreaterThan(0);
-    const isGsapChunkUrl = (url: string) => manifest.urls.some((u) => url.endsWith(u));
+    // recover from. Exact instead: let GSAP load for real once first,
+    // then read back exactly which network request(s) started at or
+    // after motion/engine.ts's own __gsapImportStartedAt marker, via
+    // performance.getEntriesByType('resource') — the same in-page
+    // performance.now() timeline the marker itself uses, so no
+    // cross-process timing correlation is needed. Only those exact
+    // URLs get blocked on the real, second load below.
+    await page.goto('./?intro');
+    await waitForLoaderState(page, LoaderState.Done, 10_000);
+    await page.waitForFunction(() => document.documentElement.dataset.gsapLoaded === '1', { timeout: 10_000 });
+    const gsapChunkUrls = await page.evaluate(() => {
+      const startedAt = (window as unknown as { __gsapImportStartedAt?: number }).__gsapImportStartedAt;
+      if (startedAt == null) return [];
+      return performance
+        .getEntriesByType('resource')
+        .filter((e) => e.startTime >= startedAt - 5 && /\.js(\?|$)/.test(e.name))
+        .map((e) => e.name);
+    });
+    expect(gsapChunkUrls.length, 'could not identify the real GSAP chunk request(s) for this build').toBeGreaterThan(0);
 
     const failedUrls = new Set<string>();
     const consoleWarnings: string[] = [];
@@ -110,14 +115,14 @@ test.describe('motion fail-safe: content never stays hidden because motion faile
       // The chunk-loading runtime retries a failed dynamic-import
       // request at least once before giving up, so the same URL can
       // fail more than once — a Set counts distinct URLs, not events.
-      if (isGsapChunkUrl(req.url())) failedUrls.add(req.url());
+      if (gsapChunkUrls.includes(req.url())) failedUrls.add(req.url());
     });
     page.on('console', (msg) => {
       if (msg.type() === 'warning') consoleWarnings.push(msg.text());
     });
 
     await page.route('**/*', async (route) => {
-      if (isGsapChunkUrl(route.request().url())) {
+      if (gsapChunkUrls.includes(route.request().url())) {
         await route.abort('failed');
         return;
       }
@@ -139,7 +144,7 @@ test.describe('motion fail-safe: content never stays hidden because motion faile
     // (gsapLoaded never becomes '1', regardless of how long we wait),
     // and the fail-safe's own console warning names the real reason.
     expect(failedUrls.size, 'the identified GSAP chunk request(s) should have failed at the network level').toBe(
-      manifest.urls.length
+      gsapChunkUrls.length
     );
     const gsapLoaded = await page.evaluate(() => document.documentElement.dataset.gsapLoaded);
     expect(gsapLoaded, 'the GSAP import must never have actually completed').toBeUndefined();

@@ -15,41 +15,15 @@ body {
   overflow-x: hidden;
 }
 
-/* No transition here deliberately: html has no background of its own, so
-   per CSS's canvas-background-propagation rule this value paints on the
-   root canvas, not body's own border box — one instant repaint per theme
-   change (cheap), not an animated one. Visually invisible: #theme-bg-layer
-   below sits in front of it (negative z-index still paints above the
-   canvas) for the whole 500ms crossfade. Kept in sync with the real theme
-   purely so tools that read computed ancestor styles — axe-core's
-   color-contrast check among them — see the right background; axe builds
-   its own background stack from elementsFromPoint, which skips
-   pointer-events: none elements entirely, so #theme-bg-layer was never
-   going to be visible to it no matter its z-index. */
 body {
-  background-color: var(--theme-bg);
+  background: var(--theme-bg);
   color: var(--theme-fg);
-  transition: color 0.5s ease;
+  transition: background-color 0.5s ease, color 0.5s ease;
   font-family: var(--font-body), system-ui, sans-serif;
 }
 
-/* The crossfade's real visible paint target — fixed to the viewport and
-   behind ordinary content (negative z-index beats the z-index:auto,
-   non-positioned flow every section renders in), so the theme change
-   composites this one layer instead of repainting body's whole box,
-   offscreen content included, on every tick. */
-#theme-bg-layer {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background: var(--theme-bg);
-  transition: background-color 0.5s ease;
-  pointer-events: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  body,
-  #theme-bg-layer {
+  body {
     transition: none;
   }
 }
