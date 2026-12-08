@@ -20,11 +20,17 @@ test('unmuting the TV is near-instant and never restarts the clip', async ({ pag
   await page.getByRole('button', { name: 'Skip intro' }).click().catch(() => {});
   await page.locator('#work').scrollIntoViewIfNeeded();
 
-  const audio = page.locator('#work audio');
-  await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.paused), { timeout: 5000 }).toBe(false);
+  // The TV's audio used to live on a dedicated <audio> element synced
+  // alongside a canvas-rendered clip (NestwellClip, the old rAF-driven
+  // renderer). VideoClip (components/Clip/VideoClip.tsx) replaced that
+  // with a single real <video>, encoded clip + audio track together —
+  // there is no separate <audio> element to find any more, so this now
+  // reads the same muted/paused/currentTime state off the <video> itself.
+  const clip = page.locator('#work video');
+  await expect.poll(() => clip.evaluate((el: HTMLVideoElement) => el.paused), { timeout: 5000 }).toBe(false);
   await page.waitForTimeout(1500); // let it play forward a bit so currentTime > 0
 
-  const before = await audio.evaluate((el: HTMLAudioElement) => el.currentTime);
+  const before = await clip.evaluate((el: HTMLVideoElement) => el.currentTime);
   expect(before).toBeGreaterThan(0.3);
 
   // Measured in-page (rAF polling) rather than round-tripping through
@@ -32,10 +38,10 @@ test('unmuting the TV is near-instant and never restarts the clip', async ({ pag
   // every check and would overstate the real unmute delay.
   const measurePromise = page.evaluate(() => {
     return new Promise<number>((resolve) => {
-      const audioEl = document.querySelector('#work audio') as HTMLAudioElement;
+      const videoEl = document.querySelector('#work video') as HTMLVideoElement;
       const t0 = performance.now();
       function check() {
-        if (!audioEl.muted) {
+        if (!videoEl.muted) {
           resolve(performance.now() - t0);
         } else {
           requestAnimationFrame(check);
@@ -47,7 +53,7 @@ test('unmuting the TV is near-instant and never restarts the clip', async ({ pag
   await page.getByRole('button', { name: 'Turn sound on' }).click();
   const elapsed = await measurePromise;
 
-  const after = await audio.evaluate((el: HTMLAudioElement) => el.currentTime);
+  const after = await clip.evaluate((el: HTMLVideoElement) => el.currentTime);
   expect(after).toBeGreaterThanOrEqual(before - 0.05); // continuous, not reset to 0
   expect(elapsed).toBeLessThan(150);
 });

@@ -82,17 +82,27 @@ async function assertRingPaintedOnAllEdges(page: Page, tileButton: Locator, labe
 }
 
 test.describe('grid hover ring: every edge paints on every cover type', () => {
-  test('browser cover', async ({ page }) => {
+  // `[data-cover="..."]` never existed on DeviceCover.tsx (confirmed against
+  // main — this was already stale before the clay cover build-out), and the
+  // clay cover migration also means no grid tile renders DeviceCover's own
+  // "browser" variant at all any more (content/clayCovers.ts's 'browser'
+  // entries, e.g. liveable, are ClayBrowser instead). Selecting by
+  // DeviceCover.tsx's real classes instead, against whichever of the 4 kept
+  // DeviceCover tiles (content/clayCovers.ts's keptCoverShapes) actually
+  // still renders each one: trade-pre-clearance (phone) and voice-synced-clip
+  // (plain image, the closest surviving equivalent to the old "browser"
+  // case — a flat image cover, not a device frame).
+  test('image cover', async ({ page }) => {
     await page.goto('./');
     await page.getByRole('button', { name: 'Skip intro' }).click().catch(() => {});
-    const tile = page.locator('[data-cover="browser"]').first().locator('xpath=ancestor::*[contains(@class,"tileButton")]').first();
-    await assertRingPaintedOnAllEdges(page, tile, 'browser cover');
+    const tile = page.locator('[class*="coverImageTag"]').first().locator('xpath=ancestor::*[contains(@class,"tileButton")]').first();
+    await assertRingPaintedOnAllEdges(page, tile, 'image cover');
   });
 
   test('phone cover', async ({ page }) => {
     await page.goto('./');
     await page.getByRole('button', { name: 'Skip intro' }).click().catch(() => {});
-    const tile = page.locator('[data-cover="phone"]').first().locator('xpath=ancestor::*[contains(@class,"tileButton")]').first();
+    const tile = page.locator('[class*="coverPhoneOuter"]').first().locator('xpath=ancestor::*[contains(@class,"tileButton")]').first();
     await assertRingPaintedOnAllEdges(page, tile, 'phone cover');
   });
 

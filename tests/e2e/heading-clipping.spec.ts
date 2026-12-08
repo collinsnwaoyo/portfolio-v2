@@ -1,19 +1,17 @@
 import { test, expect } from '@playwright/test';
-import { nestwellCaseStudy, stubCaseStudies } from '../../content/caseStudies';
+import { PAGE_ORDER } from '../../content/caseStudies';
 import { thinkPieces } from '../../content/content';
 import { waitForLoaderState, LoaderState } from './helpers/state';
 
 // Every route that renders an h1 or h2: the homepage (all six sections),
-// every case study (the full Nestwell page and the four stub pages),
-// every think piece, and the 404. Scrolling through the whole page first
-// gives GSAP/SplitText a chance to process every section (reveals are
-// lazy, gated on scroll proximity) before the check runs, so a heading
-// below the fold is checked in its real, split, clip-path-masked form,
-// not its pre-hydration plain-text one.
+// every case study page, every think piece, and the 404. Scrolling
+// through the whole page first gives GSAP/SplitText a chance to process
+// every section (reveals are lazy, gated on scroll proximity) before the
+// check runs, so a heading below the fold is checked in its real, split,
+// clip-path-masked form, not its pre-hydration plain-text one.
 const ROUTES = [
   './',
-  `./work/${nestwellCaseStudy.slug}/`,
-  ...stubCaseStudies.map((s) => `./work/${s.slug}/`),
+  ...PAGE_ORDER.map((slug) => `./work/${slug}/`),
   ...thinkPieces.map((p) => `./writing/${p.slug}/`),
   './this-page-does-not-exist/',
 ];

@@ -75,9 +75,11 @@ Was: fixing the loader-wait race (see below) exposed a deeper issue — `ScrollT
 npx playwright test tests/e2e/loader-sequence.spec.ts -g "frames land ~300ms apart|the curtain starts lifting" --project=motion-serial-1440 --project=motion-serial-390 --workers=1 --repeat-each=15
 ```
 
-## 6. Homepage JS 216KB vs 150KB PRD target
+## 6. Homepage JS 227KB vs 150KB PRD target
 
-**Symptom:** `scripts/lighthouse-check.mjs`'s homepage JS (gzipped) metric measures 216KB, against the PRD's original 150KB target. The CI/local budget (`JS_BUDGET_BYTES`) is ratcheted to 225KB — current size plus a small margin, so it blocks any further growth without blocking today's already-over-target size. Not fixed; the real reduction is scoped as its own, separate task.
+**Symptom:** `scripts/lighthouse-check.mjs`'s homepage JS (gzipped) metric measures 227KB (was 216KB before the case-studies branch), against the PRD's original 150KB target. The CI/local budget (`JS_BUDGET_BYTES`) is ratcheted to 230KB — current size plus a small margin, so it blocks any further growth without blocking today's already-over-target size. Not fixed; the real reduction is scoped as its own, separate task.
+
+**case-studies branch update:** the 13 clay cover components (`content/clayCovers.ts`, `components/MyWork/clay/`) added ~11KB to the homepage bundle — genuine new feature surface inside `Everything.tsx`'s existing client boundary (the grid was always client-rendered; these components replace `DeviceCover`'s markup for 13 of 17 tiles, with more device-frame variety), not slack to trim. Approved by the user to ratchet the budget from 225KB to 230KB rather than restructure component boundaries to claw back 2KB, which would carry real regression risk for a single branch's worth of headroom.
 
 **Biggest contributors**, from a one-off bundle breakdown (homepage JS requests sorted by gzipped/transfer size, matched against string signatures in each chunk since the production build has no module-path comments):
 

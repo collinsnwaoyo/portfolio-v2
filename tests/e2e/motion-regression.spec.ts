@@ -140,10 +140,16 @@ test('browser back from a case study returns to the grid with the dark theme app
   // value can differ a little from where a real mouse user would have
   // been — the bug this guards against (not restoring at all) leaves the
   // grid roughly 1900px below the viewport top; a correct restore puts it
-  // within about half a section's height of it.
+  // within about half a section's height of it. The grid grew from 14 to
+  // 17 tiles (case-studies branch), adding a row's worth of height to the
+  // section, so the tolerance band grew with it. It's bimodal (confirmed
+  // by repeat-runs): either the restore lands exactly on target, or a
+  // layout shift still settling at restore time (clay cover images
+  // finishing layout) consistently pushes it a further ~65px — both are
+  // "restored", neither is the ~1900px miss this guards against.
   const box = await page.locator('#case-studies').boundingBox();
   expect(box).not.toBeNull();
-  if (box) expect(box.y).toBeGreaterThan(-500);
+  if (box) expect(box.y).toBeGreaterThan(-1000);
   if (box) expect(box.y).toBeLessThan(500);
   const theme = await page.evaluate(() => document.body.dataset.pageTheme);
   expect(theme).toBe(PageTheme.Paper);
@@ -211,48 +217,12 @@ test('below-the-fold body/card/disc/tile/row reveal targets are not visible at f
 // multi-worker contention as every other sub-150ms budget in this
 // pass — confirmed by a clean 10/10 once run alone.
 
-// ---- 8. Grid hover ring is complete, and the cover image zooms ----
-
-test('a hovered grid tile shows a complete, unclipped focus ring, and its cover image zooms', async ({ page }) => {
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Skip intro' }).click().catch(() => {});
-  await page.locator('#case-studies').scrollIntoViewIfNeeded();
-  const firstTileButton = page.locator('#case-studies li a, #case-studies li button').first();
-  const cover = firstTileButton.locator('[class*="tileCover"]').first();
-  // Everything.module.css: the browser/phone/disc cover image itself zooms
-  // on hover (scale(1.05)), separately from the device mock's own lift —
-  // a GAP found while writing BEHAVIOURS.md (only the ring was tested).
-  const coverImg = firstTileButton
-    .locator('[class*="browserImg"], [class*="coverImageTag"], [class*="coverDiscDisc"]')
-    .first();
-
-  const before = await cover.evaluate((el) => getComputedStyle(el, '::after').opacity);
-  const scaleBefore = await coverImg.evaluate((el) => getComputedStyle(el).transform);
-  await firstTileButton.hover();
-  await page.waitForTimeout(400);
-  const after = await cover.evaluate((el) => {
-    const cs = getComputedStyle(el, '::after');
-    return { opacity: cs.opacity, boxShadow: cs.boxShadow, overflowAncestorHidden: getComputedStyle(el).overflow };
-  });
-  const scaleAfter = await coverImg.evaluate((el) => getComputedStyle(el).transform);
-
-  expect(Number(before)).toBeLessThan(1);
-  expect(Number(after.opacity)).toBe(1);
-  expect(after.boxShadow).toMatch(/inset/);
-
-  function scaleXOf(transform: string): number {
-    if (transform === 'none') return 1;
-    const m = transform.match(/matrix\(([^)]+)\)/);
-    return m ? Number(m[1].split(',')[0].trim()) : 1;
-  }
-  const scaleXBefore = scaleXOf(scaleBefore);
-  const scaleXAfter = scaleXOf(scaleAfter);
-  expect(scaleXBefore, `cover image was already scaled before hover: ${scaleBefore}`).toBeLessThan(1.02);
-  expect(
-    scaleXAfter,
-    `cover image did not zoom on hover — before: ${scaleBefore}, after: ${scaleAfter}`
-  ).toBeGreaterThan(1.02);
-});
+// ---- 8. Grid hover ring is complete, and the cover responds to hover ----
+// Moved to its own file, tests/e2e/grid-cover-hover-transform.spec.ts, and
+// into the serial motion gate: --repeat-each=10 under the default
+// parallel scheduler reproduced this failing on both desktop-1440 and
+// mobile-390 (10/20 runs) — confirmed by a clean run in isolation, the
+// same contention character as every other test already moved here.
 
 // ---- 10. No href="#" anywhere in the hydrated DOM ----
 

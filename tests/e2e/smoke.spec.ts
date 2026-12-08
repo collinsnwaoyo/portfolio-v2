@@ -130,27 +130,27 @@ test('all six homepage sections are present', async ({ page }) => {
   await expect(page.locator('#contact')).toContainText("Let’s build.");
 });
 
-test('everything grid shows all 14 items with the right filter counts', async ({ page }) => {
+test('everything grid shows all 17 items with the right filter counts', async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByRole('tab', { name: 'All 14' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Projects 9' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'All 17' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Projects 12' })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Snippets 4' })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Illustration 1' })).toBeVisible();
-  await expect(page.locator('#case-studies li')).toHaveCount(14);
+  await expect(page.locator('#case-studies li')).toHaveCount(17);
 });
 
 test('filtering never reshuffles tiles and keeps hidden ones keyboard-inert', async ({ page }) => {
   await page.goto('./');
   const tiles = page.locator('#case-studies li');
-  await expect(tiles).toHaveCount(14);
+  await expect(tiles).toHaveCount(17);
   const order = await tiles.evaluateAll((els) => els.map((el) => el.textContent));
 
-  const projectsTab = page.getByRole('tab', { name: 'Projects 9' });
+  const projectsTab = page.getByRole('tab', { name: 'Projects 12' });
   await projectsTab.click();
   await expect(projectsTab).toHaveAttribute('aria-selected', 'true');
 
-  // same 14 tiles, same order: filtering fades, it never reshuffles or removes.
-  await expect(tiles).toHaveCount(14);
+  // same 17 tiles, same order: filtering fades, it never reshuffles or removes.
+  await expect(tiles).toHaveCount(17);
   expect(await tiles.evaluateAll((els) => els.map((el) => el.textContent))).toEqual(order);
 
   const snippetLi = page.getByText('The CD player', { exact: true }).locator('xpath=ancestor::li[1]');

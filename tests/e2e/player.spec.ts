@@ -9,7 +9,7 @@ test('TV plays Nestwell muted with captions on entry, and with sound once a disc
   await page.goto('./');
   await page.locator('#work').scrollIntoViewIfNeeded();
 
-  const audio = page.locator('#work audio');
+  const video = page.locator('#work video');
 
   // the clip is driving its own captions within a few seconds of entering view
   await expect(page.locator('#work [aria-live]')).not.toBeEmpty({ timeout: 5000 });
@@ -19,7 +19,7 @@ test('TV plays Nestwell muted with captions on entry, and with sound once a disc
   await nestwellDisc.click();
 
   await expect
-    .poll(async () => audio.evaluate((el: HTMLAudioElement) => el.paused), { timeout: 3000 })
+    .poll(async () => video.evaluate((el: HTMLVideoElement) => el.paused), { timeout: 3000 })
     .toBe(false);
   await expect(page.getByRole('button', { name: 'Mute' })).toBeVisible();
 });
@@ -38,12 +38,12 @@ test('the Nestwell clip reaches its end card, and Replay restarts it', async ({ 
   await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Next project' })).toBeVisible();
 
-  const audio = page.locator('#work audio');
+  const video = page.locator('#work video');
   await page.getByRole('button', { name: 'Replay' }).click();
 
   // replaying restarts playback from the top rather than leaving the end card up
   await expect
-    .poll(async () => audio.evaluate((el: HTMLAudioElement) => el.currentTime), { timeout: 3000 })
+    .poll(async () => video.evaluate((el: HTMLVideoElement) => el.currentTime), { timeout: 3000 })
     .toBeLessThan(2);
 });
 

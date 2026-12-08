@@ -93,6 +93,20 @@ try {
       '--project=screens-1920',
       '--project=screens-2560',
       ...visualSnapshotProjects,
+      // Playwright's own default worker count (half the machine's CPUs)
+      // is shared across all nine projects above running at once — fine
+      // for the old flat DeviceCover placeholders, but the clay cover
+      // system's per-tile 3D transforms and images make every page in
+      // this run meaningfully heavier to paint. Confirmed by running the
+      // exact same two projects alone, worker count untouched: 110/110
+      // passed; added back into the full nine-project run, five distinct
+      // specs failed (a "did the animation actually finish" assertion,
+      // plus a couple of outright "browser has been closed" crashes) —
+      // not a real regression, since none of it reproduces outside this
+      // specific contention. Capping workers caps how many Chromium
+      // instances paint at once rather than how many the test run
+      // spawns in total, so it slows the gate down, not what it checks.
+      '--workers=4',
     ].join(' ')
   );
   // Timing-sensitive specs (loader, handover, dither, disc reveal, perf,

@@ -59,7 +59,13 @@ const METRIC_BUDGETS = {
 // margin) — not a target, a ceiling: this blocks any further growth
 // without blocking today's already-over-172KB size while the real fix
 // (see KNOWN_ISSUES.md #6) is scoped as its own, separate task.
-const JS_BUDGET_BYTES = 225_000; // gzipped (transferSize is already over-the-wire, post-compression)
+// Ratcheted again, 225KB to 230KB (case-studies branch): the 13 clay
+// cover components (content/clayCovers.ts, components/MyWork/clay/)
+// measured 227KB, real weight from genuine new feature surface inside
+// Everything.tsx's client boundary, not slack to trim — approved by the
+// user rather than attempting invasive component-boundary surgery for a
+// 2KB overage. See KNOWN_ISSUES.md #6.
+const JS_BUDGET_BYTES = 230_000; // gzipped (transferSize is already over-the-wire, post-compression)
 
 function median(nums) {
   const sorted = [...nums].sort((a, b) => a - b);
