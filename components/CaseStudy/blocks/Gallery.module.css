@@ -1,0 +1,52 @@
+.section {
+  padding: 56px 0;
+  box-sizing: border-box;
+}
+
+.heading {
+  margin: 0 0 32px;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: clamp(28px, 4vw, 44px);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+
+.masonry {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.filmstrip {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+}
+
+.filmstrip .item {
+  flex: 0 0 280px;
+}
+
+.fullBleed .item {
+  width: 100%;
+}
+
+.item {
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+
+.caption {
+  margin: 20px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+  max-width: 640px;
+}
+
+@media (max-width: 760px) {
+  .masonry {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

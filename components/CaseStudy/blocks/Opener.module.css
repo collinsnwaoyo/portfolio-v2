@@ -1,0 +1,140 @@
+.wrap {
+  padding-top: 72px;
+  box-sizing: border-box;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: clamp(40px, 7vw, 92px);
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  max-width: 1000px;
+}
+
+.intro {
+  margin: 28px 0 0;
+  max-width: 640px;
+  font-size: clamp(17px, 1.6vw, 21px);
+  line-height: 1.5;
+  color: var(--muted-strong, #555);
+}
+
+.bigFigure {
+  margin: 0 0 20px;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: clamp(32px, 5vw, 56px);
+  letter-spacing: -0.03em;
+  color: var(--accent);
+}
+
+.eventsRow {
+  display: flex;
+  gap: 28px;
+  margin: 0 0 24px;
+  flex-wrap: wrap;
+}
+
+.event {
+  font-family: var(--font-mono), monospace;
+}
+
+.eventTime {
+  display: block;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.eventLabel {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.panelsRow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin: 0 0 28px;
+  max-width: 640px;
+}
+
+.panel {
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  display: flex;
+  align-items: flex-end;
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+.panelLabel {
+  font-family: var(--font-mono), monospace;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.imageBox,
+.beforeBox {
+  aspect-ratio: 16 / 7;
+  max-width: 900px;
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  margin: 0 0 28px;
+}
+
+/* ---- Motion opener (Liveable): the chain collapsing into one line ---- */
+
+.motionBox {
+  max-width: 560px;
+  height: 120px;
+  margin: 0 0 28px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.motionDot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: 0 0 auto;
+  animation: motionPulse 2.4s ease-in-out infinite;
+}
+
+.motionLine {
+  flex: 1 1 auto;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--muted) 0 6px, transparent 6px 12px);
+}
+
+@keyframes motionPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scale(1.6);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motionDot {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .panelsRow {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+}

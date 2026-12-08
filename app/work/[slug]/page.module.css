@@ -4,20 +4,13 @@
   font-family: var(--font-body), sans-serif;
 }
 
-/* ---- Title card ---- */
-
-.titleCard {
-  /* Longhand on purpose: a horizontal 0 here would override the
-     page-container gutter this class is always combined with. */
-  padding-top: 28px;
-  box-sizing: border-box;
-}
-
 .topRow {
   display: flex;
   justify-content: space-between;
   align-items: center;
   font-size: 14px;
+  padding-top: 28px;
+  box-sizing: border-box;
 }
 
 .backLink {
@@ -37,59 +30,10 @@
   color: var(--muted);
 }
 
-.titleGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  gap: 48px;
-  align-items: end;
-  margin-top: 72px;
-}
-
-.status {
-  margin: 0 0 10px;
+.playRow {
+  margin-top: 24px;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.statusDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ok);
-}
-
-.title {
-  margin: 0;
-  font-family: var(--font-display), sans-serif;
-  font-weight: 700;
-  font-size: clamp(56px, 11vw, 168px);
-  line-height: 0.82;
-  letter-spacing: -0.07em;
-}
-
-.intro {
-  /* Enough clearance for the display title's descenders (line-height 0.82
-     means a letter like the "g" in "Lagos" can otherwise reach into this
-     line). */
-  margin: 40px 0 0;
-  max-width: 620px;
-  font-family: var(--font-display), sans-serif;
-  font-weight: 600;
-  font-size: clamp(20px, 2.5vw, 30px);
-  line-height: 1.15;
-  letter-spacing: -0.03em;
-}
-
-.accent {
-  color: var(--accent);
-}
-
-.ctas {
-  display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
@@ -98,15 +42,19 @@
   text-decoration: none;
   border-radius: var(--radius-pill);
   min-height: 52px;
-  display: flex;
+  padding: 0 28px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   font-weight: 600;
   font-size: 15px;
+  font-family: inherit;
+  cursor: pointer;
 }
 
 .ctaPrimary {
+  border: 0;
   background: var(--accent);
   color: var(--paper);
 }
@@ -115,295 +63,21 @@
   border: 1px solid var(--ink);
   background: transparent;
   color: var(--ink);
-  font-family: inherit;
-  cursor: pointer;
 }
 
 .ctaPrimary:hover,
-.ctaSecondary:hover {
+.ctaPrimary:focus-visible,
+.ctaSecondary:hover,
+.ctaSecondary:focus-visible {
   opacity: 0.85;
 }
 
-.metaRow {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 24px;
-  margin-top: 48px;
-  padding: 20px 0;
-  border-top: 1px solid rgba(14, 14, 14, 0.15);
-  border-bottom: 1px solid rgba(14, 14, 14, 0.15);
-  font-size: 15px;
-}
-
-.metaLabel {
-  margin: 0 0 4px;
-  font-family: var(--font-mono), monospace;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.metaValue {
-  margin: 0;
-  font-weight: 600;
-}
-
-/* ---- Hero shot ---- */
-
-.heroShotSection {
-  padding-top: 40px;
+.footerSection {
+  padding: 60px 0 48px;
   box-sizing: border-box;
-}
-
-.heroShot {
-  position: relative;
-  height: 640px;
-  border-radius: 24px;
-  background: var(--panel);
-  overflow: hidden;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-
-.heroScreen {
-  width: 74%;
-  margin-bottom: -40px;
-}
-
-.heroScreenChrome {
-  background: #1e1e1e;
-  border-radius: 16px 16px 0 0;
-  padding: 12px 12px 0;
-}
-
-.heroScreenImg {
-  width: 100%;
-  display: block;
-  border-radius: 6px 6px 0 0;
-  object-fit: cover;
-}
-
-/* ---- Problem ---- */
-
-.problemSection {
-  padding-top: 120px;
-  padding-bottom: 100px;
-  box-sizing: border-box;
-}
-
-.problemStatement {
-  margin: 0;
-  max-width: 1160px;
-  font-family: var(--font-display), sans-serif;
-  font-weight: 600;
-  font-size: clamp(28px, 4.5vw, 56px);
-  line-height: 1.06;
-  letter-spacing: -0.045em;
-}
-
-.muted {
-  color: var(--muted-display);
-}
-
-.statGrid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 32px;
-  margin-top: 72px;
-}
-
-.statCol {
-  border-top: 2px solid var(--ink);
-  padding-top: 16px;
-}
-
-.statNumber {
-  margin: 0;
-  font-family: var(--font-display), sans-serif;
-  font-weight: 700;
-  font-size: clamp(40px, 5vw, 72px);
-  line-height: 1;
-  letter-spacing: -0.05em;
-}
-
-.statLabel {
-  margin: 8px 0 0;
-  font-size: 16px;
-  color: #2a2a2a;
-}
-
-/* ---- Decisions ---- */
-
-.decisionsSection {
-  padding: 110px 0;
-  background: var(--panel);
-  box-sizing: border-box;
-}
-
-.decisionsHeading {
-  margin: 0 0 64px;
-  font-family: var(--font-display), sans-serif;
-  font-weight: 700;
-  font-size: clamp(48px, 7vw, 96px);
-  line-height: 0.9;
-  letter-spacing: -0.06em;
-}
-
-.decisionsGrid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 32px;
-}
-
-.decisionCard,
-.decisionCardAccent {
-  border-top: 2px solid var(--ink);
-  padding-top: 18px;
-}
-
-.decisionCardAccent {
-  border-top-color: var(--accent);
-}
-
-.decisionIndex,
-.decisionIndexAccent {
-  margin: 0 0 14px;
-  font-family: var(--font-mono), monospace;
-  font-size: 13px;
-  color: var(--ink);
-}
-
-.decisionIndexAccent {
-  color: var(--accent);
-}
-
-.decisionTitle {
-  margin: 0 0 10px;
-  font-family: var(--font-display), sans-serif;
-  font-weight: 600;
-  font-size: 26px;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-}
-
-.decisionBody {
-  margin: 0;
-  font-size: 16px;
-  line-height: 1.6;
-  color: #2a2a2a;
-}
-
-/* ---- Build ---- */
-
-.buildSection {
-  padding: 120px 0;
-  background: var(--ink);
-  color: var(--paper);
-  box-sizing: border-box;
-}
-
-.buildGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 64px;
-  align-items: start;
-}
-
-.buildHeading {
-  margin: 0;
-  font-family: var(--font-display), sans-serif;
-  font-weight: 600;
-  font-size: clamp(28px, 4vw, 56px);
-  line-height: 1.04;
-  letter-spacing: -0.045em;
-}
-
-.accentOnDark {
-  color: var(--accent-on-dark);
-}
-
-.buildBody {
-  margin: 28px 0 0;
-  max-width: 560px;
-  font-size: 18px;
-  line-height: 1.6;
-  color: #cfcfcf;
-}
-
-.buildLog {
-  background: #1a1a1a;
-  border-radius: 20px;
-  padding: 28px;
-  font-family: var(--font-mono), monospace;
-  font-size: 14px;
-  line-height: 2;
-  color: #cfcfcf;
-}
-
-.buildLogPrompt {
-  color: #7fd39a;
-}
-
-.buildLogLive {
-  color: var(--accent-on-dark);
-}
-
-/* ---- Outcome ---- */
-
-.outcomeSection {
-  padding-top: 120px;
-  padding-bottom: 48px;
-  box-sizing: border-box;
-}
-
-.outcomeGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 32px;
-}
-
-.outcomeCol,
-.outcomeColAccent {
-  border-top: 2px solid var(--ink);
-  padding-top: 16px;
-}
-
-.outcomeColAccent {
-  border-top-color: var(--accent);
-}
-
-.outcomeValue,
-.outcomeValueAccent {
-  margin: 0;
-  font-family: var(--font-display), sans-serif;
-  font-weight: 700;
-  font-size: clamp(56px, 8vw, 120px);
-  line-height: 0.9;
-  letter-spacing: -0.06em;
-}
-
-.outcomeValueAccent {
-  color: var(--accent);
-}
-
-.outcomeLabel {
-  margin: 12px 0 0;
-  font-size: 17px;
-  color: #2a2a2a;
-}
-
-.closing {
-  margin: 80px 0 0;
-  max-width: 900px;
-  font-family: var(--font-display), sans-serif;
-  font-weight: 600;
-  font-size: clamp(24px, 3.5vw, 40px);
-  line-height: 1.12;
-  letter-spacing: -0.035em;
 }
 
 .nextCase {
-  margin-top: 100px;
   text-decoration: none;
   color: var(--ink);
   display: flex;
@@ -453,94 +127,7 @@
   color: var(--muted);
 }
 
-/* ---- Stub case studies (Phase 4 stopgap for the other featured projects) ---- */
-
-.stubGrid {
-  margin-top: 72px;
-  max-width: 820px;
-}
-
-.stubBadge {
-  margin: 0 0 14px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--panel);
-  color: var(--muted);
-  border-radius: var(--radius-pill);
-  padding: 5px 11px;
-  font-family: var(--font-mono), monospace;
-  font-size: 11px;
-  letter-spacing: 0.04em;
-}
-
-.stubNote {
-  margin: 28px 0 0;
-  max-width: 560px;
-  font-size: 17px;
-  line-height: 1.6;
-  color: #2a2a2a;
-}
-
-@media (max-width: 900px) {
-  .titleGrid {
-    grid-template-columns: 1fr;
-    gap: 32px;
-  }
-
-  .ctas {
-    flex-direction: row;
-  }
-
-  .ctaPrimary,
-  .ctaSecondary {
-    flex: 1;
-  }
-
-  .metaRow {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px 24px;
-  }
-
-  .heroShot {
-    height: 420px;
-  }
-
-  .statGrid,
-  .decisionsGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .buildGrid {
-    grid-template-columns: 1fr;
-    gap: 40px;
-  }
-
-  .outcomeGrid {
-    grid-template-columns: 1fr;
-    gap: 40px;
-  }
-}
-
 @media (max-width: 640px) {
-  /* decisionsSection/buildSection: full-bleed dark background, the
-     gutter still comes from the page-container div nested inside them.
-     titleCard/heroShotSection/problemSection/outcomeSection carry
-     page-container directly, so they keep its gutter on mobile too. */
-  .decisionsSection,
-  .buildSection {
-    padding-left: 0;
-    padding-right: 0;
-  }
-
-  .ctas {
-    flex-direction: column;
-  }
-
-  .metaRow {
-    grid-template-columns: 1fr 1fr;
-  }
-
   .footer {
     flex-direction: column;
     gap: 4px;

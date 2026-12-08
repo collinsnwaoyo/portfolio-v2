@@ -1,145 +1,1152 @@
-export interface CaseStudy {
-  slug: string;
-  caseNumber: number;
-  totalCases: number;
-  status: string;
+import { GRID_ORDER } from './clayCovers';
+
+// Block-based case study content (build brief, 7 December). Replaces the
+// old fixed CaseStudy/StubCaseStudy schema. Copy is the approved text from
+// docs/copy/featured-four.md and docs/copy/rest-of-portfolio.md; block
+// choice per case follows docs/copy/treatments.md. Each case picks the
+// blocks that suit its story, in its own order — see
+// components/CaseStudy/blocks/ and BlockRenderer.tsx for how each type
+// renders, and app/work/[slug]/page.tsx for how a case becomes a page.
+
+export interface OpenerBlock {
+  type: 'opener';
+  variant: 'statement' | 'number' | 'timeline' | 'triptych' | 'imageLed' | 'before' | 'motion';
+  eyebrow?: string;
+  bigFigure?: string;
+  events?: { time: string; label: string }[];
+  panels?: { label: string }[];
   title: string;
   intro: string;
-  introAccent: string;
-  liveUrl: string;
-  meta: { label: string; value: string }[];
-  heroImage: string;
-  problem: {
-    muted: string;
-    accent: string;
-    stats: { number: string; label: string }[];
-  };
-  decisions: {
-    heading: string;
-    items: { index: string; accent: boolean; title: string; body: string }[];
-  };
-  build: {
-    heading: string;
-    headingAccent: string;
-    body: string;
-    log: string[];
-  };
-  outcome: {
-    stats: { value: string; label: string; accent: boolean }[];
-    closing: string;
-  };
+}
+export interface MetaRowBlock {
+  type: 'metaRow';
+  items: { label: string; value: string }[];
+}
+export interface ProseBlock {
+  type: 'prose';
+  heading?: string;
+  paragraphs: string[];
+}
+export interface PullQuoteBlock {
+  type: 'pullQuote';
+  text: string;
+}
+export interface StatRowBlock {
+  type: 'statRow';
+  stats: { value: string; label: string }[];
+}
+export interface EvolutionStripBlock {
+  type: 'evolutionStrip';
+  heading?: string;
+  steps: { heading: string; body: string }[];
+}
+export interface TimelineBlock {
+  type: 'timeline';
+  heading?: string;
+  events: { time: string; label: string }[];
+}
+export interface StepperBlock {
+  type: 'stepper';
+  heading?: string;
+  steps: { heading: string; body: string; screen?: string }[];
+  caption?: string;
+}
+export interface SplitBlock {
+  type: 'split';
+  heading?: string;
+  left: { heading: string; body: string };
+  right: { heading: string; body: string };
+}
+export interface ThreeColumnBlock {
+  type: 'threeColumn';
+  heading?: string;
+  columns: { heading: string; items: string[] }[];
+}
+export interface TableBlock {
+  type: 'table';
+  heading?: string;
+  headers: string[];
+  rows: string[][];
+}
+export interface CardsBlock {
+  type: 'cards';
+  heading?: string;
+  items: { heading: string; body: string }[];
+}
+export interface GalleryBlock {
+  type: 'gallery';
+  heading?: string;
+  caption?: string;
+  layout: 'masonry' | 'filmstrip' | 'fullBleed';
+  count: number;
+}
+export interface BeforeAfterBlock {
+  type: 'beforeAfter';
+  caption?: string;
+}
+export interface TallScrollBlock {
+  type: 'tallScroll';
+  caption?: string;
+}
+export interface SignatureBlock {
+  type: 'signature';
+  kind: 'questionReveal' | 'printScale' | 'fiveSecondGlance' | 'mockupSystem' | 'voiceSequence' | 'threeAudience' | 'structureDiagram' | 'threeColumnModel' | 'specimen';
+  heading?: string;
+  body?: string;
+  items?: string[];
+  steps?: { heading: string; body: string }[];
+  caption?: string;
+}
+export interface MyRoleBlock {
+  type: 'myRole';
+  text: string;
+  tools: string;
+}
+export interface ReflectionBlock {
+  type: 'reflection';
+  text: string;
 }
 
-export const nestwellCaseStudy: CaseStudy = {
+export type Block =
+  | OpenerBlock
+  | MetaRowBlock
+  | ProseBlock
+  | PullQuoteBlock
+  | StatRowBlock
+  | EvolutionStripBlock
+  | TimelineBlock
+  | StepperBlock
+  | SplitBlock
+  | ThreeColumnBlock
+  | TableBlock
+  | CardsBlock
+  | GalleryBlock
+  | BeforeAfterBlock
+  | TallScrollBlock
+  | SignatureBlock
+  | MyRoleBlock
+  | ReflectionBlock;
+
+export interface CaseStudy {
+  slug: string;
+  title: string;
+  accent: string;
+  /** Slug clipCaptions.ts has a clip under — only the 5 featured cases. */
+  clipSlug?: string;
+  blocks: Block[];
+}
+
+// ---------------------------------------------------------------------
+// Nestwell
+// ---------------------------------------------------------------------
+const nestwell: CaseStudy = {
   slug: 'nestwell',
-  caseNumber: 1,
-  totalCases: 14,
-  status: 'Live product',
-  title: 'Nestwell.',
-  intro: 'A rent manager for Lagos co-living. ',
-  introAccent: 'Designed, built and shipped by me.',
-  liveUrl: 'https://nestwell-mocha.vercel.app',
-  meta: [
-    { label: 'ROLE', value: 'Product designer and builder' },
-    { label: 'STACK', value: 'Next.js, Supabase, Vercel' },
-    { label: 'ENGINEER', value: 'Claude Code' },
-    { label: 'YEAR', value: '2026' },
+  title: 'Nestwell',
+  accent: '#3F6B4F',
+  clipSlug: 'nestwell',
+  blocks: [
+    {
+      type: 'opener',
+      variant: 'statement',
+      title: 'There is no single rent day.',
+      intro:
+        'Nestwell is the rent manager I designed for my own co-living business, then built and shipped myself, with Claude Code as my engineer.',
+    },
+    {
+      type: 'metaRow',
+      items: [
+        { label: 'Role', value: 'Product designer and builder' },
+        { label: 'Stack', value: 'Next.js, Supabase, Vercel' },
+        { label: 'Engineer', value: 'Claude Code' },
+        { label: 'Status', value: 'Live' },
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Context',
+      paragraphs: [
+        'My business leases flats a year upfront, furnishes them and lets them room by room, with power, internet and cleaning covered. Four properties, eleven beds, and every tenant on their own due day, with their own reminders and their own story about what they have paid.',
+      ],
+    },
+    {
+      type: 'evolutionStrip',
+      heading: 'How it got here',
+      steps: [
+        {
+          heading: 'The notebook',
+          body: 'A payment would land, the receipt arrived on WhatsApp, I checked it against my bank account and wrote it down. Then I worked out from the calendar when that tenant was next due, and had to remember to look.',
+        },
+        {
+          heading: 'The tracker',
+          body: 'I built a tracker with Claude, first as an artifact, then running on my own machine. It showed who had paid and who was close to due. It was still a list I had to remember to open, and every reminder was a message I typed by hand.',
+        },
+        {
+          heading: 'Nestwell',
+          body: 'The system notices the due date before I do and has the reminder ready.',
+        },
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Problem',
+      paragraphs: [
+        'The real cost was timing. I usually found out a payment was due the day before, or on the day. Most tenants were not avoiding payment; they had simply forgotten, and nobody reminded them early enough. By the time I chased, the follow-up was already late.',
+      ],
+    },
+    { type: 'pullQuote', text: 'Most late payments are not refusals. They are reminders that arrived too late.' },
+    {
+      type: 'prose',
+      heading: 'The brief',
+      paragraphs: [
+        'An operator needs one answer every morning: who owes what, and what do I do about it today. Rent is due on each tenant’s move-in day, with a three-day grace period, a late fee after that, and reminders before, on and after the due date. The design question was not how to show more data. It was how to make the one thing that needs doing today impossible to miss.',
+      ],
+    },
+    {
+      type: 'cards',
+      heading: 'Four decisions',
+      items: [
+        {
+          heading: 'Statuses are computed, never stored',
+          body: 'Paid, due soon, overdue and on notice are worked out from payments and dates every time, so they cannot drift. Every change writes to an append-only log, so there is always an audit trail.',
+        },
+        {
+          heading: 'The reminder is written; I press send',
+          body: 'Reminders go out through WhatsApp click-to-chat links. The message is ready on the right day and I send it with one tap. The app only claims what it can know: ready, opened, sent. Never delivered or read.',
+        },
+        {
+          heading: 'People make the hard calls',
+          body: 'The app flags a tenant for notice but never issues it on its own.',
+        },
+        {
+          heading: 'Rent priced like a business',
+          body: 'Rents come from a cost-plus model: the lease and agency fees, furnishing written off over three years, and the bills the business covers, priced for a 20% margin at 90% occupancy.',
+        },
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Build log',
+      paragraphs: [
+        'I worked the way I would with an engineering team, with the AI in the engineer’s seat: a spec first, a rules file the AI followed every session, a build log after every session, and every feature built, run, tested and committed before the next. My job was the decisions and the checking. Some of the most important fixes came from that checking: demo data that only told the right story on one date, tooltips clipped by their cards, colours that failed contrast. The interface went through five directions before settling on a calm, light system where colour only appears when it means something.',
+      ],
+    },
+    {
+      type: 'timeline',
+      heading: 'One tenant’s month',
+      events: [
+        { time: '−03 days', label: 'Reminder ready' },
+        { time: '−03 days', label: 'Sent with a tap' },
+        { time: '−02 days', label: 'Opened' },
+        { time: 'Due day −1', label: 'Paid' },
+        { time: 'Due day', label: 'Status turns green without me touching it' },
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Outcome',
+      paragraphs: [
+        'Tenants started paying earlier. The ones who had simply forgotten now pay before the due date instead of after it, and I no longer find out on the day. The product runs on a real database at a public link, with demo data that resets nightly so anyone can click through. 79 automated tests cover the business rules, and every page scores 100 for accessibility.',
+        'The system did not make anyone more responsible. It made forgetting harder.',
+      ],
+    },
+    {
+      type: 'reflection',
+      text: 'I still confirm each payment by hand against my bank statement. The next step is connecting payments directly, so a transfer confirms itself and the record updates without me.',
+    },
+    {
+      type: 'myRole',
+      text: 'Owner, product designer and builder: product strategy, specification, data and business rules, interaction and visual design, QA and deployment. I run it every week.',
+      tools: 'Claude Code, Figma, Next.js, Supabase, Vercel.',
+    },
   ],
-  heroImage: '/images/nestwell-dashboard.jpg',
-  problem: {
-    muted:
-      'Four properties, eleven beds, every tenant on a different due day, all tracked in spreadsheets and WhatsApp.',
-    accent: 'The job was to make the one thing that needs doing today impossible to miss.',
-    stats: [
-      { number: '4', label: 'properties' },
-      { number: '11', label: 'beds, each with its own due date' },
-      { number: '3', label: 'day grace period, then a late fee' },
-      { number: '2', label: 'tools juggled by hand' },
-    ],
-  },
-  decisions: {
-    heading: 'Four rules.',
-    items: [
-      {
-        index: '01',
-        accent: true,
-        title: 'Statuses are computed, never stored.',
-        body: 'Paid, due soon, overdue and on notice are worked out from payments and dates every time, so they cannot drift.',
-      },
-      {
-        index: '02',
-        accent: false,
-        title: 'Honest messaging.',
-        body: 'Reminders go out through WhatsApp links. The app only claims what it can know: ready, opened, sent. Never read.',
-      },
-      {
-        index: '03',
-        accent: false,
-        title: 'People make the hard calls.',
-        body: 'The app flags a tenant for notice but never issues it on its own.',
-      },
-      {
-        index: '04',
-        accent: false,
-        title: 'Rent priced like a business.',
-        body: 'A cost-plus model (lease, furnishing written off over three years, bills), priced for a 20% margin at 90% occupancy.',
-      },
-    ],
-  },
-  build: {
-    heading: 'I worked like I would with an engineering team. ',
-    headingAccent: 'The AI sat in the engineer’s seat.',
-    body: 'Spec first, a rules file the AI followed every session, a build log after every session, and each feature built, run, tested and committed before the next. My job was the decisions and the checking.',
-    log: [
-      'spec, data model, due-date rules',
-      'rules file the AI follows each session',
-      'computed statuses, grace, late fees',
-      'WhatsApp reminders, honest states',
-      'five visual directions, one chosen',
-      '79 tests passing, deployed',
-    ],
-  },
-  outcome: {
-    stats: [
-      { value: '79', label: 'automated tests on the business rules', accent: true },
-      { value: '100', label: 'Lighthouse accessibility, every page', accent: false },
-      { value: 'Live', label: 'on a public link, demo data resets nightly', accent: false },
-    ],
-    closing:
-      'The tool does not try to do more. It makes the one thing that needs doing today impossible to miss.',
-  },
 };
 
-/**
- * Stopgap until Phase 5: the other four featured projects don't have a
- * written case study yet, so they get a minimal placeholder page (real
- * outcome line, honest "coming soon" note, no fabricated metrics) rather
- * than a dead link or a 404.
- */
-export interface StubCaseStudy {
-  slug: string;
-  caseNumber: number;
+// ---------------------------------------------------------------------
+// Liveable
+// ---------------------------------------------------------------------
+const liveable: CaseStudy = {
+  slug: 'liveable',
+  title: 'Liveable Lagos',
+  accent: '#78B4CC',
+  clipSlug: 'liveable',
+  blocks: [
+    {
+      type: 'opener',
+      variant: 'motion',
+      title: 'Everyone in the chain charged a fee, except the person who knew the flat.',
+      intro:
+        'Liveable was a rental platform I co-founded to take the agent chain out of renting in Lagos. The listings came from the people moving out.',
+    },
+    {
+      type: 'metaRow',
+      items: [
+        { label: 'Role', value: 'Co-founder and design lead' },
+        { label: 'Years', value: '2020 to 2021' },
+        { label: 'Sector', value: 'Real estate' },
+        { label: 'Status', value: 'Beta, two Lagos neighbourhoods' },
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Context',
+      paragraphs: [
+        'Most Lagos landlords do not list their own flats. Some live far from the property, some live in the building, but nearly all hand the listing to an agent. That agent shares it with another, who shares it with more. The same flat ends up listed by several agents at once, and nobody can tell where the chain starts.',
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Problem',
+      paragraphs: [
+        'A renter pays an agency fee just to be shown flats, often to more than one agent, and may still not find the right place. By the time a deal closes, agency, caution and other fees can reach thirty percent on top of the rent. The photos rarely help: dark, badly framed, and silent on what living there is actually like.',
+      ],
+    },
+    { type: 'pullQuote', text: 'The person moving out knows the flat better than anyone in the chain.' },
+    {
+      type: 'prose',
+      heading: 'Reframe',
+      paragraphs: [
+        'The outgoing tenant knows when the power drops, whether the water runs, and what the street is like at night. They often know the landlord too. They can give the most honest walkthrough anyone could. On Liveable they listed the flat themselves and earned a flat 10% agency fee, with the platform keeping a commission. One listing and one fee, from the person who had actually lived there.',
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Strategy',
+      paragraphs: [
+        'Listing had to be easy enough for someone in the middle of moving out. Guided steps took a tenant through the flat room by room, with photo guidance built in, so the pictures finally showed the place as it is.',
+      ],
+    },
+    { type: 'tallScroll', caption: 'Sign-up, home and the tenant and renter landing pages, scrolling at reading pace.' },
+    {
+      type: 'statRow',
+      stats: [
+        { value: '300+', label: 'people signed up' },
+        { value: 'Under half', label: 'the time to list, compared with listing through agents (in testing)' },
+        { value: '2', label: 'Lagos neighbourhoods in the beta' },
+        { value: 'Final stage', label: 'Y Combinator interview' },
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Outcome',
+      paragraphs: [
+        'Tenant-led listing became the model the whole platform was built on, and it took Liveable to the final interview stage at Y Combinator.',
+        'Liveable did not try to make agents better. It went straight to the one person in the chain with nothing to sell and the most to tell.',
+      ],
+    },
+    {
+      type: 'myRole',
+      text: 'Co-founder and design lead. I defined the product vision and UX strategy and designed the listing and renting experiences end to end.',
+      tools: 'Figma.',
+    },
+  ],
+};
+
+// ---------------------------------------------------------------------
+// AI Workbench
+// ---------------------------------------------------------------------
+const aiWorkbench: CaseStudy = {
+  slug: 'ai-scoping-workbench',
+  title: 'AI Workbench',
+  accent: '#5B3FE0',
+  clipSlug: 'ai-scoping-workbench',
+  blocks: [
+    {
+      type: 'opener',
+      variant: 'number',
+      bigFigure: '3–4 days → under 8 hours',
+      title: 'Who does what, and for how long, answered the same day.',
+      intro:
+        'An internal scoping tool for a digital product agency. It turns everything a client has told us into a breakdown of the work and an estimate for each discipline, built on the agency’s own numbers.',
+    },
+    {
+      type: 'metaRow',
+      items: [
+        { label: 'Role', value: 'Product designer' },
+        { label: 'Sector', value: 'AI tools, internal' },
+        { label: 'Team', value: 'Engineering lead and two senior consultants' },
+        { label: 'Status', value: 'Agency standard process' },
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Context',
+      paragraphs: [
+        'Every client conversation reaches the same question: how long will this take, and who do we need? Answering it meant someone going back through briefs, documents, meeting notes and call recordings, working out what was actually being asked for, breaking it into pieces of work, and estimating each piece for design, engineering and delivery. It took days, and two people rarely came out with the same number.',
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Problem',
+      paragraphs: [
+        'The slow part was not the judgement. It was gathering and restructuring material the agency already had, then repeating estimates it had made many times before on similar projects. The weightings existed in people’s heads and old spreadsheets. Nothing brought them together at the moment a client was waiting for an answer.',
+      ],
+    },
+    { type: 'pullQuote', text: 'An estimate is only as good as what it remembers. The workbench remembers every project we have scoped before.' },
+    {
+      type: 'signature',
+      kind: 'threeColumnModel',
+      heading: 'Three-column model',
+      body: 'I mapped the scoping work across six recent projects and sorted every step into one of three columns.',
+    },
+    {
+      type: 'threeColumn',
+      columns: [
+        {
+          heading: 'Automated',
+          items: [
+            'Pulling together briefs, documents, transcripts and recordings',
+            'Structuring the material into one format',
+            'Matching against similar past projects',
+          ],
+        },
+        {
+          heading: 'AI-assisted, a person reviews',
+          items: [
+            'Synthesis of what the client is asking for',
+            'Epics, features and stories, each with a certainty level',
+            'Hours per discipline, using the agency’s own weightings',
+          ],
+        },
+        {
+          heading: 'Human only',
+          items: ['Scope decisions and trade-offs', 'Priorities and phasing', 'The final estimate the client sees'],
+        },
+      ],
+    },
+    {
+      type: 'stepper',
+      heading: 'Six stages',
+      caption: 'The weightings are the agency’s own. The AI applies them; it does not invent them.',
+      steps: [
+        { heading: 'Intake', body: 'Client materials go in: briefs, documents, meeting transcripts and recordings.', screen: 'Project overview' },
+        { heading: 'Synthesis', body: 'The AI reads all of it and drafts what the client actually needs, with a certainty level on each point.', screen: 'Analysis panel' },
+        { heading: 'Review', body: 'A consultant challenges the draft and corrects it. Nothing moves on without this step.', screen: 'Business challenges with the AI panel' },
+        { heading: 'Breakdown', body: 'The work is split into epics, features and stories.', screen: 'Product requirements' },
+        { heading: 'Estimate', body: 'Each piece is estimated by discipline, design, engineering and delivery, using weightings drawn from past projects, so the total shows who is needed and for how long.', screen: 'Estimation and budgeting' },
+        { heading: 'Publish', body: 'The scope and estimate go out for engineering planning, scheduling and the client proposal.', screen: 'Publish and export' },
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Interface principle',
+      paragraphs: [
+        'Every stage has a clear way in, one obvious action and a visible result. People joined a project at different points, so anyone opening it had to see at a glance where the scope stood and what came next.',
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Outcome',
+      paragraphs: [
+        'In the first month, the time from client brief to a draft scope fell from three or four days to under eight hours. Estimates became consistent from one consultant to the next, and the agency made the workbench its standard process for every new client engagement.',
+        'The workbench never sets the price. It does the remembering and the arithmetic, so the people in the room can spend their time on the decisions only they can make.',
+      ],
+    },
+    {
+      type: 'myRole',
+      text: 'Product designer across the workbench: workflow design, UX strategy, interaction design and prototyping. I worked with the agency’s engineering lead and two senior consultants.',
+      tools: 'Figma, FigJam.',
+    },
+  ],
+};
+
+// ---------------------------------------------------------------------
+// Stradha
+// ---------------------------------------------------------------------
+const stradha: CaseStudy = {
+  slug: 'stradha',
+  title: 'Stradha',
+  accent: '#1F5C45',
+  clipSlug: 'stradha',
+  blocks: [
+    {
+      type: 'opener',
+      variant: 'timeline',
+      events: [
+        { time: '7:30', label: 'Table booked' },
+        { time: '7:48', label: 'Guest walks in' },
+        { time: '7:49', label: 'The kitchen starts guessing' },
+      ],
+      title: 'Dinner should start before you arrive.',
+      intro: 'Stradha is a two-sided dining app: an AI that takes your order before you leave, and a restaurant view that knows when you are coming.',
+    },
+    {
+      type: 'metaRow',
+      items: [
+        { label: 'Role', value: 'Lead product designer' },
+        { label: 'Team', value: 'A product manager and a junior designer' },
+        { label: 'Sector', value: 'Food tech, AI' },
+        { label: 'Surfaces', value: 'Guest app and restaurant admin' },
+        { label: 'Status', value: 'In development' },
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Problem',
+      paragraphs: [
+        'Booking a table is easy. Everything between the booking and the first plate is where the evening goes wrong. The guest arrives late, the kitchen guessed when to start, and the food either waits under a heat lamp or gets rushed in the last two minutes. The guest waits, the kitchen scrambles, and the restaurant loses table time it never gets back.',
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Discovery',
+      paragraphs: [
+        'Before designing anything, I wrote interview guides for the founder to run with restaurant owners and managers. The sessions were informal: structured enough to show patterns, loose enough to follow a good tangent. I used GPT to cluster the transcripts and pull out repeated friction. Two weeks of manual synthesis took three days.',
+      ],
+    },
+    {
+      type: 'table',
+      heading: 'Findings',
+      headers: ['Finding', 'What it meant'],
+      rows: [
+        ['Kitchens start from zero', 'No signal lets a kitchen begin before the guest sits down'],
+        ['No-shows create dead time', 'Staff hold a table and food for a call that often never comes'],
+        ['Allergies arrive at the table', 'The kitchen adapts on the fly, and the risk is constant'],
+        ['Guests do too much', 'Browse, flag, choose, wait: every step adds friction'],
+      ],
+    },
+    { type: 'pullQuote', text: 'The design problem was not how to build a better ordering app. It was how to make ordering feel like it had already been handled.' },
+    {
+      type: 'signature',
+      kind: 'voiceSequence',
+      heading: 'One order, by voice',
+      caption: 'Voice is the main path. Every answer also appears on screen, so the guest can check what the AI heard.',
+      steps: [
+        { heading: '“I am craving coffee.”', body: 'The AI asks about dietary needs before showing anything.' },
+        { heading: 'A nut allergy is noted', body: 'Options nearby, already filtered, arrive as cards.' },
+        { heading: 'A pastry is suggested', body: 'The order and total are confirmed on screen.' },
+        { heading: 'Arrival time', body: 'The guest says when they will arrive. “We will notify the restaurant 10 minutes before you arrive, so your food is freshly prepared.”' },
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Three ways to order',
+      paragraphs: [
+        'Voice works in the car. Tapping works somewhere quiet. Chat works in a meeting. All three lead to the same confirmed order, and the guest can switch between them at any step. Early versions treated voice as a layer on top of a tap-based flow, which created two paths that split and rejoined in ways that confused people in testing. Rebuilding around voice as the main path, with chat and tap as fallbacks at every step, removed the confusion.',
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Dietary needs as infrastructure',
+      paragraphs: [
+        'Allergies and preferences live in the guest’s profile and load into the AI the moment the app opens. They are not a filter you remember to apply. Every suggestion is already safe, so the guest never sees something they cannot eat.',
+      ],
+    },
+    {
+      type: 'split',
+      heading: 'Guest and restaurant',
+      left: { heading: 'Guest app', body: 'Voice, chat and tap ordering for delivery, pickup and dine-in, with allergies and preferences already loaded.' },
+      right: {
+        heading: 'Restaurant side',
+        body: 'The kitchen does not track anyone. It works from the arrival time the guest gives. Orders arrive grouped by pickup, delivery and dine-in, staff are reminded when it is time to start preparing a scheduled order, and the team is alerted when a guest arrives to collect. Owners also get their own assistant: they can ask Stradha AI about their customer segments, cancellations or preparation times in plain language.',
+      },
+    },
+    { type: 'gallery', layout: 'fullBleed', count: 1, caption: 'The whole journey mapped before any visual design.' },
+    {
+      type: 'prose',
+      heading: 'Where it stands',
+      paragraphs: [
+        'Stradha is still in development, so there are no launch numbers to report. The goal it is being built and tested against is simple to state: a guest sits down and the food is already on its way.',
+        'The idea that held through every version is the one from the first interviews. Restaurants did not need a smarter booking system. They needed to know what the guest wanted, and when they would walk in.',
+      ],
+    },
+    {
+      type: 'myRole',
+      text: 'Lead product designer, working with the founder and a product manager, and leading a junior designer. I shaped what the product does as much as how it looks: I wrote the research guides, synthesised the findings, set the design direction, and owned the guest app (voice, chat and tap ordering for delivery, pickup and dine-in) and the restaurant admin end to end, reviewing and directing the junior designer’s work along the way.',
+      tools: 'Figma, ChatGPT.',
+    },
+  ],
+};
+
+// ---------------------------------------------------------------------
+// Design System
+// ---------------------------------------------------------------------
+const designSystem: CaseStudy = {
+  slug: 'design-system',
+  title: 'Multi-brand design system',
+  accent: '#8A8F98',
+  clipSlug: 'design-system',
+  blocks: [
+    {
+      type: 'opener',
+      variant: 'imageLed',
+      title: 'Every client looked different. The building blocks were the same.',
+      intro:
+        'A token-based design system for an agency building product after product from the same parts. New client work starts from tested building blocks and takes on the client’s brand by switching a layer, not by rebuilding.',
+    },
+    {
+      type: 'metaRow',
+      items: [
+        { label: 'Role', value: 'Design lead on the system' },
+        { label: 'In use', value: '2 client products' },
+        { label: 'Sector', value: 'SaaS, financial reporting and admin tools' },
+        { label: 'Built in', value: 'Figma variables and CSS custom properties' },
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Context',
+      paragraphs: [
+        'The agency kept building products that looked nothing alike and were made of the same things: financial reporting tables, rows and columns, admin screens, and configuration for different user roles. Each new project either started from scratch, or imported an existing design system and spent its early weeks bending colours and components to the client’s brand guidelines.',
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Problem',
+      paragraphs: [
+        'Neither route kept what we had already learned. Starting over threw away patterns that had been tested on real products. Retheming someone else’s system meant working around decisions that were never made for our kind of work. We needed one structure that could carry many brands without being rebuilt for each.',
+      ],
+    },
+    { type: 'pullQuote', text: 'The system lives in the tokens. The components are only the part you can see.' },
+    {
+      type: 'signature',
+      kind: 'structureDiagram',
+      heading: 'The structure, as an interactive diagram',
+      body: 'Three layers stacked top to bottom. Click a layer to see what it controls.',
+      steps: [
+        { heading: 'Primitives', body: 'The raw material: colour scales, type, spacing and sizing. Named for what they are (blue-500), never for what they do.' },
+        { heading: 'Brand', body: 'Where a client’s identity lives, and where nearly everything changes. Each client has its own version of this layer, and flipping from one to another restyles every component at once.' },
+        { heading: 'Responsive', body: 'How the same component sizes itself for desktop, tablet and mobile, without touching the component itself.' },
+      ],
+    },
+    {
+      type: 'prose',
+      paragraphs: ['Components only ever read from these layers. A table built once works in every brand, at every size.'],
+    },
+    {
+      type: 'signature',
+      kind: 'specimen',
+      heading: 'Live specimen',
+      body: 'One real component built in code, a reporting table row, with two switches: brand and screen size. Flip them and watch the same structure take on a new identity.',
+      caption: 'One component, many clients. Nothing about its structure changes.',
+    },
+    {
+      type: 'prose',
+      heading: 'Outcome',
+      paragraphs: [
+        'By the time I left, the system was running two client products, each with its own brand layer on the same structure. New client projects stopped starting from zero. The work went into what made each product different, because the parts every product shared were already solved.',
+      ],
+    },
+    {
+      type: 'reflection',
+      text: 'Documentation came last. We built the system, then wrote it up at the end, so the documents recorded what the system was and not why each layer existed. I wish I had written the reasons down while we were making the decisions.',
+    },
+    {
+      type: 'myRole',
+      text: 'I led the system: the token architecture, the brand and responsive layers, and the component library in Figma. I worked with engineering to carry it into code, so a change to a Figma variable and its matching CSS variable produced the same result.',
+      tools: 'Figma (variables and modes).',
+    },
+  ],
+};
+
+// ---------------------------------------------------------------------
+// Race day
+// ---------------------------------------------------------------------
+const raceDay: CaseStudy = {
+  slug: 'race-day-companion',
+  title: 'Race day companion app',
+  accent: '#E8613C',
+  blocks: [
+    {
+      type: 'opener',
+      variant: 'triptych',
+      panels: [{ label: 'Before' }, { label: 'During' }, { label: 'After' }],
+      title: 'The racing already worked. The app had to fit around it.',
+      intro: 'A race day companion for a major UK horse racing organisation, designed for the moments when attention is free and nowhere else.',
+    },
+    {
+      type: 'metaRow',
+      items: [
+        { label: 'Role', value: 'Product designer' },
+        { label: 'Sector', value: 'Sport and live events' },
+        { label: 'Team', value: 'Development team of three' },
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Context',
+      paragraphs: [
+        'The organisation runs race meetings across several courses. The events were well attended and the operation was strong. The digital side was scattered: tickets on one platform, results on another, updates on social media, nothing joined up.',
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Problem',
+      paragraphs: [
+        'The first instinct was an app that "enhanced" race day. Early research pushed back. Race day is loud, live and physical, and it already works. The moments where digital could help (planning before, the gaps between races, the evening after) were underserved, while the moments that needed nothing were being over-designed.',
+      ],
+    },
+    { type: 'pullQuote', text: 'Design for the moments when attention is free, and leave the racing alone.' },
+    {
+      type: 'prose',
+      heading: 'Strategy',
+      paragraphs: [
+        'I mapped the whole day into three phases. Before: tickets, the schedule, parking and getting there. During: results and standings between races. After: full results, highlights and the next meeting. A screen only earned its place where attention was naturally available.',
+      ],
+    },
+    {
+      type: 'signature',
+      kind: 'fiveSecondGlance',
+      heading: 'The five-second glance',
+      body: 'During racing, people are watching the horses, not their phones. Updates were timed to natural pauses, between races or after a finish, and every screen at those moments had to be read in under five seconds with no sustained attention.',
+    },
+    {
+      type: 'prose',
+      heading: 'Outcome',
+      paragraphs: [
+        'The product launched as a light web app with no install, in three modes (before, live, after), and became the organisation’s main channel for race day communication.',
+        'The insight held through every release: digital works best when it fits around what is already happening, not when it competes with it.',
+      ],
+    },
+    {
+      type: 'reflection',
+      text: 'The before phase was under-invested. Parking and finding your way around a course are anxious moments for first-time racegoers, and we treated them as logistics rather than experience. A more considered welcome for first-timers would have added real value.',
+    },
+    {
+      type: 'myRole',
+      text: 'Product designer: UX strategy, journey mapping, interaction design and prototyping, working with a development team of three.',
+      tools: 'Figma.',
+    },
+  ],
+};
+
+// ---------------------------------------------------------------------
+// Employee relocation
+// ---------------------------------------------------------------------
+const relocation: CaseStudy = {
+  slug: 'employee-relocation',
+  title: 'Employee relocation platform',
+  accent: '#5B4FC4',
+  blocks: [
+    {
+      type: 'opener',
+      variant: 'before',
+      title: 'Relocation is a journey. The tools treated it as a pile of tasks.',
+      intro: 'One platform with two faces: a guided journey for the employee who is moving, and a single view of every case for the team moving them.',
+    },
+    {
+      type: 'metaRow',
+      items: [
+        { label: 'Role', value: 'Product designer' },
+        { label: 'Sector', value: 'Enterprise, HR and mobility' },
+        { label: 'Surfaces', value: 'Employee app and operations platform' },
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Context',
+      paragraphs: [
+        'A relocation company moved employees between cities and countries for enterprise clients: housing, travel, legal documents, school search, settling in, and support afterwards. All of it ran on spreadsheets, email threads and phone calls.',
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Problem',
+      paragraphs: [
+        'The information existed and the tasks were defined. Nothing connected them. The employee could not see where they were in the process or what came next. The operations team had no single view of every active move, or of which ones needed attention. The gaps were being filled by people chasing updates when they should have been making judgements.',
+      ],
+    },
+    { type: 'pullQuote', text: 'The work was already defined. What was missing was a visible line from one step to the next.' },
+    {
+      type: 'split',
+      heading: 'Two surfaces, one case',
+      left: { heading: 'Employee', body: 'Sees their own move at every stage.' },
+      right: { heading: 'Coordinator', body: 'Sees the same move, and every other case, at the same moment.' },
+    },
+    {
+      type: 'stepper',
+      heading: 'Five phases',
+      steps: [
+        { heading: 'Before the move', body: 'Documents and eligibility.' },
+        { heading: 'Travel', body: 'Flights and accommodation confirmed.' },
+        { heading: 'Arrival', body: 'Orientation and local setup.' },
+        { heading: 'Settling in', body: 'School, banking and registration.' },
+        { heading: 'Ongoing support', body: 'Open-ended help whenever it is needed.' },
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Core features',
+      paragraphs: [
+        'One itinerary pulled every confirmed commitment into a single timeline, with no duplicate entry for the team. Housing offered a vetted shortlist the employee could mark up, with the team seeing their preferences as they made them. Messaging moved the employee and their coordinator out of email and into one thread that travelled with the case. The operations platform tracked every case, sent reminders for actions due, and flagged the cases that needed a person.',
+      ],
+    },
+    { type: 'beforeAfter', caption: 'The same cases. One screen you had to search, one that tells you where to look.' },
+    {
+      type: 'prose',
+      heading: 'Outcome',
+      paragraphs: [
+        'The operations team finally had one place to see every move without asking for it, and employees could see their own journey from the first document to the last appointment.',
+        'Good software for a complicated process does not hide the complexity. It shows the next step, every time.',
+      ],
+    },
+    {
+      type: 'myRole',
+      text: 'Product designer across both surfaces: journey design, information architecture, interaction design and prototyping.',
+      tools: 'Figma.',
+    },
+  ],
+};
+
+// ---------------------------------------------------------------------
+// Reporting system
+// ---------------------------------------------------------------------
+const reportingSystem: CaseStudy = {
+  slug: 'reporting-system',
+  title: 'Project reporting system',
+  accent: '#3D4B66',
+  blocks: [
+    {
+      type: 'opener',
+      variant: 'statement',
+      title: 'Six people, one question, six different answers.',
+      intro: 'The brief was a new reporting interface. The real problem was that nobody agreed what the reports were for.',
+    },
+    {
+      type: 'metaRow',
+      items: [
+        { label: 'Role', value: 'Product designer' },
+        { label: 'Sector', value: 'Power systems' },
+        { label: 'Team', value: 'Cross-functional team of eight' },
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Context',
+      paragraphs: [
+        'The company had built up its reporting over years. Finance, data and product teams all used the same system and asked different questions of it. Reports were being produced. Nobody agreed on what they meant.',
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Problem',
+      paragraphs: [
+        'I was brought in to redesign the interface. It took about a week of conversations to see that the interface was not the problem. Finance wanted variance against budget. Data wanted pipeline accuracy. Product wanted engagement signals. All valid, and all incompatible as things stood. This was an alignment problem, and a new interface alone would not solve it.',
+      ],
+    },
+    { type: 'pullQuote', text: 'The problem was not the system. It was the lack of a shared definition of success.' },
+    {
+      type: 'signature',
+      kind: 'questionReveal',
+      heading: '“What does a good week look like?”',
+      items: [
+        'Finance: on plan, with a clean reforecast.',
+        'Data: every pipeline source accurate.',
+        'Product: activation trending up.',
+        'Data, again: no anomalies to chase.',
+        'Finance, again: no surprise variance.',
+        'Product, again: retention holding.',
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Discovery',
+      paragraphs: [
+        'Structured interviews across all three teams were revealing less for what people said they needed than for what they could not agree on when asked the same question. Mapping those answers against the data already in the system showed significant overlap. Nothing was missing. Nobody had agreed what to show first, or why.',
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'System mapping',
+      paragraphs: [
+        'A service map of the whole reporting landscape (where data came from, where it was interpreted, where decisions were made) showed the same numbers being read four different ways before they reached anyone who could act on them.',
+      ],
+    },
+    {
+      type: 'table',
+      heading: 'Decision framework',
+      headers: ['Report', 'Who needs it', 'Decision it enables', 'Minimum data'],
+      rows: [
+        ['Budget variance', 'Finance', 'Whether the business is on plan, and where to reforecast', 'Actuals against budget by period, with the projection'],
+        ['Pipeline health', 'Data', 'Whether the numbers can be trusted, and which source to fix first', 'Pipeline accuracy and anomalies by source'],
+        ['Activation and retention', 'Product', 'Which features and journeys to invest in next', 'Activation and retention signals by user group'],
+      ],
+    },
+    { type: 'beforeAfter', caption: 'The spreadsheets the teams used before, then the new reports screen.' },
+    {
+      type: 'prose',
+      heading: 'Solution',
+      paragraphs: [
+        'Three views built on the same data, each scoped to a team: finance on variance and projection, data on pipeline health and anomalies, product on activation and retention. A glossary sat inside the interface, defining every term at the point of use, so the definition always travelled with the number.',
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Outcome',
+      paragraphs: [
+        'Reporting tools are often treated as infrastructure: necessary and unloved. This one got used. The moment that confirmed it was not a usage figure. It was hearing teams quote the framework itself in meetings to settle what a metric meant.',
+        'The interface mattered less than the agreement it was built on.',
+      ],
+    },
+    {
+      type: 'myRole',
+      text: 'Product designer: research, UX strategy, interaction design and prototyping, in a cross-functional team of eight.',
+      tools: 'Figma, FigJam.',
+    },
+  ],
+};
+
+// ---------------------------------------------------------------------
+// Bible Match
+// ---------------------------------------------------------------------
+const bibleMatch: CaseStudy = {
+  slug: 'bible-match',
+  title: 'Bible Match',
+  accent: '#1E5BB8',
+  blocks: [
+    {
+      type: 'opener',
+      variant: 'imageLed',
+      title: 'Fun enough for kids. Careful enough for parents.',
+      intro: 'Bible Match is a faith-based card game for children aged 6 to 12. I created its characters, brand and everything that went to print.',
+    },
+    {
+      type: 'metaRow',
+      items: [
+        { label: 'Role', value: 'Brand designer and illustrator, solo' },
+        { label: 'Sector', value: 'Children’s education' },
+        { label: 'Format', value: 'Card game, activity book and packaging' },
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Context',
+      paragraphs: [
+        'The game mechanic was already designed. Everything visual had to be built from nothing: the characters, the identity, and the print-ready files for a full launch.',
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Problem',
+      paragraphs: [
+        'Faith content for children tends to fail in one of two ways. Too solemn, and children lose interest. Too casual, and parents stop trusting it. Bible Match had to feel like a real game, competitive and lively, while carrying its subject with care.',
+      ],
+    },
+    { type: 'pullQuote', text: 'The design had to carry the weight of the message without making the message feel heavy.' },
+    {
+      type: 'prose',
+      heading: 'Approach',
+      paragraphs: [
+        'I started with the characters, not the logo. If the characters were right, loveable and clearly different from each other, everything else would have something to hold on to. Six characters, each with its own personality and way of playing, drawing on contemporary illustration and African visual language.',
+      ],
+    },
+    { type: 'gallery', layout: 'masonry', count: 6, heading: 'From sketch to set', caption: 'Rough sketches, refined line work, then final colour. The line-up was tested with children in a play session before sign-off.' },
+    {
+      type: 'prose',
+      heading: 'Brand',
+      paragraphs: [
+        'A wordmark with rounded, friendly letterforms, playful without being babyish. Four primary colours across the set, with rules for how they combine, built to work in print and on screen.',
+      ],
+    },
+    {
+      type: 'signature',
+      kind: 'printScale',
+      heading: 'Print at three scales',
+      body: 'The same card shown at the three proof sizes we printed before locking the specification. Question, answer, difficulty and character all had to read in real play: small hands, quick turns, poor light.',
+    },
+    { type: 'gallery', layout: 'filmstrip', count: 4, heading: 'The finished product', caption: 'Card stacks on a table, cards in the air, and both packs.' },
+    {
+      type: 'statRow',
+      stats: [
+        { value: '500', label: 'units in the first run' },
+        { value: 'Month 3', label: 'reprint needed' },
+        { value: '20,000', label: 'units produced while I managed production' },
+        { value: '100,000', label: 'lifetime production with the overseas print supplier' },
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Outcome',
+      paragraphs: [
+        'The first run of 500 ran out fast enough to need a reprint by the third month. Around 20,000 units were produced while I managed production, and lifetime production with the overseas print supplier has reached about 100,000. The characters have since been carried into digital use.',
+        'The characters did the work. Get them right, and every card, box and page has something to stand on.',
+      ],
+    },
+    {
+      type: 'myRole',
+      text: 'Brand designer and illustrator, solo creative lead: character design, brand identity, the illustration system and print production.',
+      tools: 'Adobe Illustrator, Photoshop.',
+    },
+  ],
+};
+
+// ---------------------------------------------------------------------
+// AlphaGaps
+// ---------------------------------------------------------------------
+const alphagaps: CaseStudy = {
+  slug: 'alphagaps',
+  title: 'AlphaGaps',
+  accent: '#D7264A',
+  blocks: [
+    {
+      type: 'opener',
+      variant: 'imageLed',
+      title: 'The platform had a strong story. It had never been designed as one.',
+      intro: 'A brand and website for AlphaGaps, a venture platform backing early-stage founders across Africa with capital, mentorship and operational support.',
+    },
+    {
+      type: 'metaRow',
+      items: [
+        { label: 'Role', value: 'Brand and product designer' },
+        { label: 'Sector', value: 'Venture capital' },
+        { label: 'Live', value: 'alphagaps.com' },
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Problem',
+      paragraphs: [
+        'The product existed and worked. Its website listed what it offered (funding, network, support) without saying why any of it mattered or who it was for. Founders visiting did not feel seen. Investors visiting did not feel confident.',
+      ],
+    },
+    { type: 'pullQuote', text: 'The problem was not information. It was narrative.' },
+    {
+      type: 'prose',
+      heading: 'Strategy',
+      paragraphs: [
+        'We began with positioning workshops that were business conversations, not brand exercises. Who are we competing with? Where do we win? What do the founders we have backed say about us when we are not in the room? Those answers became the story, and the story became the brief for everything visual.',
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Identity',
+      paragraphs: [
+        'It had to feel rigorous without being cold, African in origin without being decorative, contemporary without chasing trends. A display face with structural confidence, balanced by a plain, working body face. Colours drawn from materials and earth: grounded rather than aspirational.',
+      ],
+    },
+    {
+      type: 'signature',
+      kind: 'threeAudience',
+      heading: 'Three audiences, three doors',
+      items: ['Founders discovering the platform', 'Founders already in the programme', 'Investors weighing the portfolio'],
+      body: 'The homepage speaks to the founder first, then opens clear doors for the others.',
+    },
+    { type: 'gallery', layout: 'masonry', count: 4, caption: 'Homepage, inner pages and the identity applied to pitch decks and event material.' },
+    {
+      type: 'prose',
+      heading: 'Outcome',
+      paragraphs: [
+        'The new site launched at alphagaps.com. In the months after, the enquiries that came in were better aimed: fewer mismatched applications, more founders and capital partners ready for a real conversation. The identity now runs across pitch decks, programme material and events.',
+        'When a company already knows who it is for, the design job is to say it first and say it plainly.',
+      ],
+    },
+    {
+      type: 'myRole',
+      text: 'Brand and product designer: positioning workshops, identity, information architecture and web design.',
+      tools: 'Figma, Adobe Illustrator.',
+    },
+  ],
+};
+
+// ---------------------------------------------------------------------
+// Agency rebrand
+// ---------------------------------------------------------------------
+const agencyRebrand: CaseStudy = {
+  slug: 'agency-rebrand',
+  title: 'A digital transformation consultancy',
+  accent: '#8C9EF5',
+  blocks: [
+    {
+      type: 'opener',
+      variant: 'statement',
+      title: 'In four of five pitches, the client mentioned the brand before seeing the work.',
+      intro: 'A complete rebuild of a digital transformation consultancy’s identity, for its move into AI-led work.',
+    },
+    {
+      type: 'metaRow',
+      items: [
+        { label: 'Role', value: 'Brand designer' },
+        { label: 'Sector', value: 'Consultancy' },
+        { label: 'Deliverables', value: 'Identity, type system, mockup system, guidelines' },
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Challenge',
+      paragraphs: [
+        'The consultancy had seven years of strong delivery behind it, and an identity that had not kept up: a generic wordmark, stock imagery and no system. As it moved into AI-led transformation, the brand was working against it in new business conversations.',
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Discovery',
+      paragraphs: [
+        'We checked the brand against five recent pitches. In four, the prospective client commented on it before the agency had presented any work, and not kindly. The brief stopped being a refresh. It became a rebuild, grounded in what the agency actually did and where it was going.',
+      ],
+    },
+    { type: 'pullQuote', text: 'Agencies that try to own too many colours end up owning none of them.' },
+    {
+      type: 'prose',
+      heading: 'Type',
+      paragraphs: [
+        'A geometric sans for display, with the structure to carry a forward-looking character, paired with a humanist face for long reading: proposals, reports and case studies.',
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Colour',
+      paragraphs: ['Built on contrast, not harmony. A near-black base, one high-chroma accent used sparingly, and a structured range of neutrals doing the supporting work.'],
+    },
+    {
+      type: 'signature',
+      kind: 'mockupSystem',
+      heading: 'The mockup system',
+      body: 'A set of branded device frames and scenes in Figma (laptop, tablet, phone and multi-device), so the team could present client work without breaking NDAs and without needing a designer.',
+    },
+    { type: 'gallery', layout: 'masonry', count: 4, caption: 'Type specimen, palette, the mockup system in use, and the identity across web, decks and social.' },
+    {
+      type: 'prose',
+      heading: 'Outcome',
+      paragraphs: ['The agency used the new brand in its next three pitches and won two. It now runs across the website, pitch decks and social, and the internal team maintains the guidelines themselves.'],
+    },
+    {
+      type: 'reflection',
+      text: 'The website structure was scoped too late. The identity was locked before the information architecture was thought through, so some hierarchy decisions on the site were made in reaction. Structure first, then identity applied to it, would have been the better order.',
+    },
+    {
+      type: 'myRole',
+      text: 'Brand designer: audit, identity, type and colour systems, the mockup system and brand guidelines.',
+      tools: 'Figma, Adobe Illustrator.',
+    },
+  ],
+};
+
+export const caseStudies: CaseStudy[] = [
+  nestwell,
+  liveable,
+  aiWorkbench,
+  stradha,
+  designSystem,
+  raceDay,
+  relocation,
+  reportingSystem,
+  bibleMatch,
+  alphagaps,
+  agencyRebrand,
+];
+
+export function getCaseStudy(slug: string): CaseStudy | undefined {
+  return caseStudies.find((c) => c.slug === slug);
 }
 
-export const stubCaseStudies: StubCaseStudy[] = [
-  { slug: 'liveable', caseNumber: 2 },
-  { slug: 'ai-scoping-workbench', caseNumber: 3 },
-  { slug: 'stradha', caseNumber: 4 },
-  { slug: 'design-system', caseNumber: 5 },
-];
+export const CASE_STUDY_SLUGS = caseStudies.map((c) => c.slug);
 
-export const TOTAL_CASES = 14;
+// The five discs on the TV, in the order they cycle (Player.tsx's
+// goNext) — matches content.ts's getFeaturedProjects() order.
+const FEATURED_CLIP_ORDER = ['nestwell', 'liveable', 'ai-scoping-workbench', 'stradha', 'design-system'];
 
-/** The stopgap "Next case" loop: Nestwell -> Liveable -> AI Workbench -> Stradha -> Design System -> back to Nestwell. */
-export const NEXT_CASE_ORDER = [
-  'nestwell',
-  'liveable',
-  'ai-scoping-workbench',
-  'stradha',
-  'design-system',
-];
+export function nextFeaturedSlug(slug: string): string {
+  const i = FEATURED_CLIP_ORDER.indexOf(slug);
+  return FEATURED_CLIP_ORDER[(i + 1) % FEATURED_CLIP_ORDER.length];
+}
+
+// A case page's own "Next case" block cycles through every slug with a
+// real page, in the locked grid order (content/clayCovers.ts's
+// GRID_ORDER), skipping business-verification, sirjhoe, cd-player,
+// trade-pre-clearance, nestwell-build-log and voice-synced-clip, which
+// have no page.
+export const PAGE_ORDER = GRID_ORDER.filter((slug) => CASE_STUDY_SLUGS.includes(slug));
 
 export function nextCaseSlug(slug: string): string {
-  const i = NEXT_CASE_ORDER.indexOf(slug);
-  return NEXT_CASE_ORDER[(i + 1) % NEXT_CASE_ORDER.length];
+  const i = PAGE_ORDER.indexOf(slug);
+  return PAGE_ORDER[(i + 1) % PAGE_ORDER.length];
 }
