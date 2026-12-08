@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clay covers: Bible Match and Design System</title>
+<style>
+  :root{
+    --page:#141414; --ink:#f2f0ec; --muted:#9a968f;
+    --ease-out:cubic-bezier(.22,1,.36,1);
+    --ease-spring:cubic-bezier(.34,1.45,.52,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--page);color:var(--ink);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Inter,sans-serif;padding:56px 40px 80px}
+  header{max-width:1180px;margin:0 auto 40px}
+  h1{font-size:34px;font-weight:700;letter-spacing:-.02em}
+  header p{color:var(--muted);max-width:640px;margin-top:8px}
+  .grid{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:22px}
+  .tile{background:#1d1d1d;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px}
+  .cover{--c:#2440ff;position:relative;aspect-ratio:1/1;border-radius:12px;overflow:hidden;cursor:pointer;isolation:isolate;
+    background:radial-gradient(85% 75% at 50% 38%,color-mix(in oklab,var(--c) 42%,#0e0e0e) 0%,color-mix(in oklab,var(--c) 24%,#0e0e0e) 55%,color-mix(in oklab,var(--c) 12%,#0e0e0e) 100%)}
+  body.bg-tint .cover{background:color-mix(in srgb,var(--c) 7%,#1a1a1a)}
+  body.bg-none .cover{background:#1a1a1a}
+  .toggle{max-width:1180px;margin:0 auto 22px;display:flex;gap:8px}
+  .toggle button{font:inherit;font-size:13px;color:var(--ink);background:#262626;border:0;border-radius:999px;padding:8px 14px;cursor:pointer}
+  .toggle button[aria-pressed=true]{background:var(--ink);color:#111}
+  .meta{display:flex;justify-content:space-between;font-size:13px;padding:0 4px 4px}
+  .meta span:last-child{color:var(--muted);font:11px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase}
+  .note{max-width:1180px;margin:28px auto 0;color:var(--muted);font-size:13px}
+  /* soft studio light shared by both covers */
+  .cover::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;
+    background:radial-gradient(120% 90% at 30% 12%,rgba(255,255,255,.22),transparent 55%),
+               radial-gradient(90% 70% at 50% 110%,rgba(0,0,0,.18),transparent 60%);
+    mix-blend-mode:soft-light}
+  .grain{position:absolute;inset:0;z-index:6;pointer-events:none;opacity:.07;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+  /* ---------- Bible Match: flip-top pack ---------- */
+  
+  .stage{position:absolute;inset:0;perspective:1400px;perspective-origin:50% 35%}
+  .floor{position:absolute;left:50%;top:79%;width:60%;height:11%;transform:translate(-50%,-50%);
+    background:radial-gradient(closest-side,rgba(2,4,24,.38),rgba(2,4,24,.14) 55%,transparent);filter:blur(6px);z-index:0;transition:transform .7s var(--ease-out),opacity .7s}
+  .pack{position:absolute;left:50%;top:77%;width:0;height:0;transform-style:preserve-3d;
+    transform:scale(.9) rotateX(-18deg) rotateY(-32deg);transition:transform .9s var(--ease-out)}
+  .bm:hover .pack{transform:scale(.9) rotateX(-15deg) rotateY(-26deg)}
+  /* box dimensions: W 150, H 196, D 56 */
+  .face{position:absolute;backface-visibility:hidden}
+  .clay{background:
+      linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 18%),
+      linear-gradient(165deg,#F1F1ED 0%,#E3E3E0 55%,#D7D7D4 100%);
+    box-shadow:inset 0 0 0 1px rgba(70,72,80,.10),inset 0 -10px 18px rgba(70,72,80,.10),inset 0 1px 0 rgba(255,255,255,.9)}
+  .clay.side{background:linear-gradient(180deg,rgba(255,255,255,.35),transparent 20%),linear-gradient(165deg,#D6D6D3,#C4C4C1)}
+  .clay.dark{background:linear-gradient(165deg,#CACAC7,#B8B8B5)}
+  .front{width:150px;height:196px;left:-75px;top:-196px;border-radius:7px 7px 9px 9px;transform:translateZ(28px)}
+  .back{width:150px;height:196px;left:-75px;top:-196px;border-radius:7px;transform:rotateY(180deg) translateZ(28px)}
+  .left{width:56px;height:196px;left:-28px;top:-196px;border-radius:6px;transform:rotateY(-90deg) translateZ(75px)}
+  .right{width:56px;height:196px;left:-28px;top:-196px;border-radius:6px;transform:rotateY(90deg) translateZ(75px)}
+  .bottom{width:150px;height:56px;left:-75px;top:-28px;transform:rotateX(-90deg)}
+  /* inner collar: shorter front panel sitting just inside, the cigarette-pack insert */
+  .collar{width:146px;height:34px;left:-73px;top:-214px;border-radius:5px 5px 0 0;transform:translateZ(25px)}
+  .collar-l{width:50px;height:34px;left:-25px;top:-214px;transform:rotateY(-90deg) translateZ(72px)}
+  .collar-r{width:50px;height:34px;left:-25px;top:-214px;transform:rotateY(90deg) translateZ(72px)}
+  /* lid hinged on the back top edge */
+  .lid{position:absolute;left:0;top:-196px;transform-style:preserve-3d;transform:translateZ(-28px) rotateX(-118deg);transform-origin:0 0 0;transition:transform .8s var(--ease-out)}
+  .bm:hover .lid{transform:translateZ(-28px) rotateX(-128deg)}
+  .lid .l-top{position:absolute;width:150px;height:56px;left:-75px;top:0;border-radius:6px;transform-origin:50% 0;transform:rotateX(90deg)}
+  .lid .l-front{position:absolute;width:150px;height:44px;left:-75px;top:0;border-radius:0 0 7px 7px;transform:translateZ(56px)}
+  .lid .l-left{position:absolute;width:56px;height:44px;left:-75px;top:0;transform-origin:0 0;transform:rotateY(-90deg)}
+  .lid .l-right{position:absolute;width:56px;height:44px;left:75px;top:0;transform-origin:0 0;transform:rotateY(-90deg)}
+  .lid .l-inner{display:none}
+  .mark{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.32em;color:rgba(70,72,80,.42);white-space:nowrap}
+  .emboss{position:absolute;left:50%;top:38%;width:54px;height:54px;transform:translate(-50%,-50%);border-radius:50%;
+    box-shadow:inset 2px 2px 4px rgba(70,72,80,.20),inset -2px -2px 4px rgba(255,255,255,.75)}
+  /* cards */
+  .card{position:absolute;width:126px;height:176px;left:-63px;top:-236px;border-radius:9px;overflow:hidden;
+    background-size:cover;background-position:center;transform-origin:50% 100%;
+    box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 8px 18px rgba(2,4,24,.22);
+    transition:transform .45s var(--ease-out)}
+  .card::after{content:"";position:absolute;inset:0;background:linear-gradient(170deg,rgba(255,255,255,.22),transparent 40%,rgba(0,0,0,.08));border-radius:inherit}
+  .card.a{background-image:url(img/card-isaiah.jpg);transform:translateZ(-6px) translateX(-10px) rotateZ(-3deg)}
+  .card.b{background-image:url(img/card-romans.jpg);transform:translateZ(8px) translateX(10px) rotateZ(2.5deg)}
+  .bm:hover .card{transition:transform .75s var(--ease-spring)}
+  .bm:hover .card.a{transform:translateZ(-6px) translateX(-26px) translateY(-64px) rotateZ(-8deg)}
+  .bm:hover .card.b{transition-delay:.06s;transform:translateZ(8px) translateX(24px) translateY(-88px) rotateZ(6deg)}
+  .bm:hover .floor{transform:translate(-50%,-50%) scale(1.06);opacity:.9}
+
+  /* ---------- Design System: exploded layers ---------- */
+  
+  .ds .stage{perspective:1600px;perspective-origin:50% 20%}
+  .stack{position:absolute;left:50%;top:54%;width:0;height:0;transform-style:preserve-3d;transform:rotateX(58deg) rotateZ(-38deg);transition:transform .9s var(--ease-out)}
+  .slab{position:absolute;left:-110px;top:-80px;width:220px;height:160px;transform-style:preserve-3d;transition:transform .8s var(--ease-spring)}
+  .slab .top{position:absolute;inset:0;border-radius:14px;overflow:hidden;
+    background:linear-gradient(150deg,#F6F6F2,#EAEAE6);box-shadow:inset 0 0 0 1px rgba(60,70,90,.08),inset 0 1px 0 #fff}
+  .slab .edge-s{position:absolute;left:8px;right:8px;bottom:0;height:12px;transform-origin:50% 100%;transform:rotateX(-90deg);background:linear-gradient(180deg,#D1D1CE,#C4C4C2);border-radius:0 0 6px 6px}
+  .slab .edge-e{position:absolute;top:8px;bottom:8px;right:0;width:12px;transform-origin:100% 50%;transform:rotateY(90deg);background:linear-gradient(90deg,#DADAD6,#C9C9C6);border-radius:0 6px 6px 0}
+  .slab.s1{transform:translateZ(0)}
+  .slab.s2{transform:translateZ(22px)}
+  .slab.s3{transform:translateZ(44px)}
+  .ds:hover .slab.s2{transform:translateZ(58px)}
+  .ds:hover .slab.s3{transform:translateZ(116px);transition-delay:.04s}
+  .ds:hover .stack{transform:rotateX(56deg) rotateZ(-34deg)}
+  .ds .shadow{position:absolute;left:50%;top:62%;width:58%;height:30%;transform:translate(-50%,-50%) rotate(-8deg);border-radius:50%;
+    background:radial-gradient(closest-side,rgba(2,4,24,.30),transparent);filter:blur(8px)}
+  /* layer contents */
+  .swatches{position:absolute;inset:18px;display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+  .swatches i{border-radius:5px;display:block}
+  .grid8{position:absolute;inset:0;background-image:linear-gradient(rgba(70,80,100,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(70,80,100,.09) 1px,transparent 1px);background-size:20px 20px}
+  .bp{position:absolute;inset:22px;border:1.5px dashed rgba(70,80,100,.28);border-radius:8px}
+  .bp::before,.bp::after{content:"";position:absolute;top:0;bottom:0;border-left:1.5px dashed rgba(70,80,100,.22)}
+  .bp::before{left:33%} .bp::after{left:66%}
+  .brandfill{position:absolute;inset:0;background:var(--brand,#3A5BD9);opacity:.10;transition:background .5s}
+  .tbl{position:absolute;inset:16px;border-radius:9px;background:#fff;box-shadow:0 1px 2px rgba(2,4,24,.08);overflow:hidden}
+  .tbl .hd{height:24px;background:var(--brand,#3A5BD9);transition:background .5s}
+  .tbl .row{height:21px;margin:0 10px;border-bottom:1px solid #F0F0ED;display:flex;align-items:center;gap:8px}
+  .tbl .row b{display:block;height:6px;border-radius:3px;background:#E1E1DE}
+  .tbl .row b.p{background:var(--brand,#3A5BD9);opacity:.75;transition:background .5s}
+  .lbl{position:absolute;font:600 9px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:rgba(40,50,70,.55);opacity:0;transition:opacity .4s .2s}
+  .ds:hover .lbl{opacity:1}
+
+  /* ---------- shared clay devices ---------- */
+  .dv .stage{perspective:1300px}
+  .ph-wrap{position:absolute;left:50%;top:48%;width:0;height:0;transform-style:preserve-3d;transform:scale(.8)}
+  .phone{position:absolute;left:-78px;top:-162px;width:156px;height:324px;border-radius:32px;
+    background:linear-gradient(160deg,#F2F2EF 0%,#E4E4E1 60%,#D5D5D2 100%);
+    box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(70,72,80,.10),
+      1px 1px 0 #D8D8D4,2px 2px 0 #D2D2CE,3px 3px 0 #CCCCC8,4px 4px 0 #C5C5C3,5px 5px 0 #C0C0BD,6px 6px 0 #BABAB7,
+      14px 22px 30px rgba(2,4,24,.20);
+    transform:rotateY(-24deg) rotateX(12deg) rotateZ(4deg);transition:transform .9s var(--ease-out),box-shadow .9s var(--ease-out)}
+  .phone .scr{position:absolute;inset:7px;border-radius:26px;overflow:hidden;background:#000 center top/cover no-repeat;
+    box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.25)}
+  .phone .scr::after{content:"";position:absolute;inset:0;background:linear-gradient(125deg,rgba(255,255,255,.16),transparent 38%);pointer-events:none}
+  .phone .notch{position:absolute;left:50%;top:13px;width:44px;height:12px;margin-left:-22px;border-radius:8px;background:#0b0b0b;z-index:2}
+  .phone .btn{position:absolute;right:-3px;top:78px;width:3px;height:38px;border-radius:2px;background:#CACAC7}
+  .dv:hover .phone{transform:rotateY(-8deg) rotateX(5deg) rotateZ(0deg) translateY(-10px);
+    box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(70,72,80,.10),1px 1px 0 #D8D8D4,2px 2px 0 #D2D2CE,3px 3px 0 #CCCCC8,4px 4px 0 #C5C5C3,5px 5px 0 #C0C0BD,6px 6px 0 #BABAB7,18px 34px 40px rgba(2,4,24,.18)}
+  .dv .floor2{position:absolute;left:50%;top:84%;width:40%;height:8%;transform:translate(-50%,-50%);border-radius:50%;
+    background:radial-gradient(closest-side,rgba(2,4,24,.30),transparent);filter:blur(7px);transition:transform .9s var(--ease-out),opacity .9s}
+  .dv:hover .floor2{transform:translate(-50%,-50%) scale(.9);opacity:.75}
+  /* two phones variant: back phone */
+  .phone.back{transform:translateZ(-60px) translateX(-62px) translateY(10px) rotateY(-24deg) rotateX(12deg) rotateZ(-6deg);filter:saturate(.95) brightness(.97)}
+  .dv:hover .phone.back{transform:translateZ(-60px) translateX(-92px) translateY(0px) rotateY(-8deg) rotateX(5deg) rotateZ(-8deg)}
+
+  /* laptop */
+  .lt{position:absolute;left:47%;top:66%;width:0;height:0;transform-style:preserve-3d;transform:scale(.78) rotateX(-22deg) rotateY(-30deg);transition:transform 1s var(--ease-out)}
+  .dv:hover .lt{transform:scale(.78) rotateX(-16deg) rotateY(-18deg)}
+  .lt .base{position:absolute;left:-150px;top:-100px;width:300px;height:200px;border-radius:14px;transform:rotateX(90deg);outline:1px solid transparent;
+    background:linear-gradient(170deg,#F0F0EC,#D8D8D5);box-shadow:inset 0 0 0 1px rgba(70,72,80,.12)}
+  .lt .keys{position:absolute;left:22px;right:22px;top:20px;height:92px;border-radius:6px;
+    background:repeating-linear-gradient(90deg,transparent 0 1px,rgba(255,255,255,.0) 1px 18px,rgba(70,72,80,.10) 18px 19px),
+               repeating-linear-gradient(0deg,transparent 0 1px,transparent 1px 17px,rgba(70,72,80,.10) 17px 18px),
+               linear-gradient(#E3E3E0,#DCDCD9);box-shadow:inset 0 1px 2px rgba(70,72,80,.15)}
+  .lt .pad{position:absolute;left:50%;bottom:18px;width:96px;height:58px;margin-left:-48px;border-radius:8px;box-shadow:inset 0 1px 2px rgba(70,72,80,.18),inset 0 -1px 0 rgba(255,255,255,.7)}
+  .lt .front-edge{position:absolute;left:-150px;top:-8px;width:300px;height:9px;border-radius:0 0 10px 10px;transform:translateZ(100px);background:linear-gradient(#D2D2CE,#C2C2BF)}
+  .lt .lid{position:absolute;left:-150px;top:-196px;width:300px;height:196px;border-radius:14px 14px 4px 4px;transform-origin:50% 100%;
+    transform:translateZ(-100px) rotateX(10deg);transition:transform 1s var(--ease-out);
+    background:linear-gradient(170deg,#F2F2EF,#DCDCD9);box-shadow:inset 0 0 0 1px rgba(70,72,80,.12)}
+  .dv:hover .lt .lid{transform:translateZ(-100px) rotateX(4deg)}
+  .lt .lid .scr{position:absolute;inset:9px 9px 14px;border-radius:7px;overflow:hidden;background:#fff center top/cover no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+  .lt .lid .scr::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,rgba(255,255,255,.18),transparent 40%)}
+  .lt .floor3{position:absolute;left:-170px;top:-120px;width:340px;height:240px;transform:rotateX(90deg) translateZ(-2px);border-radius:50%;
+    background:radial-gradient(closest-side,rgba(2,4,24,.28),transparent);filter:blur(10px)}
+
+  /* floating browser window with a long page that scrolls on hover */
+  .bw-wrap{position:absolute;left:46%;top:50%;width:0;height:0;transform-style:preserve-3d;transform:scale(.86) rotateX(14deg) rotateY(-26deg) rotateZ(2deg);transition:transform 1s var(--ease-out)}
+  .dv:hover .bw-wrap{transform:scale(.86) rotateX(8deg) rotateY(-12deg) rotateZ(0deg)}
+  .bw{position:absolute;left:-150px;top:-120px;width:300px;height:240px;border-radius:14px;
+    background:linear-gradient(165deg,#F2F2EF,#DEDEDA);
+    box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(70,72,80,.10),1px 1px 0 #D5D5D2,2px 2px 0 #CECECB,3px 3px 0 #C8C8C5,4px 4px 0 #C0C0BE,16px 26px 34px rgba(2,4,24,.20)}
+  .bw .bar{position:absolute;left:12px;top:10px;display:flex;gap:5px}
+  .bw .bar i{width:7px;height:7px;border-radius:50%;background:#CBCBC7;box-shadow:inset 0 1px 1px rgba(70,72,80,.25)}
+  .bw .url{position:absolute;left:58px;right:58px;top:8px;height:11px;border-radius:6px;box-shadow:inset 0 1px 2px rgba(70,72,80,.18)}
+  .bw .scr{position:absolute;left:8px;right:8px;top:28px;bottom:8px;border-radius:7px;overflow:hidden;background:#fff url(img/scr-liveable-long.jpg) center 0/100% auto no-repeat;
+    transition:background-position 1.2s var(--ease-out)}
+  .dv:hover .bw .scr{background-position:center 38%;transition:background-position 5.5s cubic-bezier(.45,0,.25,1)}
+
+  /* desktop monitor */
+  .mn-wrap{position:absolute;left:48%;top:44%;width:0;height:0;transform-style:preserve-3d;transform:scale(.86) rotateX(6deg) rotateY(-24deg);transition:transform 1s var(--ease-out)}
+  .dv:hover .mn-wrap{transform:scale(.86) rotateX(4deg) rotateY(-10deg)}
+  .mn{position:absolute;left:-150px;top:-112px;width:300px;height:196px;border-radius:14px;
+    background:linear-gradient(165deg,#F2F2EF,#DBDBD8);
+    box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(70,72,80,.10),1px 1px 0 #D5D5D2,2px 2px 0 #CECECB,3px 3px 0 #C8C8C5,4px 4px 0 #C0C0BE,5px 5px 0 #BBBBB8,14px 24px 30px rgba(2,4,24,.16)}
+  .mn .scr{position:absolute;inset:9px 9px 22px;border-radius:6px;overflow:hidden;background:#000 url(img/scr-alphagaps-long.jpg) center 0/100% auto no-repeat;transition:background-position 1.2s var(--ease-out)}
+  .dv:hover .mn .scr{background-position:center 62%;transition:background-position 6s cubic-bezier(.45,0,.25,1)}
+  .mn .chin{position:absolute;left:50%;bottom:7px;width:8px;height:8px;margin-left:-4px;border-radius:50%;box-shadow:inset 1px 1px 2px rgba(70,72,80,.25),inset -1px -1px 1px rgba(255,255,255,.8)}
+  .mn-neck{position:absolute;left:-26px;top:84px;width:52px;height:62px;transform:translateZ(-30px);background:linear-gradient(90deg,#D1D1CE,#E2E2DE 50%,#CACAC7);clip-path:polygon(18% 0,82% 0,100% 100%,0 100%)}
+  .mn-foot{position:absolute;left:-64px;top:140px;width:128px;height:16px;border-radius:50%/60%;transform:translateZ(-30px);background:linear-gradient(180deg,#ECECE8,#C6C6C4);box-shadow:0 1px 0 rgba(70,72,80,.15)}
+  .mn-shadow{position:absolute;left:-120px;top:128px;width:240px;height:60px;border-radius:50%;background:radial-gradient(closest-side,rgba(2,4,24,.28),transparent);filter:blur(8px)}
+  /* two phones fan */
+  .dv.duo .ph-wrap{transform:scale(.74) translateX(26px)}
+  .phone.rear{transform:translateX(-96px) translateY(18px) translateZ(-40px) rotateY(-24deg) rotateX(12deg) rotateZ(-7deg)}
+  .dv:hover .phone.rear{transform:translateX(-142px) translateY(6px) translateZ(-40px) rotateY(-10deg) rotateX(5deg) rotateZ(-10deg)}
+  .lt.lt-back{left:40%;top:60%;transform:scale(.62) rotateX(-20deg) rotateY(-26deg)}
+  .dv:hover .lt.lt-back{transform:scale(.62) rotateX(-16deg) rotateY(-18deg) translateX(-30px)}
+  .ph-wrap.ph-front{left:68%;top:58%;transform:scale(.6) translateZ(80px)}
+  .dv:hover .ph-front .phone{transform:rotateY(-8deg) rotateX(5deg) rotateZ(0deg) translateY(-18px)}
+  .dv.sj .mn-wrap{left:40%;top:44%;transform:scale(.8) rotateX(6deg) rotateY(-22deg)}
+  .dv.sj:hover .mn-wrap{transform:scale(.8) rotateX(4deg) rotateY(-12deg) translateX(-14px)}
+  .dv.sj .mn .scr.sj-desk{background:#fff url(img/scr-sirjhoe-desktop.jpg) center top/cover no-repeat}
+  .dv.sj:hover .mn .scr.sj-desk{background-position:center top}
+  .dv.sj .ph-wrap.ph-front{left:72%;top:60%;transform:scale(.56) translateZ(80px)}
+  /* reporting system: laptop, full screen dashboard */
+  .dv.rp .lt .lid .scr{background:#25252c url(img/scr-reporting.jpg) left top/cover no-repeat}
+  /* agency rebrand: website on a monitor, social on a phone, print on a card */
+  .dv.rb .mn-wrap{left:40%;top:42%;transform:scale(.78) rotateX(6deg) rotateY(-22deg)}
+  .dv.rb:hover .mn-wrap{transform:scale(.78) rotateX(4deg) rotateY(-12deg) translateX(-12px)}
+  .rb-site{background:#B4C2FF!important;padding:14px 16px;color:#111114;font-family:inherit}
+  .rb-site .nav{display:flex;justify-content:space-between;align-items:center}
+  .rb-site .nav i{display:block;width:16px;height:6px;border-radius:2px;background:#111114}
+  .rb-site .nav span{display:flex;gap:6px}.rb-site .nav span b{display:block;width:14px;height:3px;border-radius:2px;background:rgba(17,17,20,.45)}
+  .rb-site h4{margin:16px 0 0;font:600 19px/1.02 inherit;letter-spacing:-.035em;max-width:170px}
+  .rb-site p{margin:8px 0 0;width:120px;height:14px;background:repeating-linear-gradient(180deg,rgba(17,17,20,.28) 0 2px,transparent 2px 5px)}
+  .rb-site .cta{position:absolute;left:16px;bottom:12px;width:44px;height:12px;border-radius:7px;background:#111114}
+  .rb-site .blk{position:absolute;right:-10px;bottom:-14px;width:96px;height:70px;border-radius:8px;background:#111114;transform:rotate(-8deg)}
+  .rb-site .blk::after{content:"";position:absolute;left:12px;top:12px;width:30px;height:6px;border-radius:3px;background:#B4C2FF}
+  .rb-social{background:#fff!important;padding:30px 8px 8px}
+  .rb-social .hd{display:flex;align-items:center;gap:5px;margin:0 2px 6px}
+  .rb-social .hd i{width:14px;height:14px;border-radius:50%;background:#111114;box-shadow:inset 0 0 0 3px #B4C2FF}
+  .rb-social .hd b{width:44px;height:4px;border-radius:2px;background:#D5D5DA}
+  .rb-social .post{height:126px;border-radius:6px;background:#B4C2FF;padding:12px;font:600 17px/1 inherit;letter-spacing:-.03em;color:#111114}
+  .rb-social .post.dk{background:#111114;color:#B4C2FF;margin-top:8px;height:110px}
+  .card-biz-wrap{position:absolute;left:29%;top:68%;width:0;height:0;transform-style:preserve-3d;transform:translateZ(110px)}
+  .card-biz{position:absolute;left:-66px;top:-40px;width:132px;height:80px;border-radius:6px;background:#111114;
+    box-shadow:1px 1px 0 #2a2a30,2px 2px 0 #26262b,12px 18px 22px rgba(2,4,24,.28);
+    transform:rotateX(48deg) rotateZ(-18deg);transition:transform 1s var(--ease-out)}
+  .card-biz::before{content:"";position:absolute;left:12px;top:12px;width:18px;height:7px;border-radius:2px;background:#B4C2FF}
+  .card-biz::after{content:"";position:absolute;left:12px;bottom:12px;width:58px;height:14px;background:repeating-linear-gradient(180deg,rgba(180,194,255,.55) 0 2px,transparent 2px 6px)}
+  .dv.rb:hover .card-biz{transform:rotateX(30deg) rotateZ(-8deg) translateY(-14px)}
+  .dv.rb .ph-wrap.ph-front{left:72%;top:60%;transform:scale(.56) translateZ(80px)}
+  .dv.nw .mn .scr.nw-desk{background:#f6f5f1 url(img/scr-nestwell-desk.jpg) left top/cover no-repeat}
+  .dv.nw:hover .mn .scr.nw-desk{background-position:left top}
+  /* masonry preview: three columns filled row by row, like the live grid */
+  .mz{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:22px;align-items:start}
+  .mz .col{display:flex;flex-direction:column;gap:22px;min-width:0}
+  .mz .cover.shape-w{aspect-ratio:4/3}.mz .cover.shape-t{aspect-ratio:3/4}
+  .mz .cover.shape-w .stage{transform:scale(.8);transform-origin:50% 46%}
+  .mz .cover.shape-t .stage{transform:scale(1.04)}
+  .mz .stub{display:flex;align-items:center;justify-content:center;color:var(--muted);font:12px/1.4 ui-monospace,Menlo,monospace;text-align:center;padding:20px;background:#1a1a1a!important}
+  .mz .shape-tag{font:10px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:var(--muted)}
+  @media (max-width:760px){.mz{grid-template-columns:repeat(2,1fr)}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body class="bg-tint">
+<header>
+  <h1>Clay covers, full set</h1>
+  <p>Thirteen covers at grid size. The five featured case studies come first, then the other projects. Hover each one.</p>
+</header>
+<div class="toggle" role="group" aria-label="Cover background"><button aria-pressed="false" data-bg="">Dark variant</button><button aria-pressed="true" data-bg="bg-tint">7% tint (chosen)</button><button aria-pressed="false" data-bg="bg-none">No background</button></div>
+
+<h2 style="max-width:1180px;margin:48px auto 6px;font-size:22px;letter-spacing:-.01em">As it sits in the grid</h2>
+<p style="max-width:1180px;margin:0 auto 18px;color:var(--muted,#6b6b6b);font-size:14px">The live masonry: three columns, each tile's height set by its shape. Wide 4:3 for laptops, monitors and the browser; tall 3:4 for phones and the Bible Match pack; square for the mixed compositions. Order runs across rows and is locked: the first row is work the visitor has not seen on the TV, and the featured five are spread from the second row down. Grey tiles are the existing snippets and the compliance app, which keep their current covers.</p>
+<div class="mz" id="mz"><div class="col"></div><div class="col"></div><div class="col"></div></div>
+<h2 style="max-width:1180px;margin:48px auto 6px;font-size:22px;letter-spacing:-.01em">Featured: the five with a disc</h2>
+<p style="max-width:1180px;margin:0 auto 18px;color:var(--muted,#6b6b6b);font-size:14px">These also sit on the TV in My work. In the grid they link to the case page, where the clip plays.</p>
+<div class="grid">
+  <div class="tile"><div class="cover dv nw" style="--c:#8A6A45"><div class="stage">
+    <div class="mn-wrap"><div class="mn-shadow"></div><div class="mn-foot"></div><div class="mn-neck"></div><div class="mn"><div class="scr nw-desk"></div><div class="chin"></div></div></div></div><div class="grain"></div></div>
+    <div class="meta"><span>Nestwell</span><span>Built and shipped</span></div></div>
+  <div class="tile"><div class="cover dv" style="--c:#78B4CC"><div class="stage"><div class="floor2"></div>
+    <div class="bw-wrap"><div class="bw"><div class="bar"><i></i><i></i><i></i></div><div class="url"></div><div class="scr"></div></div></div></div><div class="grain"></div></div>
+    <div class="meta"><span>Liveable Lagos</span><span>Project</span></div></div>
+  <div class="tile"><div class="cover dv" style="--c:#5B3FE0"><div class="stage">
+    <div class="lt"><div class="floor3"></div><div class="base"><div class="keys"></div><div class="pad"></div></div>
+    <div class="lid"><div class="scr" style="background-image:url(img/scr-aiwb.jpg)"></div></div></div></div><div class="grain"></div></div>
+    <div class="meta"><span>AI Workbench</span><span>Project</span></div></div>
+
+  <div class="tile"><div class="cover dv" style="--c:#1F5C45"><div class="stage"><div class="floor2"></div>
+    <div class="lt lt-back"><div class="floor3"></div><div class="base"><div class="keys"></div><div class="pad"></div></div>
+    <div class="lid"><div class="scr" style="background-image:url(img/scr-stradha-orders.jpg)"></div></div></div>
+    <div class="ph-wrap ph-front"><div class="phone"><div class="btn"></div><div class="scr" style="background-image:url(img/scr-stradha-home.jpg);background-color:#fff"></div></div></div></div><div class="grain"></div></div>
+    <div class="meta"><span>Dining pre-order</span><span>Project</span></div></div>
+
+  <div class="tile">
+    <div class="cover ds" aria-label="Design system layers" style="--c:#8A8F98">
+      <div class="stage">
+        <div class="shadow"></div>
+        <div class="stack">
+          <div class="slab s1"><div class="top"><div class="swatches" id="sw"></div></div><div class="edge-s"></div><div class="edge-e"></div></div>
+          <div class="slab s2"><div class="top"><div class="brandfill"></div><div class="grid8"></div></div><div class="edge-s"></div><div class="edge-e"></div></div>
+          <div class="slab s3"><div class="top"><div class="bp"></div><div class="tbl"><div class="hd"></div>
+            <div class="row"><b class="p" style="width:22%"></b><b style="width:40%"></b><b style="width:18%"></b></div>
+            <div class="row"><b style="width:30%"></b><b style="width:28%"></b><b class="p" style="width:16%"></b></div>
+            <div class="row"><b class="p" style="width:18%"></b><b style="width:36%"></b><b style="width:20%"></b></div>
+            <div class="row"><b style="width:26%"></b><b style="width:30%"></b><b style="width:22%"></b></div>
+          </div></div><div class="edge-s"></div><div class="edge-e"></div></div>
+        </div>
+      </div>
+      <div class="grain"></div>
+    </div>
+    <div class="meta"><span>Multi-brand design system</span><span>Project</span></div>
+  </div>
+</div>
+<h2 style="max-width:1180px;margin:48px auto 6px;font-size:22px;letter-spacing:-.01em">Other projects</h2>
+<p style="max-width:1180px;margin:0 auto 18px;color:var(--muted,#6b6b6b);font-size:14px">Pages for Bible Match, race day, relocation, reporting, AlphaGaps and the rebrand. Business verification and Sirjhoe stay tiles.</p>
+<div class="grid">
+  <div class="tile">
+    <div class="cover bm" aria-label="Bible Match card pack" style="--c:#1E5BB8">
+      <div class="stage">
+        <div class="floor"></div>
+        <div class="pack">
+          <div class="face bottom clay dark"></div>
+          <div class="face back clay side"></div>
+          <div class="face left clay side"></div>
+          <div class="lid">
+            <div class="l-inner clay dark"></div>
+            <div class="l-top clay"></div>
+            
+            
+            <div class="l-front clay"></div>
+          </div>
+          <div class="card a"></div>
+          <div class="card b"></div>
+          <div class="face collar-l clay dark"></div>
+          <div class="face collar clay dark"></div>
+          <div class="face right clay side"></div>
+          <div class="face front clay"><div class="emboss"></div><div class="mark">BIBLE MATCH</div></div>
+        </div>
+      </div>
+      <div class="grain"></div>
+    </div>
+    <div class="meta"><span>Bible Match</span><span>Illustration</span></div>
+  </div>
+
+  <div class="tile"><div class="cover dv" style="--c:#E8613C"><div class="stage"><div class="floor2"></div>
+    <div class="ph-wrap"><div class="phone"><div class="btn"></div><div class="scr" style="background-image:url(img/scr-raceday.jpg)"></div></div></div></div><div class="grain"></div></div>
+    <div class="meta"><span>Race day companion app</span><span>Project</span></div></div>
+
+  <div class="tile"><div class="cover dv" style="--c:#5B4FC4"><div class="stage"><div class="floor2"></div>
+    <div class="ph-wrap"><div class="phone"><div class="btn"></div><div class="scr" style="background-image:url(img/scr-relocation-home.jpg)"></div></div></div></div><div class="grain"></div></div>
+    <div class="meta"><span>Employee relocation platform</span><span>Project</span></div></div>
+
+  <div class="tile"><div class="cover dv rp" style="--c:#3D4B66"><div class="stage">
+    <div class="lt"><div class="floor3"></div><div class="base"><div class="keys"></div><div class="pad"></div></div>
+    <div class="lid"><div class="scr"></div></div></div></div><div class="grain"></div></div>
+    <div class="meta"><span>Project reporting system</span><span>Project</span></div></div>
+  <div class="tile"><div class="cover dv" style="--c:#D7264A"><div class="stage">
+    <div class="mn-wrap"><div class="mn-shadow"></div><div class="mn-foot"></div><div class="mn-neck"></div><div class="mn"><div class="scr"></div><div class="chin"></div></div></div></div><div class="grain"></div></div>
+    <div class="meta"><span>AlphaGaps</span><span>Project</span></div></div>
+
+  <div class="tile"><div class="cover dv rb" style="--c:#8C9EF5"><div class="stage">
+    <div class="mn-wrap"><div class="mn-shadow"></div><div class="mn-foot"></div><div class="mn-neck"></div><div class="mn"><div class="scr rb-site"><div class="nav"><i></i><span><b></b><b></b><b></b></span></div><h4>Transform your organisation, with technology</h4><p></p><div class="cta"></div><div class="blk"></div></div><div class="chin"></div></div></div>
+    <div class="ph-wrap ph-front"><div class="phone"><div class="btn"></div><div class="scr rb-social"><div class="hd"><i></i><b></b></div><div class="post">What&rsquo;s new</div><div class="post dk">Why we&rsquo;re different</div></div></div></div>
+    <div class="card-biz-wrap"><div class="card-biz"></div></div></div><div class="grain"></div></div>
+    <div class="meta"><span>A digital transformation consultancy</span><span>Project</span></div></div>
+  <div class="tile"><div class="cover dv duo" style="--c:#2B5F95"><div class="stage"><div class="floor2"></div>
+    <div class="ph-wrap"><div class="phone rear"><div class="btn"></div><div class="scr" style="background-image:url(img/scr-cbp-flow.jpg)"></div></div>
+    <div class="phone"><div class="btn"></div><div class="scr" style="background-image:url(img/scr-cbp-done.jpg)"></div></div></div></div><div class="grain"></div></div>
+    <div class="meta"><span>Business verification</span><span>Project</span></div></div>
+  <div class="tile"><div class="cover dv sj" style="--c:#F3E6C8"><div class="stage">
+    <div class="mn-wrap"><div class="mn-shadow"></div><div class="mn-foot"></div><div class="mn-neck"></div><div class="mn"><div class="scr sj-desk"></div><div class="chin"></div></div></div>
+    <div class="ph-wrap ph-front"><div class="phone"><div class="btn"></div><div class="scr" style="background-image:url(img/scr-sirjhoe-product.jpg)"></div></div></div></div><div class="grain"></div></div>
+    <div class="meta"><span>Sirjhoe, Shopify build</span><span>Snippet</span></div></div>
+</div>
+<p class="note">Card faces are flattened from the product photos for this round. For the build, export them from the original print files at 2x.</p>
+
+<script>
+  // primitive swatches
+  const sw=document.getElementById('sw');
+  ['#E9ECF1','#CBD3E1','#94A6C6','#5B74A3','#34496F','#1D2B45',
+   '#F3EDE4','#E2D2BC','#C7A985','#9C7651','#6E4F33','#3F2C1D',
+   '#E8F1EC','#C6DECF','#8FBDA0','#579872','#336B4D','#1C3F2D'].forEach(c=>{const i=document.createElement('i');i.style.background=c;sw.appendChild(i)});
+  // brand cycling on hover: three invented brands
+  const ds=document.querySelector('.ds');const brands=['#3A5BD9','#0F8A6B','#C2453A'];let t,k=0;
+  const set=c=>ds.style.setProperty('--brand',c);
+  ds.addEventListener('mouseenter',()=>{clearInterval(t);t=setInterval(()=>{k=(k+1)%brands.length;set(brands[k])},900)});
+  ds.addEventListener('mouseleave',()=>{clearInterval(t);k=0;set(brands[0])});
+  document.querySelectorAll('.toggle button').forEach(b=>b.addEventListener('click',()=>{document.body.className=b.dataset.bg;document.querySelectorAll('.toggle button').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
+
+  // masonry preview: clone covers into three columns, round robin
+  (function(){
+    const order=[['Project reporting system','w'],['Bible Match','t'],['Employee relocation platform','t'],
+      ['Nestwell','w'],['A digital transformation consultancy','s'],['AlphaGaps','w'],
+      ['Race day companion app','t'],['AI Workbench','w'],['Business verification','t'],
+      ['Liveable Lagos','w'],['Dining pre-order','s'],['Multi-brand design system','s'],
+      ['Sirjhoe, Shopify build','s'],['#The CD player (snippet)','s'],['#Compliance pre-clearance app','t'],['#Nestwell build log (snippet)','w'],['#Voice-synced motion clip (snippet)','w']];
+    const byName={};document.querySelectorAll('.grid .tile').forEach(t=>{const n=t.querySelector('.meta span');if(n)byName[n.textContent.trim()]=t});
+    const cols=document.querySelectorAll('#mz .col');
+    order.forEach(([n,sh],i)=>{let tile;
+      if(n[0]==='#'){tile=document.createElement('div');tile.className='tile';tile.innerHTML='<div class="cover stub shape-'+sh+'">Existing cover<br>'+n.slice(1)+'</div><div class="meta"><span>'+n.slice(1)+'</span><span class="shape-tag">'+({w:'WIDE 4:3',t:'TALL 3:4',s:'SQUARE'})[sh]+'</span></div>'}
+      else{tile=byName[n].cloneNode(true);const c=tile.querySelector('.cover');c.classList.add('shape-'+sh);
+
+        tile.querySelector('.meta span:last-child').textContent=({w:'WIDE 4:3',t:'TALL 3:4',s:'SQUARE'})[sh];tile.querySelector('.meta span:last-child').className='shape-tag'}
+      cols[i%3].appendChild(tile)});
+  })();
+</script>
+</body>
+</html>
