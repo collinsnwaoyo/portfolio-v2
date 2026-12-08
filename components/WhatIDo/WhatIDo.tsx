@@ -217,9 +217,9 @@ export default function WhatIDo() {
           <p className={styles.columnBody}>
             Y Combinator final-round shortlist
             <br />
-            300+ listings in a startup&rsquo;s first month
+            300+ sign-ups in a startup&rsquo;s first month
             <br />
-            100,000 Bible Match units sold
+            100,000 Bible Match units produced
             <br />
             20+ client products since 2021
           </p>

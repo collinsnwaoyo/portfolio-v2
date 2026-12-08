@@ -102,7 +102,7 @@ export const projects: Project[] = [
   {
     slug: 'bible-match',
     title: 'Bible Match',
-    outcome: '100,000 units sold',
+    outcome: '100,000 units produced',
     kind: 'illustration',
     confidentiality: 'public',
     cover: { variant: 'text', label: 'Bible Match illustration' },
@@ -146,7 +146,7 @@ export const projects: Project[] = [
     slug: 'liveable',
     title: 'Liveable Lagos',
     shortTitle: 'Liveable',
-    outcome: '300+ listings in month one',
+    outcome: '300+ sign-ups in month one',
     kind: 'project',
     featured: 2,
     confidentiality: 'public',
