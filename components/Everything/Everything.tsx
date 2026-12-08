@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import styles from './Everything.module.css';
 import { getGridProjects, getProjectCounts, type ProjectKind } from '../../content/content';
-import { nestwellCaseStudy, stubCaseStudies } from '../../content/caseStudies';
+import { CASE_STUDY_SLUGS } from '../../content/caseStudies';
+import { clayCovers, keptCoverShapes } from '../../content/clayCovers';
+import ClayCover from '../MyWork/clay/ClayCover';
 import DeviceCover, { LockTag } from './DeviceCover';
 import { ThemeKey } from '../../motion/state';
 
@@ -12,7 +14,7 @@ type Filter = 'all' | ProjectKind;
 
 // Only projects with a built case study page get a real link; the rest
 // stay as inert placeholder tiles until their own page exists.
-const HAS_CASE_STUDY = new Set([nestwellCaseStudy.slug, ...stubCaseStudies.map((s) => s.slug)]);
+const HAS_CASE_STUDY = new Set(CASE_STUDY_SLUGS);
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -84,11 +86,13 @@ export default function Everything() {
               : project.kind.toUpperCase();
 
           const hasCaseStudy = HAS_CASE_STUDY.has(project.slug);
+          const clayConfig = clayCovers[project.slug];
+          const shape = clayConfig?.shape ?? keptCoverShapes[project.slug] ?? 'square';
           const content = (
             <>
-              <span className={styles.tileCover} data-cover={project.cover.variant}>
+              <span className={styles.tileCover} data-shape={shape}>
                 <span className={styles.tileCoverInner} data-anim="tile-cover">
-                  <DeviceCover project={project} />
+                  {clayConfig ? <ClayCover config={clayConfig} /> : <DeviceCover project={project} />}
                 </span>
                 <LockTag confidentiality={project.confidentiality} />
                 {hasCaseStudy ? (

@@ -94,17 +94,23 @@
   font-weight: 500;
 }
 
+/* Row-major masonry (build brief, "Covers"): a plain 3-column grid deals
+   tile i into column i mod 3 and row i div 3 by construction — DOM order
+   is already the locked reading order (content/clayCovers.ts's
+   GRID_ORDER), so no JS dealing or span measurement is needed. Each
+   row's height still comes from its tallest tile's own aspect ratio
+   (grid-auto-rows defaults to auto), not a fixed box every tile is
+   forced into. */
 .grid {
-  columns: 3;
-  column-gap: 18px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
 .tile {
-  break-inside: avoid;
-  margin-bottom: 18px;
   transition: opacity 400ms ease;
 }
 
@@ -151,14 +157,16 @@
   transition: transform 300ms cubic-bezier(0.215, 0.61, 0.355, 1);
 }
 
-.tileCover[data-cover='phone'] {
+.tileCover[data-shape='wide'] {
+  aspect-ratio: 4 / 3;
+}
+
+.tileCover[data-shape='tall'] {
   aspect-ratio: 3 / 4;
 }
 
-.tileCover[data-cover='browser'],
-.tileCover[data-cover='terminal'],
-.tileCover[data-cover='image'] {
-  aspect-ratio: 4 / 3;
+.tileCover[data-shape='square'] {
+  aspect-ratio: 1 / 1;
 }
 
 /* The hover ring: an inset box-shadow on a pseudo-element above the
@@ -455,12 +463,8 @@
   }
 
   .grid {
-    columns: 2;
-    column-gap: 12px;
-  }
-
-  .tile {
-    margin-bottom: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 
   .tileCover {

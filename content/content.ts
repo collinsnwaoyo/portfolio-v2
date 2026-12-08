@@ -1,3 +1,5 @@
+import { GRID_ORDER } from './clayCovers';
+
 export type Confidentiality = 'public' | 'anonymised' | 'internal';
 export type ProjectKind = 'project' | 'snippet' | 'illustration';
 export type CoverVariant = 'browser' | 'phone' | 'tilted' | 'disc' | 'terminal' | 'text' | 'image';
@@ -36,6 +38,7 @@ export const projects: Project[] = [
     featured: 1,
     confidentiality: 'public',
     cover: { variant: 'browser', image: '/images/nestwell-dashboard.jpg' },
+    liveUrl: 'https://nestwell-mocha.vercel.app',
     discImage: '/images/discs/nestwell.webp',
   },
   {
@@ -111,7 +114,7 @@ export const projects: Project[] = [
     slug: 'design-system',
     title: 'Multi-brand design system',
     shortTitle: 'Design System',
-    outcome: 'Feature work about 35% faster',
+    outcome: 'Two client products, one token system',
     kind: 'project',
     featured: 5,
     confidentiality: 'anonymised',
@@ -146,12 +149,38 @@ export const projects: Project[] = [
     slug: 'liveable',
     title: 'Liveable Lagos',
     shortTitle: 'Liveable',
-    outcome: '300+ sign-ups in month one',
+    outcome: '300+ people signed up',
     kind: 'project',
     featured: 2,
     confidentiality: 'public',
     cover: { variant: 'tilted', bg: '#E4EFE7', label: 'Liveable listings' },
     discImage: '/images/discs/liveable.webp',
+  },
+  {
+    slug: 'alphagaps',
+    title: 'AlphaGaps',
+    outcome: 'Brand and site live at alphagaps.com',
+    kind: 'project',
+    confidentiality: 'public',
+    liveUrl: 'https://alphagaps.com',
+    cover: { variant: 'image', label: 'AlphaGaps' },
+  },
+  {
+    slug: 'agency-rebrand',
+    title: 'A digital transformation consultancy',
+    shortTitle: 'Agency rebrand',
+    outcome: 'New identity, used in the next pitches',
+    kind: 'project',
+    confidentiality: 'anonymised',
+    cover: { variant: 'image', label: 'Agency rebrand' },
+  },
+  {
+    slug: 'reporting-system',
+    title: 'Project reporting system',
+    outcome: 'Three team-scoped reporting views',
+    kind: 'project',
+    confidentiality: 'anonymised',
+    cover: { variant: 'image', label: 'Project reporting system' },
   },
 ];
 
@@ -161,12 +190,11 @@ export function getFeaturedProjects(): Project[] {
     .sort((a, b) => a.featured - b.featured);
 }
 
-// The Everything grid: the five featured projects first, in that order,
-// then everything else in its declared order.
+// The Everything grid, in the masonry order locked 8 December
+// (content/clayCovers.ts's GRID_ORDER) — row by row, not featured-first.
 export function getGridProjects(): Project[] {
-  const featured = getFeaturedProjects();
-  const rest = projects.filter((p) => typeof p.featured !== 'number');
-  return [...featured, ...rest];
+  const bySlug = new Map(projects.map((p) => [p.slug, p]));
+  return GRID_ORDER.map((slug) => bySlug.get(slug)).filter((p): p is Project => !!p);
 }
 
 export function getProjectCounts() {
