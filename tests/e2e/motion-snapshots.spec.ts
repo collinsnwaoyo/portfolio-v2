@@ -99,10 +99,10 @@ test('snapshot: hero', async ({ page }) => {
 
 test('snapshot: My work', async ({ page }) => {
   await landOn(page, '#work');
-  // The TV plays a live, time-driven clip (NestwellClip's own rAF loop,
-  // not a CSS animation Playwright's animation-freezing can stop), so its
-  // pixels never settle — mask it out. This snapshot is for the section's
-  // layout (header, disc row, spacing), not the clip's own content.
+  // The TV plays a live <video> (VideoClip), not a CSS animation
+  // Playwright's animation-freezing can stop, so its pixels never settle —
+  // mask it out. This snapshot is for the section's layout (header, disc
+  // row, spacing), not the clip's own content.
   await expect(page).toHaveScreenshot('my-work.png', {
     fullPage: false,
     mask: [page.locator('#work [class*="tvWrap"]')],

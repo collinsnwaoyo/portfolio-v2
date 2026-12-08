@@ -67,50 +67,6 @@ test('B: a card never sits at a mid-flight opacity after both its entrance and e
   expect(offenders).toEqual([]);
 });
 
-// ---- F. NestwellClip's camera system never touches anything outside its own canvas ----
-
-test('F: the clip\'s rAF-driven camera never writes inline styles outside its own screen element', async ({
-  page,
-}) => {
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Skip intro' }).click().catch(() => {});
-  await page.locator('#work').scrollIntoViewIfNeeded();
-
-  const outsideWrites = await page.evaluate(async () => {
-    // Scope to the TV placement's own root, not document.body — MyWork's
-    // disc row and the rest of the page sit entirely outside this root, so
-    // nothing there can ever be mistaken for a camera-system write. The
-    // caption band (Player.tsx's captionsRef) is a documented, deliberate
-    // exception: NestwellClip.render() writes into it directly because the
-    // caller places it outside the picture on purpose (see NestwellClip.tsx's
-    // own comment on captionsRef) — it's a caption concern, not the camera.
-    const tvRoot = document.querySelector('#work [class*="tvWrap"]') ?? document.querySelector('#work');
-    const screenEl = document.querySelector('#work [class*="screen"]');
-    const captionsEl = document.querySelector('#work [class*="captionText"]');
-    if (!tvRoot || !screenEl) return ['setup-failed: tvRoot or screenEl not found'];
-
-    const offenders = new Set<string>();
-    const observer = new MutationObserver((mutations) => {
-      for (const m of mutations) {
-        const target = m.target as HTMLElement;
-        if (screenEl.contains(target)) continue;
-        if (captionsEl && (target === captionsEl || captionsEl.contains(target))) continue;
-        offenders.add(target.tagName + '.' + target.className);
-      }
-    });
-    observer.observe(tvRoot, {
-      attributes: true,
-      attributeFilter: ['style', 'class'],
-      subtree: true,
-    });
-    await new Promise((r) => setTimeout(r, 1500));
-    observer.disconnect();
-    return Array.from(offenders);
-  });
-
-  expect(outsideWrites).toEqual([]);
-});
-
 // ---- G. An instant jump past every reveal target still reveals all of them ----
 // Not one of MOTION_AUDIT.md's original six — found while producing Part
 // 3's approval recording. ScrollTrigger (plain create and batch alike)

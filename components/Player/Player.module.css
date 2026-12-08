@@ -421,7 +421,7 @@
    skips backward" the moment it resumes after a pause. Pausing simply
    freezes it exactly where it is; nothing else ever touches its transform.
    playerDiscStripItem — fully separate from MyWork's .myworkDiscCase/
-   .myworkDiscSpinner and NestwellClip's .clipDisc (Part 3, Step 4). */
+   .myworkDiscSpinner (Part 3, Step 4). */
 .playerDiscStripItem {
   flex: 0 0 auto;
   width: 52px;

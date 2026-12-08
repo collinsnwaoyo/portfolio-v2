@@ -48,8 +48,7 @@ const DiscCase = memo(function DiscCase({
       />
       {/* Outer: position, hover slide-out. Inner: spin, pure CSS, and
           nothing else ever touches its transform — see MyWork.module.css.
-          Fully separate from NestwellClip's .clipDisc and Player's
-          .playerDiscStripItem (Part 3, Step 4). */}
+          Fully separate from Player's .playerDiscStripItem (Part 3, Step 4). */}
       <span className={styles.myworkDiscImgOuter}>
         <img
           src={asset(discImage)}
