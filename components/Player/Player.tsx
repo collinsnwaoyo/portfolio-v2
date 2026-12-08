@@ -3,19 +3,27 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import styles from './Player.module.css';
-import NestwellClip, { type ClipHandle } from '../Clip/NestwellClip';
-import { nestwellCaseStudy, nextCaseSlug } from '../../content/caseStudies';
+import VideoClip, { type ClipHandle } from '../Clip/VideoClip';
+import { getClip } from '../../content/clipCaptions';
+import { nextFeaturedSlug } from '../../content/caseStudies';
 import { getFeaturedProjects } from '../../content/content';
 import { asset } from '../../lib/paths';
 
 export type PlayerPlacement = 'tv' | 'dialog' | 'mobile';
 
 export interface PlayerHandle {
-  unmuteAndPlay: () => void;
+  /** Switches the active clip (if different from what's already playing)
+   * and starts it unmuted — the single imperative entry point a disc
+   * click or a case page's "Play the clip" button uses. */
+  playSlug: (slug: string) => void;
 }
 
 interface PlayerProps {
   placement: PlayerPlacement;
+  /** Which case's clip this placement starts on. For 'dialog' this is the
+   * only clip it ever plays; 'tv' and 'mobile' can switch via their own
+   * disc row. */
+  caseSlug: string;
   open?: boolean;
   onClose?: () => void;
   startWithSound?: boolean;
@@ -35,7 +43,7 @@ function useIsNarrowViewport() {
 }
 
 const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
-  { placement, open = true, onClose, startWithSound = false, onPlayingChange },
+  { placement, caseSlug, open = true, onClose, startWithSound = false, onPlayingChange },
   ref
 ) {
   const router = useRouter();
@@ -43,6 +51,7 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
   const rootRef = useRef<HTMLDivElement>(null);
   const captionsRef = useRef<HTMLDivElement>(null);
   const discStripRef = useRef<HTMLButtonElement>(null);
+  const [activeSlug, setActiveSlug] = useState(caseSlug);
   const [muted, setMuted] = useState(!startWithSound);
   const [playing, setPlaying] = useState(false);
   const [ended, setEnded] = useState(false);
@@ -51,6 +60,14 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
   const unmuteLoadingRef = useRef(false);
   unmuteLoadingRef.current = unmuteLoading;
   const isNarrow = useIsNarrowViewport();
+
+  // A 'dialog'/'mobile' placement reopening for a different case (a new
+  // slug prop) always snaps back to that case's own clip.
+  useEffect(() => {
+    if (placement !== 'tv') setActiveSlug(caseSlug);
+  }, [caseSlug, placement]);
+
+  const clip = getClip(activeSlug) ?? getClip(caseSlug);
 
   useEffect(() => {
     onPlayingChange?.(playing);
@@ -71,29 +88,33 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
     placement === 'mobile' ? 'portrait' : placement === 'tv' ? 'landscape' : isNarrow ? 'portrait' : 'landscape';
 
   // The mobile placement is the phone-only full-screen player: on a desktop
-  // viewport the TV placement handles ?play=nestwell instead.
+  // viewport the TV placement handles ?play=<slug> instead.
   const effectiveOpen = placement === 'mobile' ? open && isNarrow : open;
 
   useImperativeHandle(
     ref,
     () => ({
-      unmuteAndPlay() {
-        if (ended) {
+      playSlug(slug: string) {
+        if (slug === activeSlug) {
           clipRef.current?.restart();
           setEnded(false);
+          setMuted(false);
+          setPlaying(true);
+          return;
         }
+        setActiveSlug(slug);
+        setEnded(false);
         setMuted(false);
         setPlaying(true);
       },
     }),
-    [ended]
+    [activeSlug]
   );
 
-  // TV: starts fetching the voice track (preload="auto") once My work is
-  // within one viewport of scrolling into view — well before the power-on
-  // autoplay below needs it — so that by the time anyone can unmute it,
-  // it's already buffered rather than just starting to load. Never on
-  // first load: this only fires once the section is actually close.
+  // TV: starts fetching the clip (preload="auto") once My work is within
+  // one viewport of scrolling into view — well before the power-on
+  // autoplay below needs it — so that by the time anyone can see it, it's
+  // already buffered rather than just starting to load.
   useEffect(() => {
     if (placement !== 'tv') return;
     const el = rootRef.current;
@@ -101,7 +122,7 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
     const io = new IntersectionObserver(
       () => {
         io.disconnect();
-        clipRef.current?.preloadAudio();
+        clipRef.current?.preload();
       },
       { rootMargin: '0px 0px 100% 0px' }
     );
@@ -109,10 +130,9 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
     return () => io.disconnect();
   }, [placement]);
 
-  // If an unmute was requested before the audio could play, this fires the
-  // moment it becomes ready and finishes the job — continuing from
-  // whatever the clip's current time already is, never restarting it.
-  function handleAudioCanPlay() {
+  // If an unmute was requested before the clip could play, this fires the
+  // moment it becomes ready and finishes the job.
+  function handleCanPlay() {
     if (unmuteLoadingRef.current) {
       setUnmuteLoading(false);
       setMuted(false);
@@ -162,7 +182,7 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
     } else {
       setPlaying(false);
     }
-  }, [effectiveOpen, placement]);
+  }, [effectiveOpen, placement, activeSlug]);
 
   // Focus trap + Escape for dialog / mobile.
   useEffect(() => {
@@ -201,11 +221,11 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
     if (muted) {
       // Unmuting: the clip is already playing (muted) in sync, so this is
       // ever only flipping `.muted` on that live element — instant, no
-      // restart — unless the audio itself isn't ready yet, in which case
+      // restart — unless the clip itself isn't ready yet, in which case
       // the button shows its loading state and the unmute completes the
-      // moment it can play (handleAudioCanPlay above).
+      // moment it can play (handleCanPlay above).
       setPlaying(true);
-      if (clipRef.current?.isAudioReady()) {
+      if (clipRef.current?.isReady()) {
         setMuted(false);
       } else {
         setUnmuteLoading(true);
@@ -221,7 +241,7 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
       onClose?.();
       return;
     }
-    router.push('/work/nestwell/');
+    router.push(`/work/${activeSlug}/`);
   }
 
   function replay() {
@@ -231,19 +251,24 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
   }
 
   function goNext() {
-    const next = nextCaseSlug('nestwell');
+    const next = nextFeaturedSlug(activeSlug);
     router.push(`/work/${next}/`);
   }
 
   function pickDisc(slug: string) {
-    if (slug === 'nestwell') {
+    if (slug === activeSlug) {
       replay();
       return;
     }
-    router.push(`/work/${slug}/`);
+    setActiveSlug(slug);
+    setEnded(false);
+    setMuted(false);
+    setPlaying(true);
   }
 
-  const endStats = nestwellCaseStudy.outcome.stats;
+  if (!clip) return null;
+
+  const activeProject = getFeaturedProjects().find((p) => p.slug === activeSlug);
 
   const captionBand = (
     <div className={styles.captionBand}>
@@ -254,14 +279,20 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
   const clipChrome = (
     <>
       <div className={styles.clipBox}>
-        <NestwellClip
+        <VideoClip
+          key={activeSlug}
           ref={clipRef}
+          mp4={clip.mp4}
+          webm={clip.webm}
+          poster={clip.poster}
+          duration={clip.duration}
+          captions={clip.captions}
           variant={variant}
           playing={playing}
           muted={muted}
           captionsRef={captionsRef}
           onEnded={handleEnded}
-          onAudioCanPlay={handleAudioCanPlay}
+          onCanPlay={handleCanPlay}
         />
       </div>
       <button
@@ -286,14 +317,14 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
         )}
       </button>
       <div className={`${styles.endCard} ${ended ? styles.show : ''}`} inert={!ended}>
-        <div className={styles.endStats}>
-          {endStats.map((stat) => (
-            <div key={stat.label} className={`${styles.endStat} ${stat.accent ? styles.accent : ''}`}>
-              <p className={`${styles.endValue} ${stat.accent ? styles.accent : ''}`}>{stat.value}</p>
-              <p className={styles.endLabel}>{stat.label}</p>
+        {activeProject && (
+          <div className={`${styles.endStats} ${styles.endStatsSingle}`}>
+            <div className={`${styles.endStat} ${styles.accent}`}>
+              <p className={`${styles.endValue} ${styles.accent}`}>{activeProject.title}</p>
+              <p className={styles.endLabel}>{activeProject.outcome}</p>
             </div>
-          ))}
-        </div>
+          </div>
+        )}
         <div className={styles.endActions}>
           <button type="button" className={`${styles.endBtn} ${styles.endBtnPrimary}`} onClick={openCaseStudy}>
             Open the case study
@@ -341,7 +372,7 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
 
   if (placement === 'dialog') {
     return (
-      <div className={styles.overlay} role="dialog" aria-modal="true" aria-label="Nestwell clip">
+      <div className={styles.overlay} role="dialog" aria-modal="true" aria-label={`${activeProject?.title ?? ''} clip`}>
         <div ref={rootRef} className={`${styles.dialogBox} ${isNarrow ? styles.dialogBoxPortrait : ''}`}>
           <div className={styles.dialogClip}>{clipChrome}</div>
           {captionBand}
@@ -355,9 +386,8 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
 
   // mobile: full-screen, with a disc strip to switch project
   const featured = getFeaturedProjects();
-  const nestwellProject = featured.find((p) => p.slug === 'nestwell');
   return (
-    <div className={styles.overlay} role="dialog" aria-modal="true" aria-label="Nestwell clip">
+    <div className={styles.overlay} role="dialog" aria-modal="true" aria-label={`${activeProject?.title ?? ''} clip`}>
       <div ref={rootRef} className={styles.mobileBox}>
         <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Close">
           &#10005;
@@ -366,23 +396,23 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
           <div className={styles.mobileScreen}>{clipChrome}</div>
           {captionBand}
         </div>
-        {nestwellProject && (
+        {activeProject && (
           <div className={styles.mobileMeta}>
-            <p className={styles.mobileMetaTitle}>{nestwellProject.title}</p>
-            <p className={styles.mobileMetaOutcome}>{nestwellProject.outcome}</p>
+            <p className={styles.mobileMetaTitle}>{activeProject.title}</p>
+            <p className={styles.mobileMetaOutcome}>{activeProject.outcome}</p>
           </div>
         )}
         <ul className={styles.discStrip} data-scroll-ok="swipeable disc strip">
           {featured.map((project) => (
             <li key={project.slug}>
               <button
-                ref={project.slug === 'nestwell' ? discStripRef : undefined}
+                ref={project.slug === activeSlug ? discStripRef : undefined}
                 type="button"
-                className={`${styles.playerDiscStripItem} ${project.slug === 'nestwell' ? styles.active : ''}`}
+                className={`${styles.playerDiscStripItem} ${project.slug === activeSlug ? styles.active : ''}`}
                 style={project.discImage ? { backgroundImage: `url(${asset(project.discImage)})` } : undefined}
                 onClick={() => pickDisc(project.slug)}
                 aria-label={project.shortTitle ?? project.title}
-                aria-current={project.slug === 'nestwell' ? 'true' : undefined}
+                aria-current={project.slug === activeSlug ? 'true' : undefined}
               />
             </li>
           ))}

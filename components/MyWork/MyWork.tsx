@@ -68,14 +68,18 @@ const DiscCase = memo(function DiscCase({
 export default function MyWork() {
   const featured = getFeaturedProjects();
   const nestwell = featured[0];
-  const rest = featured.slice(1);
   const router = useRouter();
   const playerRef = useRef<PlayerHandle>(null);
   const [startWithSound, setStartWithSound] = useState(false);
-  const [nestwellPlaying, setNestwellPlaying] = useState(false);
+  const [mobileSlug, setMobileSlug] = useState(nestwell.slug);
+  const [desktopPlaying, setDesktopPlaying] = useState(false);
+  // Which disc the TV is currently showing — drives the spinning-disc
+  // attribute and the "NOW PLAYING" badge below, independently of which
+  // disc was playing when the page loaded (always Nestwell).
+  const [activeSlug, setActiveSlug] = useState(nestwell.slug);
 
   const discRowRef = useRef<HTMLUListElement>(null);
-  const nestwellButtonRef = useRef<HTMLButtonElement>(null);
+  const discButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const titleRef = useRef<HTMLHeadingElement>(null);
   const descRef = useRef<HTMLParagraphElement>(null);
 
@@ -86,11 +90,12 @@ export default function MyWork() {
   // ever allowed to touch the spinning disc or its ancestors, so the
   // animation's own clock is never disturbed by anything else re-rendering.
   useEffect(() => {
-    const btn = nestwellButtonRef.current;
+    const btn = discButtonRefs.current[activeSlug];
     if (!btn) return;
-    if (nestwellPlaying) btn.setAttribute('data-playing', 'true');
+    if (desktopPlaying) btn.setAttribute('data-playing', 'true');
     else btn.removeAttribute('data-playing');
-  }, [nestwellPlaying]);
+    return () => btn.removeAttribute('data-playing');
+  }, [desktopPlaying, activeSlug]);
 
   // Avoids useSearchParams(), which would force this whole section out of
   // the static export's prerendered HTML and into a client-only Suspense
@@ -98,7 +103,10 @@ export default function MyWork() {
   // own open/close handlers below update it directly for instant feedback.
   useEffect(() => {
     function syncFromUrl() {
-      setStartWithSound(new URLSearchParams(window.location.search).get('play') === 'nestwell');
+      const slug = new URLSearchParams(window.location.search).get('play');
+      const isFeatured = featured.some((p) => p.slug === slug);
+      setStartWithSound(isFeatured);
+      if (isFeatured && slug) setMobileSlug(slug);
     }
     syncFromUrl();
     window.addEventListener('popstate', syncFromUrl);
@@ -149,20 +157,14 @@ export default function MyWork() {
   }, []);
 
   function pickDesktopDisc(slug: string) {
-    if (slug === nestwell.slug) {
-      playerRef.current?.unmuteAndPlay();
-      return;
-    }
-    router.push(`/work/${slug}/`);
+    setActiveSlug(slug);
+    playerRef.current?.playSlug(slug);
   }
 
   function pickMobileDisc(slug: string) {
-    if (slug === nestwell.slug) {
-      router.push(`/?play=${slug}`, { scroll: false });
-      setStartWithSound(true);
-      return;
-    }
-    router.push(`/work/${slug}/`);
+    router.push(`/?play=${slug}`, { scroll: false });
+    setMobileSlug(slug);
+    setStartWithSound(true);
   }
 
   function closeMobilePlayer() {
@@ -195,51 +197,45 @@ export default function MyWork() {
       </div>
 
       <div className={styles.bodyDesktop}>
-        <Player ref={playerRef} placement="tv" startWithSound={startWithSound} onPlayingChange={setNestwellPlaying} />
+        <Player
+          ref={playerRef}
+          placement="tv"
+          caseSlug={nestwell.slug}
+          startWithSound={startWithSound}
+          onPlayingChange={setDesktopPlaying}
+        />
 
         <ul className={styles.discRow} ref={discRowRef} data-anim={DiscAnim.Row}>
-          <li className={styles.discItem}>
-            <button
-              ref={nestwellButtonRef}
-              type="button"
-              onClick={() => pickDesktopDisc(nestwell.slug)}
-              className={styles.discLink}
-            >
-              <span className={styles.srOnly}>Play {nestwell.title} clip</span>
-              <span className={styles.discStage} data-anim={DiscAnim.Disc} aria-hidden="true">
-                <DiscCase discImage={nestwell.discImage!} alt="" />
-              </span>
-              <span className={styles.nowPlaying}>● NOW PLAYING</span>
-              <span className={styles.discOutcome} data-anim={DiscAnim.Outcome}>
-                {nestwell.outcome}
-              </span>
-            </button>
-          </li>
-          {rest.map((project, i) => (
-            <li className={styles.discItem} key={project.slug}>
-              <button
-                type="button"
-                onClick={() => pickDesktopDisc(project.slug)}
-                className={styles.discLink}
-              >
-                <span className={styles.srOnly}>Open {project.title} case study</span>
-                <span className={styles.discStage} data-anim={DiscAnim.Disc} aria-hidden="true">
-                  <DiscCase
-                    discImage={project.discImage!}
-                    alt=""
-                    floatDelay={`-${1.6 + i}s`}
-                  />
-                </span>
-                <span className={styles.discLabel}>
-                  {String(i + 2).padStart(2, '0')}{' '}
-                  {(project.shortTitle ?? project.title).toUpperCase()}
-                </span>
-                <span className={styles.discOutcome} data-anim={DiscAnim.Outcome}>
-                  {project.outcome}
-                </span>
-              </button>
-            </li>
-          ))}
+          {featured.map((project, i) => {
+            const isActive = project.slug === activeSlug;
+            return (
+              <li className={styles.discItem} key={project.slug}>
+                <button
+                  ref={(el) => {
+                    discButtonRefs.current[project.slug] = el;
+                  }}
+                  type="button"
+                  onClick={() => pickDesktopDisc(project.slug)}
+                  className={styles.discLink}
+                >
+                  <span className={styles.srOnly}>Play {project.title} clip</span>
+                  <span className={styles.discStage} data-anim={DiscAnim.Disc} aria-hidden="true">
+                    <DiscCase discImage={project.discImage!} alt="" floatDelay={i === 0 ? undefined : `-${1.6 + (i - 1)}s`} />
+                  </span>
+                  {isActive ? (
+                    <span className={styles.nowPlaying}>● NOW PLAYING</span>
+                  ) : (
+                    <span className={styles.discLabel}>
+                      {String(i + 1).padStart(2, '0')} {(project.shortTitle ?? project.title).toUpperCase()}
+                    </span>
+                  )}
+                  <span className={styles.discOutcome} data-anim={DiscAnim.Outcome}>
+                    {project.outcome}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
 
         <p className={styles.scrollMore}>
@@ -257,11 +253,7 @@ export default function MyWork() {
                 onClick={() => pickMobileDisc(project.slug)}
                 className={styles.cardButton}
               >
-                <span className={styles.srOnly}>
-                  {project.slug === nestwell.slug
-                    ? `Play ${nestwell.title} clip`
-                    : `Open ${project.title} case study`}
-                </span>
+                <span className={styles.srOnly}>Play {project.title} clip</span>
                 <span className={styles.cardArt} aria-hidden="true">
                   <DiscCase discImage={project.discImage!} alt="" size={230} />
                 </span>
@@ -288,7 +280,7 @@ export default function MyWork() {
         </p>
       </div>
 
-      <Player placement="mobile" open={startWithSound} onClose={closeMobilePlayer} />
+      <Player placement="mobile" caseSlug={mobileSlug} open={startWithSound} onClose={closeMobilePlayer} />
     </section>
   );
 }

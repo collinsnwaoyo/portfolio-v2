@@ -215,10 +215,6 @@
   overflow: hidden;
   transition: opacity 150ms ease;
 }
-.captionText :global(.word-now) {
-  color: var(--accent-on-dark);
-}
-
 /* ---- End card ---- */
 
 .endCard {
@@ -246,6 +242,9 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
+}
+.endStatsSingle {
+  grid-template-columns: 1fr;
 }
 .endStat {
   border-top: 2px solid rgba(244, 242, 238, 0.3);

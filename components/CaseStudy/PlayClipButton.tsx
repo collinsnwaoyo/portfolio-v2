@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import Player from '../Player/Player';
 
-export default function PlayClipButton({ className }: { className?: string }) {
+export default function PlayClipButton({ slug, className }: { slug: string; className?: string }) {
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
 
@@ -17,7 +17,7 @@ export default function PlayClipButton({ className }: { className?: string }) {
       <button type="button" ref={btnRef} className={className} onClick={() => setOpen(true)}>
         <span aria-hidden="true">&#9654;</span> Play the 30-second brief
       </button>
-      <Player placement="dialog" open={open} onClose={close} />
+      <Player placement="dialog" caseSlug={slug} open={open} onClose={close} />
     </>
   );
 }
