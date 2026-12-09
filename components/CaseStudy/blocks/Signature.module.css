@@ -276,13 +276,13 @@
 /* ---- specimen ---- */
 
 .specimenWrap {
-  max-width: 560px;
+  max-width: 860px;
 }
 
 .switches {
   display: flex;
   gap: 10px;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
   flex-wrap: wrap;
 }
 
@@ -302,42 +302,301 @@
   color: var(--paper);
 }
 
-.specimenTable {
+.tokenReadout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 12px 16px;
+  background: var(--panel);
   border-radius: var(--radius-md);
-  overflow: hidden;
-  box-shadow: 0 1px 2px rgba(2, 4, 24, 0.08);
+  font-size: 12px;
 }
 
-.specimenHd {
-  height: 28px;
-  background: var(--specimen-brand, var(--accent));
-  transition: background 300ms ease;
+.tokenReadout code {
+  font-family: var(--font-mono), monospace;
 }
 
-.specimenRow {
+.specimenStage {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
+  justify-content: center;
+  height: 560px;
+  padding: 24px 0;
+}
+
+.specimenFrame {
+  position: relative;
+  height: 100%;
+  border-radius: 14px;
+  background: #1e1e1e;
+  padding: 14px;
+  box-sizing: border-box;
+  box-shadow: 0 20px 40px rgba(2, 4, 24, 0.18);
+  transition: aspect-ratio 300ms ease;
+}
+
+.specimenFrame[data-size='mobile'] {
+  border-radius: 28px;
+}
+
+.specimenScreen {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  overflow-y: auto;
+  border-radius: 8px;
   background: var(--paper);
+  padding: 20px;
+  box-sizing: border-box;
+  font-family: var(--font-body), sans-serif;
+}
+
+.specimenFrame[data-size='mobile'] .specimenScreen {
+  border-radius: 20px;
+  padding: 14px;
+}
+
+.sampleDataTag {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--panel);
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+}
+
+.specHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  padding-right: 90px;
+}
+
+.specHeaderTitle {
+  font-family: var(--font-display), sans-serif;
+  font-weight: var(--sp-weight, 700);
+  font-size: 18px;
+  color: var(--sp-primary, var(--ink));
+}
+
+.specHeaderBtn {
+  border: none;
+  border-radius: var(--sp-radius, var(--radius-md));
+  background: var(--sp-primary, var(--accent));
+  color: #fff;
+  font: 600 12px var(--font-body), sans-serif;
+  padding: 8px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.kpiRow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.specimenFrame[data-size='mobile'] .kpiRow {
+  display: flex;
+  overflow-x: auto;
+  gap: 8px;
+}
+
+.kpiTile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--panel);
+  border-radius: var(--sp-radius, var(--radius-md));
+  border-top: 3px solid var(--sp-accent, var(--accent));
+}
+
+.specimenFrame[data-size='mobile'] .kpiTile {
+  flex: 0 0 auto;
+  min-width: 108px;
+}
+
+.kpiLabel {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+
+.kpiValue {
+  font-family: var(--font-display), sans-serif;
+  font-weight: var(--sp-weight, 700);
+  font-size: 16px;
+}
+
+.barChart {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 70px;
+  margin-bottom: 16px;
+  padding: 0 4px;
+}
+
+.barChartCol {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  gap: 4px;
+}
+
+.barChartBar {
+  width: 100%;
+  max-width: 28px;
+  background: var(--sp-primary, var(--accent));
+  border-radius: 3px 3px 0 0;
+  transition: height 300ms ease, background 300ms ease;
+}
+
+.barChartLabel {
+  font-size: 9px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.filterChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.chip {
+  border: 1px solid var(--muted);
+  background: transparent;
+  color: var(--ink);
+  border-radius: var(--radius-pill);
+  padding: 4px 10px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--sp-primary, var(--accent));
+  border-color: var(--sp-primary, var(--accent));
+  color: #fff;
+}
+
+.specTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.specTable th,
+.specTable td {
+  text-align: left;
+  padding: 8px 6px;
   border-bottom: 1px solid var(--panel);
 }
 
-.specimenBar {
-  height: 7px;
-  border-radius: 3px;
+.sortBtn {
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0;
+}
+
+.statusPill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 10px;
+  font-weight: 600;
   background: var(--panel);
 }
 
-.specimenBarPrimary {
-  background: var(--specimen-brand, var(--accent));
-  opacity: 0.8;
+.statusPill[data-status='Active'] {
+  background: color-mix(in srgb, var(--sp-accent, var(--accent)) 20%, transparent);
+  color: var(--sp-primary, var(--ink));
 }
 
-.specimenMobile {
-  max-width: 220px;
+.statusPill[data-status='Churned'] {
+  opacity: 0.6;
 }
 
-.specimenMobile .specimenHd {
-  height: 20px;
+.specTable tr[data-selected] {
+  background: var(--panel);
+}
+
+.exportBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--panel);
+  border-radius: var(--sp-radius, var(--radius-md));
+  font-size: 12px;
+}
+
+/* ---- specimen: mobile stacked-card table ---- */
+
+.specTable[data-size='mobile'] thead {
+  display: block;
+}
+
+.specTable[data-size='mobile'] thead tr {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--panel);
+}
+
+.specTable[data-size='mobile'] thead th {
+  border-bottom: none;
+  white-space: nowrap;
+}
+
+.specTable[data-size='mobile'] tbody,
+.specTable[data-size='mobile'] tr,
+.specTable[data-size='mobile'] td {
+  display: block;
+  width: 100%;
+}
+
+.specTable[data-size='mobile'] tbody tr {
+  margin-bottom: 8px;
+  padding: 10px;
+  border: 1px solid var(--panel);
+  border-radius: var(--sp-radius, var(--radius-md));
+}
+
+.specTable[data-size='mobile'] td {
+  border-bottom: none;
+  padding: 3px 0;
+  display: flex;
+  justify-content: space-between;
+}
+
+.specTable[data-size='mobile'] td[data-label]::before {
+  content: attr(data-label);
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--muted);
 }

@@ -696,7 +696,7 @@ const designSystem: CaseStudy = {
       type: 'signature',
       kind: 'specimen',
       heading: 'Live specimen',
-      body: 'One real component built in code, a reporting table row, with two switches: brand and screen size. Flip them and watch the same structure take on a new identity.',
+      body: 'A small dashboard built in code, tiles, a chart, a sortable table, with two switches: brand and screen size. Flip them and watch the same structure take on a new identity.',
       caption: 'One component, many clients. Nothing about its structure changes.',
     },
     {
