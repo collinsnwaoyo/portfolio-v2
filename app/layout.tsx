@@ -6,6 +6,7 @@ import Loader from '../components/Loader/Loader';
 import ScrollTheme from '../components/ScrollTheme/ScrollTheme';
 import Motion from '../motion';
 import { LoaderState, DOM_FLAG_SET, LOADER_PLAYED_STORAGE_KEY } from '../motion/state';
+import { SITE_URL } from '../lib/paths';
 
 const interTight = Inter_Tight({
   subsets: ['latin'],
@@ -28,16 +29,15 @@ const jetbrainsMono = JetBrains_Mono({
   display: 'swap',
 });
 
-const CURRENT_SITE_URL = 'https://collinsnwaoyo.github.io/portfolio/';
 const SITE_DESCRIPTION =
   'Product designer and builder. Nine years turning messy, rule-heavy products into simple ones: fintech, proptech, compliance and AI tools. Now I build them too.';
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://collinsnwaoyo.github.io/portfolio-v2/'),
+  metadataBase: new URL(`${SITE_URL}/`),
   title: 'Collins Nwaoyo',
   description: SITE_DESCRIPTION,
   robots: { index: false, follow: false },
-  alternates: { canonical: CURRENT_SITE_URL },
+  alternates: { canonical: `${SITE_URL}/` },
   openGraph: {
     title: 'Collins Nwaoyo',
     description: SITE_DESCRIPTION,

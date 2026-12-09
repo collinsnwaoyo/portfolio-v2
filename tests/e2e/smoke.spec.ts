@@ -115,7 +115,7 @@ test('is noindex with a canonical link to the current site', async ({ page }) =>
   expect(robots).toContain('noindex');
 
   const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
-  expect(canonical).toBe('https://collinsnwaoyo.github.io/portfolio/');
+  expect(canonical).toBe('https://collinsnwaoyo.github.io/portfolio-v2/');
 });
 
 test('all six homepage sections are present', async ({ page }) => {
