@@ -150,6 +150,9 @@ export default function Hero() {
         </p>
         <span className={styles.scroll} data-reveal={HeroReveal.Cue}>
           Scroll to view my work
+          <span className={styles.scrollArrow} aria-hidden="true">
+            ↓
+          </span>
         </span>
       </div>
     </section>

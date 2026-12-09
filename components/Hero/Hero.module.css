@@ -233,6 +233,28 @@
   color: var(--muted);
 }
 
+.scrollArrow {
+  display: inline-block;
+  margin-left: 6px;
+  animation: scrollArrowBounce 1.8s ease-in-out infinite;
+}
+
+@keyframes scrollArrowBounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrollArrow {
+    animation: none;
+  }
+}
+
 /* ---- Breakpoints, matching the prototype ---- */
 
 @media (max-width: 900px) {

@@ -31,7 +31,7 @@ export default function Contact() {
         {site.cvHref && (
           <div data-anim="card">
             <p className={styles.label}>CV</p>
-            <a className={styles.link} href={site.cvHref}>
+            <a className={styles.link} href={site.cvHref} download>
               Download PDF <span aria-hidden="true">↓</span>
             </a>
           </div>

@@ -1,4 +1,5 @@
 import { GRID_ORDER } from './clayCovers';
+import { asset } from '../lib/paths';
 
 export type Confidentiality = 'public' | 'anonymised' | 'internal';
 export type ProjectKind = 'project' | 'snippet' | 'illustration';
@@ -421,7 +422,7 @@ export const site = {
   // Not yet decided (PRD open items): null hides the row/link entirely
   // rather than ever rendering a dead href="#" — set the real URL once
   // Collins provides it.
-  cvHref: null as string | null,
+  cvHref: asset('/cv/collins-nwaoyo-cv.pdf') as string | null,
   bookingHref: null as string | null,
 };
 
