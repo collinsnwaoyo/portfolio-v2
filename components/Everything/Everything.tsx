@@ -5,9 +5,8 @@ import Link from 'next/link';
 import styles from './Everything.module.css';
 import { getGridProjects, getProjectCounts, PROJECT_FORMATS, type ProjectFormat } from '../../content/content';
 import { CASE_STUDY_SLUGS, getReadingMinutes } from '../../content/caseStudies';
-import { clayCovers, keptCoverShapes } from '../../content/clayCovers';
+import { clayCovers } from '../../content/clayCovers';
 import ClayCover from '../MyWork/clay/ClayCover';
-import DeviceCover from './DeviceCover';
 import { ThemeKey } from '../../motion/state';
 
 type Filter = 'all' | ProjectFormat;
@@ -140,13 +139,12 @@ export default function Everything() {
 
           const hasCaseStudy = HAS_CASE_STUDY.has(project.slug);
           const clayConfig = clayCovers[project.slug];
-          const shape = clayConfig?.shape ?? keptCoverShapes[project.slug] ?? 'square';
           const readTime = hasCaseStudy ? getReadingMinutes(project.slug) : null;
           const content = (
             <>
-              <span className={styles.tileCover} data-shape={shape}>
+              <span className={styles.tileCover} data-shape={clayConfig.shape}>
                 <span className={styles.tileCoverInner} data-anim="tile-cover">
-                  {clayConfig ? <ClayCover config={clayConfig} /> : <DeviceCover project={project} />}
+                  <ClayCover config={clayConfig} />
                 </span>
                 <span className={styles.industryTag}>{project.industry}</span>
                 {hasCaseStudy ? (

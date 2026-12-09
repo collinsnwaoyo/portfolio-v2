@@ -140,17 +140,19 @@ test('browser back from a case study returns to the grid with the dark theme app
   // value can differ a little from where a real mouse user would have
   // been — the bug this guards against (not restoring at all) leaves the
   // grid roughly 1900px below the viewport top; a correct restore puts it
-  // within about half a section's height of it. The grid grew from 14 to
-  // 17 tiles (case-studies branch), adding a row's worth of height to the
-  // section, so the tolerance band grew with it. It's bimodal (confirmed
-  // by repeat-runs): either the restore lands exactly on target, or a
-  // layout shift still settling at restore time (clay cover images
-  // finishing layout) consistently pushes it a further ~65px — both are
-  // "restored", neither is the ~1900px miss this guards against. The grid
-  // rework's 1-column breakpoint below 768px makes the section taller
-  // still at mobile-390 (every tile now stacks in one column), pushing
-  // the settled restore to a deterministic -1061.6 — widened the lower
-  // bound to fit.
+  // within about half a section's height of it. The tolerance band below
+  // was widened for a 17-tile grid (case-studies branch); a later round
+  // dropped 4 placeholder tiles back to 13, shrinking the section again,
+  // but the wider band still holds (confirmed clean at both tile counts)
+  // so it's left as is rather than re-tuned for a size that still fits.
+  // It's bimodal (confirmed by repeat-runs): either the restore lands
+  // exactly on target, or a layout shift still settling at restore time
+  // (clay cover images finishing layout) consistently pushes it a further
+  // ~65px — both are "restored", neither is the ~1900px miss this guards
+  // against. The grid rework's 1-column breakpoint below 768px makes the
+  // section taller still at mobile-390 (every tile now stacks in one
+  // column), pushing the settled restore to a deterministic -1061.6 —
+  // widened the lower bound to fit.
   const box = await page.locator('#case-studies').boundingBox();
   expect(box).not.toBeNull();
   if (box) expect(box.y).toBeGreaterThan(-1150);

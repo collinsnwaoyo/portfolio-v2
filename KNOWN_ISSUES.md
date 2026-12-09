@@ -119,7 +119,7 @@ Those five chunks are 181KB of the 216KB total (84%); the remainder is applicati
 
 ## 9. `clip-playback.spec.ts` — occasional single failure under heavy parallel load (`desktop-1440`)
 
-**Symptom:** one of the ten per-clip "actually plays past 0.5s in Chromium" cases (any clip, any format — not a specific one) occasionally fails under heavy worker contention, either on the `#v` locator not resolving in time or on `currentTime` not reaching 0.5s within the 10s poll window.
+**Symptom:** one of the ten per-clip "actually plays past 0.5s in Chromium" cases (any clip, any format — not a specific one) occasionally fails under heavy worker contention: on the `#v` locator not resolving in time, on `currentTime` not reaching 0.5s within the 10s poll window, or (seen during the grid-removals round) on `video.error` being non-null — the element firing a load/decode error instead of just running late, consistent with the same contention starving a concurrent video fetch rather than a bad file.
 
 **Cause:** each test case opens a fresh page and injects a bare `<video autoplay>` pointed at one clip file, then polls `currentTime`. Under `desktop-1440`'s full parallel run (nine projects' worth of Chromium workers decoding video and loading pages concurrently, same resource pressure every other entry in this file describes), a single page load or video decode can occasionally take longer than its budget purely from CPU/GPU contention, not from a decode failure.
 

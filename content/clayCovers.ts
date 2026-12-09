@@ -52,15 +52,6 @@ export const clayCovers: Record<string, ClayCoverConfig> = {
   sirjhoe: { variant: 'monitor-phone', accent: '#F3E6C8', shape: 'square', screens: ['scr-sirjhoe-desktop', 'scr-sirjhoe-product'] },
 };
 
-// Shapes for the 4 tiles that keep their existing DeviceCover rendering
-// (cover component, not shape) but still take part in the locked masonry.
-export const keptCoverShapes: Record<string, CoverShape> = {
-  'nestwell-build-log': 'wide',
-  'voice-synced-clip': 'wide',
-  'trade-pre-clearance': 'tall',
-  'cd-player': 'square',
-};
-
 // Locked grid order, row by row (8 December). Everything.tsx sorts
 // getGridProjects() by this instead of declaration order in content.ts.
 export const GRID_ORDER = [
@@ -77,8 +68,4 @@ export const GRID_ORDER = [
   'stradha',
   'design-system',
   'sirjhoe',
-  'cd-player',
-  'trade-pre-clearance',
-  'nestwell-build-log',
-  'voice-synced-clip',
 ];

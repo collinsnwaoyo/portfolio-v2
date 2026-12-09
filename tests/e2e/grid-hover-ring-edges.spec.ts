@@ -82,27 +82,23 @@ async function assertRingPaintedOnAllEdges(page: Page, tileButton: Locator, labe
 }
 
 test.describe('grid hover ring: every edge paints on every cover type', () => {
-  // `[data-cover="..."]` never existed on DeviceCover.tsx (confirmed against
-  // main — this was already stale before the clay cover build-out), and the
-  // clay cover migration also means no grid tile renders DeviceCover's own
-  // "browser" variant at all any more (content/clayCovers.ts's 'browser'
-  // entries, e.g. liveable, are ClayBrowser instead). Selecting by
-  // DeviceCover.tsx's real classes instead, against whichever of the 4 kept
-  // DeviceCover tiles (content/clayCovers.ts's keptCoverShapes) actually
-  // still renders each one: trade-pre-clearance (phone) and voice-synced-clip
-  // (plain image, the closest surviving equivalent to the old "browser"
-  // case — a flat image cover, not a device frame).
-  test('image cover', async ({ page }) => {
+  // DeviceCover.tsx is gone (the case-studies branch's grid removals left
+  // every remaining tile with a content/clayCovers.ts entry, so nothing
+  // falls back to it any more) — selecting by project title instead, the
+  // same robust pattern the NDA/snippet tests below already use, pinned to
+  // two clay variants those two don't already exercise: nestwell (monitor)
+  // and race-day-companion (phone).
+  test('monitor cover', async ({ page }) => {
     await page.goto('./');
     await page.getByRole('button', { name: 'Skip intro' }).click().catch(() => {});
-    const tile = page.locator('[class*="coverImageTag"]').first().locator('xpath=ancestor::*[contains(@class,"tileButton")]').first();
-    await assertRingPaintedOnAllEdges(page, tile, 'image cover');
+    const tile = page.locator('a[class*="tileButton"]', { hasText: 'Nestwell' }).first();
+    await assertRingPaintedOnAllEdges(page, tile, 'monitor cover');
   });
 
   test('phone cover', async ({ page }) => {
     await page.goto('./');
     await page.getByRole('button', { name: 'Skip intro' }).click().catch(() => {});
-    const tile = page.locator('[class*="coverPhoneOuter"]').first().locator('xpath=ancestor::*[contains(@class,"tileButton")]').first();
+    const tile = page.locator('a[class*="tileButton"]', { hasText: 'Race day companion app' }).first();
     await assertRingPaintedOnAllEdges(page, tile, 'phone cover');
   });
 

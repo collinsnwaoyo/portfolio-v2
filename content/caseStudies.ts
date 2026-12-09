@@ -1395,9 +1395,8 @@ export function nextFeaturedSlug(slug: string): string {
 
 // A case page's own "Next case" block cycles through every slug with a
 // real page, in the locked grid order (content/clayCovers.ts's
-// GRID_ORDER), skipping business-verification, sirjhoe, cd-player,
-// trade-pre-clearance, nestwell-build-log and voice-synced-clip, which
-// have no page.
+// GRID_ORDER), skipping business-verification and sirjhoe, which have no
+// page.
 export const PAGE_ORDER = GRID_ORDER.filter((slug) => CASE_STUDY_SLUGS.includes(slug));
 
 export function nextCaseSlug(slug: string): string {

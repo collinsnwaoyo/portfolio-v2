@@ -130,32 +130,35 @@ test('all six homepage sections are present', async ({ page }) => {
   await expect(page.locator('#contact')).toContainText("Let’s build.");
 });
 
-test('everything grid shows all 17 items with the right filter counts', async ({ page }) => {
+test('everything grid shows all 13 items with the right filter counts', async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByRole('tab', { name: 'All 17' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Mobile app 5' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'All 13' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Mobile app 4' })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Web app 2' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Website 5' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Website 2' })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Internal tool 3' })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Brand & print 2' })).toBeVisible();
-  await expect(page.locator('#case-studies li')).toHaveCount(17);
+  await expect(page.locator('#case-studies li')).toHaveCount(13);
 });
 
 test('filtering never reshuffles tiles and keeps hidden ones keyboard-inert', async ({ page }) => {
   await page.goto('./');
   const tiles = page.locator('#case-studies li');
-  await expect(tiles).toHaveCount(17);
+  await expect(tiles).toHaveCount(13);
   const order = await tiles.evaluateAll((els) => els.map((el) => el.textContent));
 
   const projectsTab = page.getByRole('tab', { name: 'Web app 2' });
   await projectsTab.click();
   await expect(projectsTab).toHaveAttribute('aria-selected', 'true');
 
-  // same 17 tiles, same order: filtering fades, it never reshuffles or removes.
-  await expect(tiles).toHaveCount(17);
+  // same 13 tiles, same order: filtering fades, it never reshuffles or removes.
+  await expect(tiles).toHaveCount(13);
   expect(await tiles.evaluateAll((els) => els.map((el) => el.textContent))).toEqual(order);
 
-  const snippetLi = page.getByText('The CD player', { exact: true }).locator('xpath=ancestor::li[1]');
+  const snippetLi = page
+    .locator('#case-studies')
+    .getByText('Sirjhoe, Shopify build', { exact: true })
+    .locator('xpath=ancestor::li[1]');
   expect(await snippetLi.evaluate((el) => (el as HTMLLIElement).inert)).toBe(true);
 
   const nestwellLi = page

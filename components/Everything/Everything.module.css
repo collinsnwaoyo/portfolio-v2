@@ -235,24 +235,6 @@
   height: 100%;
 }
 
-/* The actual photographic covers zoom inside their frame on hover;
-   GSAP's own entrance tween owns tileCoverInner's transform (its reveal
-   scale), so the hover zoom targets these images directly instead. */
-.browserImg,
-.coverImageTag,
-.coverDiscDisc {
-  transition: transform 0.6s cubic-bezier(0.215, 0.61, 0.355, 1);
-}
-
-.tileButton:hover .browserImg,
-.tileButton:hover .coverImageTag,
-.tileButton:hover .coverDiscDisc,
-.tileButton:focus-visible .browserImg,
-.tileButton:focus-visible .coverImageTag,
-.tileButton:focus-visible .coverDiscDisc {
-  transform: scale(1.05);
-}
-
 /* While any tile in the grid is hovered or focused, dim the rest. */
 .grid:has(.tileButton:hover) .tileButton:not(:hover),
 .grid:has(.tileButton:focus-visible) .tileButton:not(:focus-visible) {
@@ -338,114 +320,6 @@
   font-family: var(--font-mono), monospace;
   font-size: 10px;
   letter-spacing: 0.04em;
-}
-
-.coverBrowser {
-  width: 80%;
-}
-
-.browserChrome {
-  background: #2a2a2a;
-  border-radius: 10px 10px 0 0;
-  padding: 8px 8px 0;
-}
-
-.browserImg {
-  width: 100%;
-  display: block;
-  border-radius: 4px 4px 0 0;
-}
-
-.browserBase {
-  height: 10px;
-  background: #3a3a3a;
-  border-radius: 0 0 10px 10px;
-  margin: 0 -6%;
-}
-
-.coverImageTag {
-  width: 70%;
-  height: auto;
-}
-
-.coverDisc {
-  position: relative;
-  width: 58%;
-  aspect-ratio: 1;
-}
-
-.coverDiscCase {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  /* The source art isn't exactly square; cover keeps it from stretching
-     to fit this square box. */
-  object-fit: cover;
-}
-
-.coverDiscDisc {
-  position: absolute;
-  width: 75%;
-  aspect-ratio: 1;
-  left: 52.86%;
-  top: 50.27%;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.coverTerminal {
-  width: 80%;
-  font-family: var(--font-mono), monospace;
-  font-size: 12px;
-  line-height: 1.9;
-  color: #7fd39a;
-}
-
-.terminalLine {
-  color: #cfcfcf;
-}
-
-.coverPhoneOuter {
-  width: 55%;
-  max-width: 150px;
-  aspect-ratio: 150 / 230;
-  border-radius: 26px;
-  background: #0b0b0b;
-  padding: 8px;
-  box-sizing: border-box;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
-}
-
-.coverPhoneScreen {
-  width: 100%;
-  height: 100%;
-  border-radius: 19px;
-}
-
-/* One consistent placeholder for any tile with no real cover art: the
-   project name on the panel colour, never bracket/debug-looking text. */
-.coverPlaceholder {
-  width: 70%;
-  height: 66%;
-  background: var(--panel);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 10px;
-  box-sizing: border-box;
-}
-
-.coverPlaceholderLabel {
-  font-family: var(--font-display), sans-serif;
-  font-weight: 700;
-  font-size: 18px;
-  letter-spacing: -0.02em;
-  color: var(--ink);
 }
 
 .note {
