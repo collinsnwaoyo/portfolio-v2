@@ -1,9 +1,142 @@
 'use client';
 
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import styles from './Signature.module.css';
-import type { SignatureBlock } from '../../../content/caseStudies';
+import type { ImageRef, SignatureBlock } from '../../../content/caseStudies';
 import FramedImage from './FramedImage';
+import { prefersReducedMotion } from '../../../motion/engine';
+import { asset } from '../../../lib/paths';
+import ClayMonitor from '../../MyWork/clay/ClayMonitor';
+import ClayPhone from '../../MyWork/clay/ClayPhone';
+import ClayCard from '../../MyWork/clay/ClayCard';
+
+const GLANCE_DURATION_MS = 5000;
+const RING_CIRCUMFERENCE = (2 * Math.PI * 18).toFixed(3); // matches Signature.module.css's own hardcoded value
+
+function FiveSecondGlance({ image, line }: { image: ImageRef; line?: string }) {
+  const rootRef = useRef<HTMLButtonElement>(null);
+  const timeoutRef = useRef<number | undefined>(undefined);
+  const [reduced, setReduced] = useState(false);
+  const [phase, setPhase] = useState<'idle' | 'running' | 'ended'>('idle');
+
+  useEffect(() => {
+    setReduced(prefersReducedMotion());
+  }, []);
+
+  function start() {
+    window.clearTimeout(timeoutRef.current);
+    setPhase('running');
+    timeoutRef.current = window.setTimeout(() => setPhase('ended'), GLANCE_DURATION_MS);
+  }
+
+  useEffect(() => {
+    if (reduced) {
+      setPhase('ended');
+      return;
+    }
+    const el = rootRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          io.disconnect();
+          start();
+        }
+      },
+      { threshold: 0.4 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [reduced]);
+
+  useEffect(() => () => window.clearTimeout(timeoutRef.current), []);
+
+  return (
+    <button
+      type="button"
+      ref={rootRef}
+      className={styles.glance}
+      onClick={reduced ? undefined : start}
+      aria-label={phase === 'ended' ? 'Replay the five-second glance' : 'The five-second glance, counting down'}
+    >
+      <FramedImage image={image} alt="" frame="phone" />
+      {!reduced && (
+        <svg className={styles.glanceRing} viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="18" className={styles.glanceRingTrack} />
+          <circle
+            cx="20"
+            cy="20"
+            r="18"
+            className={styles.glanceRingFill}
+            data-phase={phase}
+            style={
+              {
+                strokeDasharray: RING_CIRCUMFERENCE,
+                '--glance-duration': `${GLANCE_DURATION_MS}ms`,
+              } as CSSProperties
+            }
+          />
+        </svg>
+      )}
+      <div className={styles.glanceOverlay} data-visible={phase === 'ended'}>
+        {line && <p className={styles.glanceLine}>{line}</p>}
+        {!reduced && <span className={styles.glanceReplay}>Tap to replay</span>}
+      </div>
+    </button>
+  );
+}
+
+function MockupScreen({ image }: { image: ImageRef }) {
+  return (
+    <picture>
+      <source srcSet={asset(image.src.replace(/\.webp$/, '.avif'))} type="image/avif" />
+      <img src={asset(image.src)} alt="" loading="lazy" decoding="async" />
+    </picture>
+  );
+}
+
+function MockupSystem({ screens }: { screens?: ImageRef[] }) {
+  const [forward, setForward] = useState<string | null>(null);
+
+  function toggle(key: string) {
+    setForward((cur) => (cur === key ? null : key));
+  }
+
+  const items: { key: string; label: string; node: ReactNode }[] = [
+    {
+      key: 'monitor',
+      label: 'Laptop',
+      node: <ClayMonitor>{screens?.[0] && <MockupScreen image={screens[0]} />}</ClayMonitor>,
+    },
+    {
+      key: 'phone',
+      label: 'Phone',
+      node: (
+        <div className={styles.mockupPhoneAnchor}>
+          <ClayPhone>{screens?.[1] && <MockupScreen image={screens[1]} />}</ClayPhone>
+        </div>
+      ),
+    },
+    { key: 'card', label: 'Business card', node: <ClayCard /> },
+  ];
+
+  return (
+    <div className={styles.mockupGrid}>
+      {items.map((item) => (
+        <button
+          key={item.key}
+          type="button"
+          className={styles.mockupItem}
+          data-forward={forward === item.key || undefined}
+          onClick={() => toggle(item.key)}
+          aria-label={`Bring the ${item.label.toLowerCase()} mockup forward`}
+        >
+          <div className={styles.mockupStage}>{item.node}</div>
+        </button>
+      ))}
+    </div>
+  );
+}
 
 const BRANDS = ['#3A5BD9', '#0F8A6B', '#C2453A'];
 const SIZES: { key: string; label: string; scale: number }[] = [
@@ -106,35 +239,9 @@ export default function Signature({ block }: { block: SignatureBlock }) {
         </div>
       )}
 
-      {block.kind === 'printScale' && (
-        <div className={styles.scaleRow} aria-hidden="true" data-anim="row">
-          <div className={styles.scaleCard} style={{ width: 60, height: 84 }}>
-            <span className={styles.scaleLabel}>Small</span>
-          </div>
-          <div className={styles.scaleCard} style={{ width: 100, height: 140 }}>
-            <span className={styles.scaleLabel}>Medium</span>
-          </div>
-          <div className={styles.scaleCard} style={{ width: 150, height: 210 }}>
-            <span className={styles.scaleLabel}>Final</span>
-          </div>
-        </div>
-      )}
+      {block.kind === 'fiveSecondGlance' && block.image && <FiveSecondGlance image={block.image} line={block.caption} />}
 
-      {block.kind === 'fiveSecondGlance' && (
-        <div className={styles.glance} aria-hidden="true" data-reveal="image">
-          <div className={styles.glanceScreen}>
-            <span className={styles.glanceTimer}>&lt; 5s</span>
-          </div>
-        </div>
-      )}
-
-      {block.kind === 'mockupSystem' && (
-        <div className={styles.mockupGrid} aria-hidden="true" data-reveal="image">
-          {['Laptop', 'Tablet', 'Phone', 'Multi-device'].map((label) => (
-            <div key={label} className={styles.mockupItem} />
-          ))}
-        </div>
-      )}
+      {block.kind === 'mockupSystem' && <MockupSystem screens={block.screens} />}
 
       {block.kind === 'voiceSequence' && block.steps && (
         <div className={styles.voiceSequence}>
@@ -157,7 +264,7 @@ export default function Signature({ block }: { block: SignatureBlock }) {
 
       {block.kind === 'specimen' && <Specimen />}
 
-      {block.caption && <p className={styles.caption}>{block.caption}</p>}
+      {block.kind !== 'fiveSecondGlance' && block.caption && <p className={styles.caption}>{block.caption}</p>}
     </div>
   );
 }

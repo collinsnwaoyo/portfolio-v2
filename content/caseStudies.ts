@@ -75,6 +75,7 @@ export interface SplitBlock {
 export interface ThreeColumnBlock {
   type: 'threeColumn';
   heading?: string;
+  body?: string;
   columns: { heading: string; items: string[] }[];
 }
 export interface TableBlock {
@@ -108,11 +109,13 @@ export interface TallScrollBlock {
 }
 export interface SignatureBlock {
   type: 'signature';
-  kind: 'questionReveal' | 'printScale' | 'fiveSecondGlance' | 'mockupSystem' | 'voiceSequence' | 'threeAudience' | 'structureDiagram' | 'threeColumnModel' | 'specimen';
+  kind: 'questionReveal' | 'fiveSecondGlance' | 'mockupSystem' | 'voiceSequence' | 'threeAudience' | 'structureDiagram' | 'specimen';
   heading?: string;
   body?: string;
   items?: string[];
   steps?: { heading: string; body: string; screenImage?: ImageRef }[];
+  image?: ImageRef;
+  screens?: ImageRef[];
   frame?: Frame;
   caption?: string;
 }
@@ -403,13 +406,9 @@ const aiWorkbench: CaseStudy = {
     },
     { type: 'pullQuote', text: 'An estimate is only as good as what it remembers. The workbench remembers every project we have scoped before.' },
     {
-      type: 'signature',
-      kind: 'threeColumnModel',
+      type: 'threeColumn',
       heading: 'Three-column model',
       body: 'I mapped the scoping work across six recent projects and sorted every step into one of three columns.',
-    },
-    {
-      type: 'threeColumn',
       columns: [
         {
           heading: 'Automated',
@@ -774,6 +773,8 @@ const raceDay: CaseStudy = {
       kind: 'fiveSecondGlance',
       heading: 'The five-second glance',
       body: 'During racing, people’s eyes are on the horses. Updates were timed to the natural pauses, between races or just after a finish, and every screen in that gap had to be read in under five seconds with no sustained attention.',
+      image: { src: '/images/case-studies/race-day-companion/during.webp', width: 428, height: 926 },
+      caption: 'Results and standings between races, read in under five seconds. Tap to replay.',
     },
     {
       type: 'prose',
@@ -1036,19 +1037,12 @@ const bibleMatch: CaseStudy = {
         'I started with the characters before the logo. If the characters were right, loveable and clearly different from each other, everything else would have something to hold on to. Six characters, each with its own personality and way of playing, drawing on contemporary illustration and African visual language.',
       ],
     },
-    { type: 'gallery', layout: 'masonry', count: 6, heading: 'From sketch to set', caption: 'Rough sketches, refined line work, then final colour. The line-up was tested with children in a play session before sign-off.' },
     {
       type: 'prose',
       heading: 'Brand',
       paragraphs: [
         'A wordmark with rounded, friendly letterforms, playful without being babyish. Four primary colours across the set, with rules for how they combine, built to work in print and on screen.',
       ],
-    },
-    {
-      type: 'signature',
-      kind: 'printScale',
-      heading: 'Print at three scales',
-      body: 'The same card shown at the three proof sizes we printed before locking the specification. Question, answer, difficulty and character all had to read in real play: small hands, quick turns, poor light.',
     },
     {
       type: 'gallery',
@@ -1223,6 +1217,10 @@ const agencyRebrand: CaseStudy = {
       kind: 'mockupSystem',
       heading: 'The mockup system',
       body: 'A set of branded device frames and scenes in Figma (laptop, tablet, phone and multi-device), so the team could present client work without breaking NDAs and without needing a designer.',
+      screens: [
+        { src: '/images/case-studies/agency-rebrand/mockups.webp', width: 1265, height: 782 },
+        { src: '/images/case-studies/agency-rebrand/palette.webp', width: 1100, height: 1235 },
+      ],
     },
     {
       type: 'gallery',

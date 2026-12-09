@@ -5,6 +5,7 @@ export default function ThreeColumn({ block }: { block: ThreeColumnBlock }) {
   return (
     <div className={`page-container ${styles.section}`}>
       {block.heading && <h2 className={styles.heading}>{block.heading}</h2>}
+      {block.body && <p className={styles.threeColBody}>{block.body}</p>}
       <div className={styles.threeCol} data-anim="row">
         {block.columns.map((col) => (
           <div key={col.heading}>

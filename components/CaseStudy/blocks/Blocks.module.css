@@ -158,6 +158,14 @@
 
 /* ---- Three-column ---- */
 
+.threeColBody {
+  margin: 0 0 32px;
+  max-width: 700px;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--muted-strong, #555);
+}
+
 .threeCol {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
