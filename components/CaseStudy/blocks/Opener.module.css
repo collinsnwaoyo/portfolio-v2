@@ -13,6 +13,14 @@
   max-width: 1000px;
 }
 
+/* Titles over 60 characters (docs/copy/VOICE.md's sentence-length
+   openers) drop one type step and wrap to about 24 characters a line
+   instead of running the full-size clamp edge to edge. */
+.title[data-long='true'] {
+  font-size: clamp(32px, 5.2vw, 68px);
+  max-width: 24ch;
+}
+
 .intro {
   margin: 28px 0 0;
   max-width: 640px;

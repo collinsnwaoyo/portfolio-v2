@@ -3,8 +3,8 @@ import AxeBuilder from '@axe-core/playwright';
 
 test('a think piece page renders with a working back link', async ({ page }) => {
   await page.goto('./writing/handoff-is-not-a-moment/');
-  await expect(page).toHaveTitle(/Handoff is not a moment/);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Handoff is not a moment');
+  await expect(page).toHaveTitle(/Handoff breaks down long before the handoff meeting/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Handoff breaks down long before the handoff meeting');
   await expect(page.getByRole('link', { name: /Think pieces/ })).toHaveAttribute(
     'href',
     '/portfolio-v2/#think'

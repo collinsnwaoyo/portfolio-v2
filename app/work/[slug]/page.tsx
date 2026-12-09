@@ -28,7 +28,7 @@ export async function generateMetadata({
   if (!study) return { title: 'Case study' };
   const opener = study.blocks.find((b): b is OpenerBlock => b.type === 'opener');
   return {
-    title: `${study.title.replace(/\.$/, '')} — Collins Nwaoyo`,
+    title: `${study.title.replace(/\.$/, '')} | Collins Nwaoyo`,
     description: opener?.intro ?? study.title,
   };
 }

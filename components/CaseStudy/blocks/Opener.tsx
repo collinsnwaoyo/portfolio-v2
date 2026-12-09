@@ -53,7 +53,9 @@ export default function Opener({ block }: { block: OpenerBlock }) {
         </div>
       )}
 
-      <h1 className={styles.title}>{block.title}</h1>
+      <h1 className={styles.title} data-long={block.title.length > 60 || undefined}>
+        {block.title}
+      </h1>
       <p className={styles.intro} data-anim="body">
         {block.intro}
       </p>

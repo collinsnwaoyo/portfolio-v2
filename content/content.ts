@@ -235,7 +235,7 @@ export const thinkPieces: ThinkPiece[] = [
         type: 'p',
         text: "Most people, when they hear the word design, picture something visual. A colour palette. A logo. A screen that looks clean. That's understandable. It's the part you can point to.",
       },
-      { type: 'p', text: "But that's the output, not the work." },
+      { type: 'p', text: "But that's the output. The work is underneath it." },
       {
         type: 'p',
         text: 'Every designer, regardless of what they design, is doing one thing: writing rules. Not visual rules specifically, though those exist too. Rules about how something gets used. How it behaves under pressure. What it allows, what it resists, where it draws the line.',
@@ -287,7 +287,7 @@ export const thinkPieces: ThinkPiece[] = [
       },
       {
         type: 'p',
-        text: "But design, at its most important, is not a domain with clear rules. It's a domain where you're often figuring out what the rules should be. And that requires something AI doesn't have: the ability to know what questions to ask before the data exists.",
+        text: "But the work that matters most in design is figuring out what the rules should be, before any of them exist. That requires something AI doesn't have: the ability to know what questions to ask before the data exists.",
       },
       {
         type: 'p',
@@ -303,14 +303,14 @@ export const thinkPieces: ThinkPiece[] = [
       },
       {
         type: 'p',
-        text: 'The ceiling of AI-assisted design is set entirely by the designer directing it. Give an inexperienced designer an AI tool and you get faster mediocrity. Give a strong designer the same tool and you get leverage.',
+        text: 'The ceiling of AI-assisted design is set entirely by the designer directing it. Give an inexperienced designer an AI tool and you get faster mediocrity. Give a strong designer the same tool and the ceiling moves higher.',
       },
       { type: 'quote', text: 'The pilot still matters. Not despite autopilot. Because of it.' },
     ],
   },
   {
     slug: 'a-design-system-is-a-contract',
-    title: 'A design system is a contract, not a component library.',
+    title: 'A design system is a contract.',
     date: '2026-02',
     body: [
       {
@@ -342,7 +342,7 @@ export const thinkPieces: ThinkPiece[] = [
       { type: 'p', text: "That's what a mature design system does." },
       {
         type: 'p',
-        text: 'Getting there takes discipline at the start. Building a design system without a clear picture of what the final product should feel like is a difficult journey. A better path is to design some of the major screens first. Rough, exploratory, good enough to reveal the patterns. Then use those to define the system. Let the design inform the system, not the other way around.',
+        text: 'Getting there takes discipline at the start. Building a design system without a clear picture of what the final product should feel like is a difficult journey. A better path is to design some of the major screens first. Rough, exploratory, good enough to reveal the patterns. Then use those to define the system. Let the design inform the system before the system starts shaping the design.',
       },
       {
         type: 'p',
@@ -361,7 +361,7 @@ export const thinkPieces: ThinkPiece[] = [
   },
   {
     slug: 'handoff-is-not-a-moment',
-    title: 'Handoff is not a moment. It is a process.',
+    title: 'Handoff breaks down long before the handoff meeting.',
     date: '2026-02',
     body: [
       {
@@ -376,7 +376,7 @@ export const thinkPieces: ThinkPiece[] = [
       { type: 'p', text: '"This component would need to be built from scratch. That\'s six weeks."' },
       {
         type: 'p',
-        text: "Each answer is fine on its own. You adjust, move on. But by the time you've moved on from twenty or thirty of those adjustments, what you're looking at in staging isn't what you designed. It's a negotiated version of it, shaped by constraints that were always there and never surfaced early enough.",
+        text: "Each answer is fine on its own. You adjust, move on. But by the time you've moved on from twenty or thirty of those adjustments, what you're looking at in staging is a negotiated version of what you designed, shaped by constraints that were always there and never surfaced early enough.",
       },
       { type: 'p', text: "This is the handoff problem. And it's almost never about the handoff itself." },
       {
@@ -389,7 +389,7 @@ export const thinkPieces: ThinkPiece[] = [
       },
       {
         type: 'p',
-        text: "An architect who doesn't know the available materials can't write accurate specifications. If the only blocks on site are three inches wide, and your drawing calls for a curve that requires one-inch precision, the curve doesn't get built. That's not a construction problem. It was always a design problem. It just waited until the worst possible moment to surface.",
+        text: "An architect who doesn't know the available materials can't write accurate specifications. If the only blocks on site are three inches wide, and your drawing calls for a curve that requires one-inch precision, the curve doesn't get built. The design problem was there from the first drawing, long before anyone called it a construction one, and it waited until the worst possible moment to surface.",
       },
       { type: 'p', text: 'Before the work starts, sit with the production team.' },
       {
@@ -405,7 +405,7 @@ export const thinkPieces: ThinkPiece[] = [
         type: 'p',
         text: "It should feel like a confirmation of things already understood. Fewer surprises. Fewer flags in QA. Less of that particular kind of disappointment, the one where you see the work in staging and feel the gap between what you designed and what got built, and you're not sure whose fault it is.",
       },
-      { type: 'p', text: "It isn't about fault. It's about when the conversation happened." },
+      { type: 'p', text: 'What mattered was whether that conversation happened early enough to matter.' },
     ],
   },
 ];

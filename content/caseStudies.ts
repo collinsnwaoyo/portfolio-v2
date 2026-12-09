@@ -167,9 +167,8 @@ const nestwell: CaseStudy = {
     {
       type: 'opener',
       variant: 'statement',
-      title: 'There is no single rent day.',
-      intro:
-        'Nestwell is the rent manager I designed for my own co-living business, then built and shipped myself, with Claude Code as my engineer.',
+      title: 'A rent manager for my own co-living business, designed by me, then built and shipped with Claude Code.',
+      intro: 'Four properties, each tenant on a different due day. I built Nestwell to tell me who owes what, before the day I would normally find out.',
     },
     {
       type: 'metaRow',
@@ -184,7 +183,7 @@ const nestwell: CaseStudy = {
       type: 'prose',
       heading: 'Context',
       paragraphs: [
-        'My business leases flats a year upfront, furnishes them and lets them room by room, with power, internet and cleaning covered. Four properties, eleven beds, and every tenant on their own due day, with their own reminders and their own story about what they have paid.',
+        'My business leases flats a year upfront, furnishes them and lets them out room by room, with power, internet and cleaning included. Four properties, eleven beds, and every tenant on a different due day, each with their own reminders and their own account of what they have paid.',
       ],
     },
     {
@@ -193,7 +192,7 @@ const nestwell: CaseStudy = {
       steps: [
         {
           heading: 'The notebook',
-          body: 'A payment would land, the receipt arrived on WhatsApp, I checked it against my bank account and wrote it down. Then I worked out from the calendar when that tenant was next due, and had to remember to look.',
+          body: 'A payment would land, the receipt arrived on WhatsApp, and I checked it against my bank account and wrote it down. Then I worked out from the calendar when that tenant was next due, and had to remember to look again.',
         },
         {
           heading: 'The tracker',
@@ -209,15 +208,15 @@ const nestwell: CaseStudy = {
       type: 'prose',
       heading: 'Problem',
       paragraphs: [
-        'The real cost was timing. I usually found out a payment was due the day before, or on the day. Most tenants were not avoiding payment; they had simply forgotten, and nobody reminded them early enough. By the time I chased, the follow-up was already late.',
+        'The real cost was timing. I usually found out a payment was due the day before, or on the day itself, and most tenants had simply forgotten rather than refused. Nobody reminded them early enough, so by the time I chased a payment, the follow-up was already late too.',
       ],
     },
-    { type: 'pullQuote', text: 'Most late payments are not refusals. They are reminders that arrived too late.' },
+    { type: 'pullQuote', text: 'Most tenants who paid late had simply forgotten. The reminder reached them after the day had passed.' },
     {
       type: 'prose',
       heading: 'The brief',
       paragraphs: [
-        'An operator needs one answer every morning: who owes what, and what do I do about it today. Rent is due on each tenant’s move-in day, with a three-day grace period, a late fee after that, and reminders before, on and after the due date. The design question was not how to show more data. It was how to make the one thing that needs doing today impossible to miss.',
+        'An operator needs one answer every morning: who owes what, and what to do about it today. Rent is due on each tenant’s move-in day, with a three-day grace period, a late fee after that, and reminders before, on and after the due date. The design question was how to make the one thing that needed doing today impossible to miss.',
       ],
     },
     {
@@ -234,7 +233,7 @@ const nestwell: CaseStudy = {
         },
         {
           heading: 'People make the hard calls',
-          body: 'The app flags a tenant for notice but never issues it on its own.',
+          body: 'The app flags a tenant for notice but never issues it on its own. That call stays mine.',
         },
         {
           heading: 'Rent priced like a business',
@@ -246,7 +245,7 @@ const nestwell: CaseStudy = {
       type: 'prose',
       heading: 'Build log',
       paragraphs: [
-        'I worked the way I would with an engineering team, with the AI in the engineer’s seat: a spec first, a rules file the AI followed every session, a build log after every session, and every feature built, run, tested and committed before the next. My job was the decisions and the checking. Some of the most important fixes came from that checking: demo data that only told the right story on one date, tooltips clipped by their cards, colours that failed contrast. The interface went through five directions before settling on a calm, light system where colour only appears when it means something.',
+        'I worked the way I would with an engineering team, except the engineer was Claude Code: a spec first, a rules file it followed every session, a build log after every session, and every feature built, run, tested and committed before the next one started. My job was the decisions and the checking. Some of the most useful fixes came straight out of that checking: demo data that only told the right story on one date, tooltips clipped by their own cards, colours that failed contrast. The interface went through five directions before it settled on a calm, light system where colour only shows up when it means something.',
       ],
     },
     {
@@ -264,8 +263,8 @@ const nestwell: CaseStudy = {
       type: 'prose',
       heading: 'Outcome',
       paragraphs: [
-        'Tenants started paying earlier. The ones who had simply forgotten now pay before the due date instead of after it, and I no longer find out on the day. The product runs on a real database at a public link, with demo data that resets nightly so anyone can click through. 79 automated tests cover the business rules, and every page scores 100 for accessibility.',
-        'The system did not make anyone more responsible. It made forgetting harder.',
+        'Tenants started paying earlier. The ones who had simply forgotten now pay before the due date instead of after it, and I no longer find out the day rent is due. The product runs on a real database at a public link, with demo data that resets nightly so anyone can click through it. 79 automated tests cover the business rules, and every page scores 100 for accessibility.',
+        'Most months now, the first I hear of rent is the payment landing.',
       ],
     },
     {
@@ -292,9 +291,8 @@ const liveable: CaseStudy = {
     {
       type: 'opener',
       variant: 'motion',
-      title: 'Everyone in the chain charged a fee, except the person who knew the flat.',
-      intro:
-        'Liveable was a rental platform I co-founded to take the agent chain out of renting in Lagos. The listings came from the people moving out.',
+      title: 'A Lagos rental platform where the tenant moving out lists the flat and earns the agency fee.',
+      intro: 'The flat passed down a chain of agents before a renter ever saw it, each one adding a fee. Liveable skipped the chain and paid the fee to the person who actually knew the place.',
     },
     {
       type: 'metaRow',
@@ -309,7 +307,7 @@ const liveable: CaseStudy = {
       type: 'prose',
       heading: 'Context',
       paragraphs: [
-        'Most Lagos landlords do not list their own flats. Some live far from the property, some live in the building, but nearly all hand the listing to an agent. That agent shares it with another, who shares it with more. The same flat ends up listed by several agents at once, and nobody can tell where the chain starts.',
+        'Most Lagos landlords do not list their own flats. Some live far from the property, some live in the building, but nearly all hand the listing to an agent. That agent shares it with another, who shares it with more, until the same flat is listed by several agents at once and nobody can tell where the chain started.',
       ],
     },
     {
@@ -353,7 +351,7 @@ const liveable: CaseStudy = {
       heading: 'Outcome',
       paragraphs: [
         'Tenant-led listing became the model the whole platform was built on, and it took Liveable to the final interview stage at Y Combinator.',
-        'Liveable did not try to make agents better. It went straight to the one person in the chain with nothing to sell and the most to tell.',
+        'The tenants moving out did the listing, and they were the ones who got paid for it.',
       ],
     },
     {
@@ -377,9 +375,8 @@ const aiWorkbench: CaseStudy = {
       type: 'opener',
       variant: 'number',
       bigFigure: '3–4 days → under 8 hours',
-      title: 'Who does what, and for how long, answered the same day.',
-      intro:
-        'An internal scoping tool for a digital product agency. It turns everything a client has told us into a breakdown of the work and an estimate for each discipline, built on the agency’s own numbers.',
+      title: 'Every client call ended on the same question: how long, and who do we need? Answering it took three or four days.',
+      intro: 'An internal scoping tool for the digital product agency I worked with. It reads everything a client has said and turns it into a breakdown of the work and an estimate for each discipline, built on numbers the agency already trusts.',
     },
     {
       type: 'metaRow',
@@ -394,14 +391,14 @@ const aiWorkbench: CaseStudy = {
       type: 'prose',
       heading: 'Context',
       paragraphs: [
-        'Every client conversation reaches the same question: how long will this take, and who do we need? Answering it meant someone going back through briefs, documents, meeting notes and call recordings, working out what was actually being asked for, breaking it into pieces of work, and estimating each piece for design, engineering and delivery. It took days, and two people rarely came out with the same number.',
+        'Answering that question meant someone going back through briefs, documents, meeting notes and call recordings, working out what was actually being asked for, breaking it into pieces of work, and estimating each piece for design, engineering and delivery. It took days, and two consultants rarely landed on the same number.',
       ],
     },
     {
       type: 'prose',
       heading: 'Problem',
       paragraphs: [
-        'The slow part was not the judgement. It was gathering and restructuring material the agency already had, then repeating estimates it had made many times before on similar projects. The weightings existed in people’s heads and old spreadsheets. Nothing brought them together at the moment a client was waiting for an answer.',
+        'The judgement itself was never the slow part. Gathering and restructuring material the agency already had was, and so was repeating estimates it had made many times before on similar projects. The weightings lived in people’s heads and old spreadsheets, and nothing brought them together at the moment a client was waiting for an answer.',
       ],
     },
     { type: 'pullQuote', text: 'An estimate is only as good as what it remembers. The workbench remembers every project we have scoped before.' },
@@ -492,7 +489,7 @@ const aiWorkbench: CaseStudy = {
       heading: 'Outcome',
       paragraphs: [
         'In the first month, the time from client brief to a draft scope fell from three or four days to under eight hours. Estimates became consistent from one consultant to the next, and the agency made the workbench its standard process for every new client engagement.',
-        'The workbench never sets the price. It does the remembering and the arithmetic, so the people in the room can spend their time on the decisions only they can make.',
+        'Consultants still set the price. The workbench gives them the history and the arithmetic to set it the same afternoon.',
       ],
     },
     {
@@ -520,8 +517,8 @@ const stradha: CaseStudy = {
         { time: '7:48', label: 'Guest walks in' },
         { time: '7:49', label: 'The kitchen starts guessing' },
       ],
-      title: 'Dinner should start before you arrive.',
-      intro: 'Stradha is a two-sided dining app: an AI that takes your order before you leave, and a restaurant view that knows when you are coming.',
+      title: 'By the time a guest sits down, the kitchen should already know what they want.',
+      intro: 'Stradha is a two-sided app: the guest orders by voice before they leave home, and the restaurant sees exactly when to start cooking.',
     },
     {
       type: 'metaRow',
@@ -558,7 +555,7 @@ const stradha: CaseStudy = {
         ['Guests do too much', 'Browse, flag, choose, wait: every step adds friction'],
       ],
     },
-    { type: 'pullQuote', text: 'The design problem was not how to build a better ordering app. It was how to make ordering feel like it had already been handled.' },
+    { type: 'pullQuote', text: 'The guest should feel the order was handled before they reached the door.' },
     {
       type: 'signature',
       kind: 'voiceSequence',
@@ -624,14 +621,14 @@ const stradha: CaseStudy = {
       count: 1,
       frame: 'none',
       images: [{ src: '/images/case-studies/stradha/wireframe-flow.webp', width: 6000, height: 1176 }],
-      caption: 'The whole journey mapped before any visual design.',
+      caption: 'The whole flow mapped before any visual design.',
     },
     {
       type: 'prose',
       heading: 'Where it stands',
       paragraphs: [
         'Stradha is still in development, so there are no launch numbers to report. The goal it is being built and tested against is simple to state: a guest sits down and the food is already on its way.',
-        'The idea that held through every version is the one from the first interviews. Restaurants did not need a smarter booking system. They needed to know what the guest wanted, and when they would walk in.',
+        'The idea that held through every version came from the first interviews: restaurants wanted to know what the guest would order, and when they would walk in.',
       ],
     },
     {
@@ -654,9 +651,8 @@ const designSystem: CaseStudy = {
     {
       type: 'opener',
       variant: 'imageLed',
-      title: 'Every client looked different. The building blocks were the same.',
-      intro:
-        'A token-based design system for an agency building product after product from the same parts. New client work starts from tested building blocks and takes on the client’s brand by switching a layer, not by rebuilding.',
+      title: 'A token-based design system that lets each new client product start from parts we already trust.',
+      intro: 'Each new client product switches on a brand layer and inherits everything already built underneath it: the tables, the forms, the charts.',
     },
     {
       type: 'metaRow',
@@ -713,7 +709,7 @@ const designSystem: CaseStudy = {
     },
     {
       type: 'reflection',
-      text: 'Documentation came last. We built the system, then wrote it up at the end, so the documents recorded what the system was and not why each layer existed. I wish I had written the reasons down while we were making the decisions.',
+      text: 'Documentation came last. We built the system, then wrote it up at the end, so the documents recorded what each layer was and left out why we built it that way. I wish I had written the reasons down while we were making the decisions.',
     },
     {
       type: 'myRole',
@@ -740,8 +736,8 @@ const raceDay: CaseStudy = {
         { label: 'During', image: { src: '/images/case-studies/race-day-companion/during.webp', width: 428, height: 926 } },
         { label: 'After', image: { src: '/images/case-studies/race-day-companion/after.webp', width: 428, height: 926 } },
       ],
-      title: 'The racing already worked. The app had to fit around it.',
-      intro: 'A race day companion for a major UK horse racing organisation, designed for the moments when attention is free and nowhere else.',
+      title: 'A race day app built for the minutes between races, when people actually look at their phones.',
+      intro: 'Built for a major UK horse racing organisation. Every screen earns its place only in the gap between one race and the next.',
     },
     {
       type: 'metaRow',
@@ -777,14 +773,14 @@ const raceDay: CaseStudy = {
       type: 'signature',
       kind: 'fiveSecondGlance',
       heading: 'The five-second glance',
-      body: 'During racing, people are watching the horses, not their phones. Updates were timed to natural pauses, between races or after a finish, and every screen at those moments had to be read in under five seconds with no sustained attention.',
+      body: 'During racing, people’s eyes are on the horses. Updates were timed to the natural pauses, between races or just after a finish, and every screen in that gap had to be read in under five seconds with no sustained attention.',
     },
     {
       type: 'prose',
       heading: 'Outcome',
       paragraphs: [
         'The product launched as a light web app with no install, in three modes (before, live, after), and became the organisation’s main channel for race day communication.',
-        'The insight held through every release: digital works best when it fits around what is already happening, not when it competes with it.',
+        'Every release after that kept the same rule: the app gets the minutes between races, and the racing keeps the rest.',
       ],
     },
     {
@@ -810,8 +806,8 @@ const relocation: CaseStudy = {
     {
       type: 'opener',
       variant: 'statement',
-      title: 'Relocation is a journey. The tools treated it as a pile of tasks.',
-      intro: 'One platform with two faces: a guided journey for the employee who is moving, and a single view of every case for the team moving them.',
+      title: 'One platform with two sides: a guided journey for the person moving, and one view of every case for the team moving them.',
+      intro: 'Housing, travel, documents, schools: all of it used to live in spreadsheets, email threads and phone calls. Everyone could see their own small piece of the move, and nobody could see the whole of it.',
     },
     {
       type: 'metaRow',
@@ -875,8 +871,8 @@ const relocation: CaseStudy = {
       type: 'prose',
       heading: 'Outcome',
       paragraphs: [
-        'The operations team finally had one place to see every move without asking for it, and employees could see their own journey from the first document to the last appointment.',
-        'Good software for a complicated process does not hide the complexity. It shows the next step, every time.',
+        'The operations team finally had one place to see every move without asking for it, and employees could see their own move from the first document to the last appointment.',
+        'Every screen answered the same question for whoever was looking at it: what happens next.',
       ],
     },
     {
@@ -898,8 +894,8 @@ const reportingSystem: CaseStudy = {
     {
       type: 'opener',
       variant: 'statement',
-      title: 'Six people, one question, six different answers.',
-      intro: 'The brief was a new reporting interface. The real problem was that nobody agreed what the reports were for.',
+      title: 'Finance read the numbers one way, data another, product a third. Nobody was wrong.',
+      intro: 'I was hired to redesign the interface. The redesign that mattered most happened in the room, before anyone touched a screen.',
     },
     {
       type: 'metaRow',
@@ -920,10 +916,10 @@ const reportingSystem: CaseStudy = {
       type: 'prose',
       heading: 'Problem',
       paragraphs: [
-        'I was brought in to redesign the interface. It took about a week of conversations to see that the interface was not the problem. Finance wanted variance against budget. Data wanted pipeline accuracy. Product wanted engagement signals. All valid, and all incompatible as things stood. This was an alignment problem, and a new interface alone would not solve it.',
+        'About a week of conversations showed the interface was never the real issue. Finance wanted variance against budget. Data wanted pipeline accuracy. Product wanted engagement signals. All three were valid, and none of them matched. A new interface alone could not fix a disagreement that deep.',
       ],
     },
-    { type: 'pullQuote', text: 'The problem was not the system. It was the lack of a shared definition of success.' },
+    { type: 'pullQuote', text: 'Before anyone touched a screen, the teams had to agree on what a good week looked like.' },
     {
       type: 'signature',
       kind: 'questionReveal',
@@ -941,14 +937,14 @@ const reportingSystem: CaseStudy = {
       type: 'prose',
       heading: 'Discovery',
       paragraphs: [
-        'Structured interviews across all three teams were revealing less for what people said they needed than for what they could not agree on when asked the same question. Mapping those answers against the data already in the system showed significant overlap. Nothing was missing. Nobody had agreed what to show first, or why.',
+        'Structured interviews across all three teams showed where people agreed and where they did not. The data already in the system covered plenty of overlap between the three views. Nothing was missing. Nobody had agreed what to show first, or why.',
       ],
     },
     {
       type: 'prose',
       heading: 'System mapping',
       paragraphs: [
-        'A service map of the whole reporting landscape (where data came from, where it was interpreted, where decisions were made) showed the same numbers being read four different ways before they reached anyone who could act on them.',
+        'A service map of the whole reporting system (where data came from, where it was interpreted, where decisions were made) showed the same numbers being read four different ways before they reached anyone who could act on them.',
       ],
     },
     {
@@ -983,8 +979,7 @@ const reportingSystem: CaseStudy = {
       type: 'prose',
       heading: 'Outcome',
       paragraphs: [
-        'Reporting tools are often treated as infrastructure: necessary and unloved. This one got used. The moment that confirmed it was not a usage figure. It was hearing teams quote the framework itself in meetings to settle what a metric meant.',
-        'The interface mattered less than the agreement it was built on.',
+        'Reporting tools are often treated as infrastructure: necessary and unloved. This one got used. The moment I knew it worked was a meeting where a team quoted the framework to settle what a metric meant.',
       ],
     },
     {
@@ -1008,8 +1003,8 @@ const bibleMatch: CaseStudy = {
       variant: 'imageLed',
       frame: 'none',
       image: { src: '/images/case-studies/bible-match/characters.webp', width: 1400, height: 1120 },
-      title: 'Fun enough for kids. Careful enough for parents.',
-      intro: 'Bible Match is a faith-based card game for children aged 6 to 12. I created its characters, brand and everything that went to print.',
+      title: 'A card game about scripture that parents loved watching their kids play.',
+      intro: 'I designed the characters, the brand and every print file for a faith-based card game for children aged 6 to 12.',
     },
     {
       type: 'metaRow',
@@ -1030,7 +1025,7 @@ const bibleMatch: CaseStudy = {
       type: 'prose',
       heading: 'Problem',
       paragraphs: [
-        'Faith content for children tends to fail in one of two ways. Too solemn, and children lose interest. Too casual, and parents stop trusting it. Bible Match had to feel like a real game, competitive and lively, while carrying its subject with care.',
+        'Faith content for children usually fails on one side or the other: either too solemn, so kids lose interest, or too casual, so parents stop trusting it. Bible Match needed to read as a real game, competitive and lively, while still carrying its subject with care.',
       ],
     },
     { type: 'pullQuote', text: 'The design had to carry the weight of the message without making the message feel heavy.' },
@@ -1038,7 +1033,7 @@ const bibleMatch: CaseStudy = {
       type: 'prose',
       heading: 'Approach',
       paragraphs: [
-        'I started with the characters, not the logo. If the characters were right, loveable and clearly different from each other, everything else would have something to hold on to. Six characters, each with its own personality and way of playing, drawing on contemporary illustration and African visual language.',
+        'I started with the characters before the logo. If the characters were right, loveable and clearly different from each other, everything else would have something to hold on to. Six characters, each with its own personality and way of playing, drawing on contemporary illustration and African visual language.',
       ],
     },
     { type: 'gallery', layout: 'masonry', count: 6, heading: 'From sketch to set', caption: 'Rough sketches, refined line work, then final colour. The line-up was tested with children in a play session before sign-off.' },
@@ -1083,7 +1078,6 @@ const bibleMatch: CaseStudy = {
       heading: 'Outcome',
       paragraphs: [
         'The first run of 500 ran out fast enough to need a reprint by the third month. Around 20,000 units were produced while I managed production, and lifetime production with the overseas print supplier has reached about 100,000. The characters have since been carried into digital use.',
-        'The characters did the work. Get them right, and every card, box and page has something to stand on.',
       ],
     },
     {
@@ -1107,8 +1101,8 @@ const alphagaps: CaseStudy = {
       variant: 'imageLed',
       frame: 'browser',
       image: { src: '/images/case-studies/alphagaps/homepage-browser.webp', width: 902, height: 394 },
-      title: 'The platform had a strong story. It had never been designed as one.',
-      intro: 'A brand and website for AlphaGaps, a venture platform backing early-stage founders across Africa with capital, mentorship and operational support.',
+      title: 'A brand and website for a venture platform backing early-stage founders across Africa.',
+      intro: 'AlphaGaps already had capital, mentorship and operational support to offer. None of it came through clearly on the site founders actually visited.',
     },
     {
       type: 'metaRow',
@@ -1122,15 +1116,15 @@ const alphagaps: CaseStudy = {
       type: 'prose',
       heading: 'Problem',
       paragraphs: [
-        'The product existed and worked. Its website listed what it offered (funding, network, support) without saying why any of it mattered or who it was for. Founders visiting did not feel seen. Investors visiting did not feel confident.',
+        'The product existed and worked. Its website listed what it offered (funding, network, support) without saying why any of it mattered or who it was for. Founders visiting did not feel seen, and investors visiting did not feel confident either.',
       ],
     },
-    { type: 'pullQuote', text: 'The problem was not information. It was narrative.' },
+    { type: 'pullQuote', text: 'Everything a founder needed was already on the site. It came in the wrong order.' },
     {
       type: 'prose',
       heading: 'Strategy',
       paragraphs: [
-        'We began with positioning workshops that were business conversations, not brand exercises. Who are we competing with? Where do we win? What do the founders we have backed say about us when we are not in the room? Those answers became the story, and the story became the brief for everything visual.',
+        'We began with positioning workshops built as business conversations rather than brand exercises. Who are we competing with? Where do we win? What do the founders we have backed say about us when we are not in the room? Those answers became the story, and the story became the brief for everything visual.',
       ],
     },
     {
@@ -1165,7 +1159,6 @@ const alphagaps: CaseStudy = {
       heading: 'Outcome',
       paragraphs: [
         'The new site launched at alphagaps.com. In the months after, the enquiries that came in were better aimed: fewer mismatched applications, more founders and capital partners ready for a real conversation. The identity now runs across pitch decks, programme material and events.',
-        'When a company already knows who it is for, the design job is to say it first and say it plainly.',
       ],
     },
     {
@@ -1187,8 +1180,8 @@ const agencyRebrand: CaseStudy = {
     {
       type: 'opener',
       variant: 'statement',
-      title: 'In four of five pitches, the client mentioned the brand before seeing the work.',
-      intro: 'A complete rebuild of a digital transformation consultancy’s identity, for its move into AI-led work.',
+      title: 'A full rebuild of a consultancy’s identity, ahead of its move into AI-led work.',
+      intro: 'Five pitches, four comments about the old logo before anyone saw the work. That was the brief for starting over.',
     },
     {
       type: 'metaRow',
@@ -1212,7 +1205,7 @@ const agencyRebrand: CaseStudy = {
         'We checked the brand against five recent pitches. In four, the prospective client commented on it before the agency had presented any work, and not kindly. The brief stopped being a refresh. It became a rebuild, grounded in what the agency actually did and where it was going.',
       ],
     },
-    { type: 'pullQuote', text: 'Agencies that try to own too many colours end up owning none of them.' },
+    { type: 'pullQuote', text: 'The brand had to hold up in the first five minutes of a pitch, before anyone saw the work.' },
     {
       type: 'prose',
       heading: 'Type',
@@ -1223,7 +1216,7 @@ const agencyRebrand: CaseStudy = {
     {
       type: 'prose',
       heading: 'Colour',
-      paragraphs: ['Built on contrast, not harmony. A near-black base, one high-chroma accent used sparingly, and a structured range of neutrals doing the supporting work.'],
+      paragraphs: ['Built for contrast rather than harmony. A near-black base, one high-chroma accent used sparingly, and a structured range of neutrals doing the supporting work.'],
     },
     {
       type: 'signature',

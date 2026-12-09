@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 test('Nestwell case study renders with working live and clip links', async ({ page }) => {
   await page.goto('./work/nestwell/');
   await expect(page).toHaveTitle(/Nestwell/);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('There is no single rent day.');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('A rent manager for my own co-living business');
 
   const liveLink = page.getByRole('link', { name: /Open the live product/ });
   await expect(liveLink).toHaveAttribute('href', 'https://nestwell-mocha.vercel.app');
@@ -21,7 +21,7 @@ test('Nestwell case study renders with working live and clip links', async ({ pa
   await expect(playButton).toBeFocused();
 
   await expect(page.getByText('Statuses are computed, never stored')).toBeVisible();
-  await expect(page.getByText('It made forgetting harder.')).toBeVisible();
+  await expect(page.getByText('Most months now, the first I hear of rent is the payment landing.')).toBeVisible();
 
   // A case-study page reveals its data-anim targets (titles, body text,
   // cards) via IntersectionObserver as they scroll into view. Scanning

@@ -79,6 +79,7 @@ try {
   run('Linting', 'npx eslint .');
   run('Building static export', 'npx next build');
   run('Checking for dead href="#" links', 'node scripts/check-no-dead-links.mjs');
+  run('Checking copy against docs/copy/VOICE.md', 'node scripts/copy-lint.mjs');
   run(
     'Running Playwright (flows, screenshots, accessibility)',
     [

@@ -30,7 +30,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 const CURRENT_SITE_URL = 'https://collinsnwaoyo.github.io/portfolio/';
 const SITE_DESCRIPTION =
-  'Product designer and builder. Nine years turning messy, rule-heavy products into simple ones — fintech, proptech, compliance and AI tools. Now I build them too.';
+  'Product designer and builder. Nine years turning messy, rule-heavy products into simple ones: fintech, proptech, compliance and AI tools. Now I build them too.';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://collinsnwaoyo.github.io/portfolio-v2/'),
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
     title: 'Collins Nwaoyo',
     description: SITE_DESCRIPTION,
     type: 'website',
-    images: [{ url: '/images/share.png', width: 1200, height: 630, alt: 'Collins Nwaoyo — product designer and builder' }],
+    images: [{ url: '/images/share.png', width: 1200, height: 630, alt: 'Collins Nwaoyo, product designer and builder' }],
   },
   twitter: {
     card: 'summary_large_image',

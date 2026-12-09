@@ -19,7 +19,7 @@ export async function generateMetadata({
   const piece = thinkPieces.find((p) => p.slug === slug);
   if (!piece) return { title: 'Think piece' };
   const firstParagraph = piece.body.find((b) => b.type === 'p')?.text ?? '';
-  return { title: `${piece.title} — Collins Nwaoyo`, description: firstParagraph };
+  return { title: `${piece.title} | Collins Nwaoyo`, description: firstParagraph };
 }
 
 function formatDate(value: string) {
