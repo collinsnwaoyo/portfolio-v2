@@ -6,6 +6,7 @@ import { site } from '../../content/content';
 import { asset } from '../../lib/paths';
 import { prefersReducedMotion, waitForHeroPhotoLanding } from '../../motion/engine';
 import { wireDitherPortrait, wireBandAlignment } from '../../motion/dither';
+import { wireScrollCue } from '../../motion/scrollCue';
 import { ThemeKey, HeroReveal } from '../../motion/state';
 
 const SKILLS = [
@@ -41,6 +42,7 @@ export default function Hero() {
   const imgRef = useRef<HTMLImageElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const bandRef = useRef<HTMLDivElement>(null);
+  const cueRef = useRef<HTMLDivElement>(null);
 
   // The loader's own FLIP target (motion/engine.ts's hard swap flips
   // this element's opacity the instant the window lands) and the
@@ -66,9 +68,16 @@ export default function Hero() {
       reducedMotion: prefersReducedMotion(),
       waitForLanding: waitForHeroPhotoLanding,
     });
+
+    const cue = cueRef.current;
+    const nextSection = document.getElementById('work');
+    const cleanupCue =
+      cue && nextSection ? wireScrollCue(cue, nextSection, prefersReducedMotion()) : undefined;
+
     return () => {
       cleanupBand();
       cleanupDither();
+      cleanupCue?.();
     };
   }, []);
 
@@ -148,12 +157,14 @@ export default function Hero() {
           Nine years turning messy, rule-heavy products into simple ones. Fintech, proptech,
           compliance and AI tools. Now I build them too.
         </p>
-        <span className={styles.scroll} data-reveal={HeroReveal.Cue}>
-          Scroll to view my work
-          <span className={styles.scrollArrow} aria-hidden="true">
-            ↓
+        <div ref={cueRef} className={styles.scrollWrap} data-reveal={HeroReveal.Cue}>
+          <span className={styles.scroll}>
+            View my work
+            <span className={styles.scrollArrow} aria-hidden="true">
+              ↓
+            </span>
           </span>
-        </span>
+        </div>
       </div>
     </section>
   );

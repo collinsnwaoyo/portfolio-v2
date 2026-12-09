@@ -222,35 +222,49 @@
   display: block;
 }
 
-.scroll {
-  display: block;
+/* .scrollWrap is the scroll-driven layer (motion/scrollCue.ts writes its
+   opacity/transform directly, inline) — fading out and drifting up as
+   #work fills the viewport, back in on scroll up. .scroll is the bounce
+   layer: a CSS animation owns its transform instead, so the two motions
+   (drift and bounce) land on separate elements rather than fighting over
+   one `transform`. */
+.scrollWrap {
+  display: flex;
+  justify-content: center;
   /* .below is a flex column with its own 12px gap between every child
      (10px at the mobile breakpoint, overridden below) — this adds to
-     that gap rather than replacing it, so the net space above .scroll
+     that gap rather than replacing it, so the net space above .scrollWrap
      is exactly 48px (32px on mobile), not 48px on top of the gap. */
   margin-top: 36px;
+}
+
+.scroll {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
   color: var(--muted);
+  animation: scrollCueBounce 1.6s ease-in-out infinite;
 }
 
 .scrollArrow {
-  display: inline-block;
-  margin-left: 6px;
-  animation: scrollArrowBounce 1.8s ease-in-out infinite;
+  display: block;
+  font-size: 14px;
 }
 
-@keyframes scrollArrowBounce {
+@keyframes scrollCueBounce {
   0%,
   100% {
     transform: translateY(0);
   }
   50% {
-    transform: translateY(4px);
+    transform: translateY(6px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scrollArrow {
+  .scroll {
     animation: none;
   }
 }
@@ -267,13 +281,37 @@
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 767px) {
+  /* Below this width the hero stops being a fixed-height, percentage-
+     centred stage (min-height:100svh, .marquee/.photo/.below positioned
+     by a share of it) and becomes a normal, content-sized stack instead
+     — so the next section's heading sits above the fold on a tall,
+     narrow phone, instead of a full screen below it. .marquee stays
+     absolutely positioned (decorative, behind the photo); its own top
+     is irrelevant either way, since motion/dither.ts's
+     wireBandAlignment always overwrites it with the photo's live rect.
+     .topBand, .photo and .below instead become ordinary grid items —
+     their visual order (top row, then photo, then the text below) is
+     set with grid-template-areas, not document order, since .photo
+     comes first in markup (its loader handover target has to exist
+     before anything else can measure it). */
   .hero {
     --sq: min(62vw, 34vh);
+    display: grid;
+    grid-template-areas: 'top' 'photo' 'below';
+    justify-items: center;
+    row-gap: 20px;
+    min-height: auto;
+    padding: 28px 0 40px;
   }
 
   .topBand {
-    top: 16px;
+    /* relative, not static: z-index:5 (set in the base rule) only
+       applies to a positioned element, and still needs to win against
+       .marquee's absolutely-positioned, lower z-index text. */
+    position: relative;
+    grid-area: top;
+    width: 100%;
   }
 
   .top {
@@ -296,9 +334,15 @@
     line-height: 1.3;
   }
 
-  .marquee,
   .photo {
-    top: 46%;
+    /* relative, not static — same reasoning as .topBand above: z-index:3
+       must still beat .marquee's z-index:1 so the portrait paints in
+       front of the decorative scrolling text behind it. */
+    position: relative;
+    grid-area: photo;
+    left: auto;
+    top: auto;
+    transform: none;
   }
 
   .track span {
@@ -306,7 +350,10 @@
   }
 
   .below {
-    top: calc(46% + var(--sq) / 2 + 16px);
+    position: relative;
+    grid-area: below;
+    top: auto;
+    width: 100%;
     gap: 10px;
     padding: 0 24px;
   }
@@ -319,7 +366,7 @@
     font-size: 15px;
   }
 
-  .scroll {
+  .scrollWrap {
     /* .below's own gap is 10px here (see above), so net 32px. */
     margin-top: 22px;
   }

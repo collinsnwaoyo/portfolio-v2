@@ -18,7 +18,7 @@ export default function Contact() {
       <div className={styles.links}>
         <div data-anim="card">
           <p className={styles.label}>EMAIL</p>
-          <a className={styles.link} href={`mailto:${site.email}`}>
+          <a className={`${styles.link} ${styles.emailLink}`} href={`mailto:${site.email}`}>
             {site.email}
           </a>
         </div>

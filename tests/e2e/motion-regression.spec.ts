@@ -163,7 +163,7 @@ test('browser back from a case study returns to the grid with the dark theme app
 
 // ---- 4. The first screen genuinely cuts through "My work." ----
 
-test('the "My work." heading straddles the first-screen fold, not just peeking above it', async ({ page }) => {
+test('the "My work." heading straddles the first-screen fold on desktop, and sits fully above it on mobile', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Skip intro' }).click().catch(() => {});
   const heading = page.locator('#work').getByText('My work.');
@@ -171,9 +171,18 @@ test('the "My work." heading straddles the first-screen fold, not just peeking a
   const viewport = page.viewportSize();
   expect(box && viewport).toBeTruthy();
   if (box && viewport) {
-    // Top above the fold, bottom below it: the fold runs through the glyphs.
-    expect(box.y).toBeLessThan(viewport.height);
-    expect(box.y + box.height).toBeGreaterThan(viewport.height - 40);
+    if (viewport.width < 768) {
+      // Below 768px the hero (Hero.module.css) is content-sized, not
+      // min-height:100svh — there's no "empty tail" left for My work to
+      // overlap into, so the heading is fully visible above the fold
+      // instead of straddling it.
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThan(viewport.height);
+    } else {
+      // Top above the fold, bottom below it: the fold runs through the glyphs.
+      expect(box.y).toBeLessThan(viewport.height);
+      expect(box.y + box.height).toBeGreaterThan(viewport.height - 40);
+    }
   }
 });
 

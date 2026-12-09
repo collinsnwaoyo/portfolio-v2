@@ -321,9 +321,21 @@
   display: none;
 }
 
+@media (max-width: 767px) {
+  .work {
+    /* Below 767px the hero (components/Hero/Hero.module.css) no longer
+       pads itself out to min-height:100svh — it's content-sized instead,
+       specifically so this heading sits above the fold. There's no
+       "empty tail space" left to pull this up into any more, so the
+       negative margin above would just cut into real hero content. */
+    margin-top: 0;
+    padding: 28px 0 44px;
+  }
+}
+
 @media (max-width: 640px) {
   .work {
-    margin-top: -113px;
+    margin-top: 0;
     padding: 28px 0 44px;
   }
 
