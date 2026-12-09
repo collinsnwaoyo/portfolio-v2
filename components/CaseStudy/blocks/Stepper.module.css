@@ -1,5 +1,5 @@
 .section {
-  padding: 56px 0;
+  padding-block: 56px;
   box-sizing: border-box;
 }
 
@@ -56,8 +56,26 @@
   top: 100px;
   aspect-ratio: 4 / 3;
   border-radius: var(--radius-lg);
-  background: #1e1e1e;
   overflow: hidden;
+}
+
+.screenActive,
+.screenHidden {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.3s ease;
+}
+
+.screenHidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screenActive,
+  .screenHidden {
+    transition: none;
+  }
 }
 
 .caption {
@@ -73,6 +91,10 @@
   }
 
   .screenRail {
-    position: static;
+    /* Not 'static': the active/hidden screens inside are absolutely
+       positioned against this box, which needs to stay a positioned
+       ancestor even once it's no longer sticky at this width. */
+    position: relative;
+    top: auto;
   }
 }

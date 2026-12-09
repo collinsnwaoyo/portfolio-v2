@@ -1,0 +1,104 @@
+.browser,
+.phone,
+.plain {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pictureNatural {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.imgNatural {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ---- Browser chrome: a thin title bar above the screenshot ---- */
+
+.browser {
+  display: flex;
+  flex-direction: column;
+  background: #1e1e1e;
+  border-radius: var(--radius-md);
+}
+
+.browserBar {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 6px;
+  padding: 10px 12px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.browserScreen {
+  flex: 1 1 auto;
+  min-height: 0;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+/* ---- Phone chrome: a dark bezel with a notch ---- */
+
+.phone {
+  display: flex;
+  flex-direction: column;
+  background: #1e1e1e;
+  border-radius: 28px;
+  padding: 10px;
+}
+
+.phoneNotch {
+  flex: 0 0 auto;
+  width: 36%;
+  height: 14px;
+  margin: 0 auto 8px;
+  border-radius: 0 0 10px 10px;
+  background: #000;
+}
+
+.phoneScreen {
+  flex: 1 1 auto;
+  min-height: 0;
+  background: var(--panel);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+/* ---- No chrome: a bare, rounded image ---- */
+
+.plain {
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+
+.plainNatural {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}

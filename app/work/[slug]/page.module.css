@@ -73,7 +73,7 @@
 }
 
 .footerSection {
-  padding: 60px 0 48px;
+  padding-block: 60px 48px;
   box-sizing: border-box;
 }
 

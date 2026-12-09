@@ -1,5 +1,6 @@
 import styles from './Opener.module.css';
 import type { OpenerBlock } from '../../../content/caseStudies';
+import FramedImage from './FramedImage';
 
 export default function Opener({ block }: { block: OpenerBlock }) {
   return (
@@ -18,18 +19,29 @@ export default function Opener({ block }: { block: OpenerBlock }) {
       )}
 
       {block.variant === 'triptych' && block.panels && (
-        <div className={styles.panelsRow} aria-hidden="true">
-          {block.panels.map((p) => (
-            <div key={p.label} className={styles.panel}>
-              <span className={styles.panelLabel}>{p.label}</span>
-            </div>
-          ))}
+        <div className={styles.panelsRow}>
+          {block.panels.map((p) =>
+            p.image ? (
+              <div key={p.label} className={styles.panel}>
+                <FramedImage image={p.image} alt={`${p.label}: ${block.title}`} frame={block.frame} />
+              </div>
+            ) : (
+              <div key={p.label} className={styles.panel} aria-hidden="true">
+                <span className={styles.panelLabel}>{p.label}</span>
+              </div>
+            )
+          )}
         </div>
       )}
 
-      {(block.variant === 'imageLed' || block.variant === 'before') && (
-        <div className={block.variant === 'before' ? styles.beforeBox : styles.imageBox} aria-hidden="true" />
-      )}
+      {(block.variant === 'imageLed' || block.variant === 'before') &&
+        (block.image ? (
+          <div className={block.frame === 'none' ? styles.imageBoxPlain : styles.imageBox}>
+            <FramedImage image={block.image} alt={block.title} frame={block.frame} natural={block.frame === 'none'} />
+          </div>
+        ) : (
+          <div className={block.variant === 'before' ? styles.beforeBox : styles.imageBox} aria-hidden="true" />
+        ))}
 
       {block.variant === 'motion' && (
         <div className={styles.motionBox} aria-hidden="true">

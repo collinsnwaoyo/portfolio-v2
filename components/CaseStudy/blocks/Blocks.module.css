@@ -4,7 +4,7 @@
    vertical rhythm; block-specific layout lives below that. */
 
 .section {
-  padding: 56px 0;
+  padding-block: 56px;
   box-sizing: border-box;
 }
 
@@ -208,6 +208,18 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 40px;
+}
+
+.splitImage {
+  width: 100%;
+  margin: 0 0 20px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.splitImagePhone {
+  width: 220px;
+  max-width: 60%;
 }
 
 .splitSide h3 {

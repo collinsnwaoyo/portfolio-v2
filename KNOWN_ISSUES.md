@@ -97,7 +97,17 @@ Those five chunks are 181KB of the 216KB total (84%); the remainder is applicati
 
 **Proposed fix (not started):** make `loadMotion()`'s GSAP import genuinely lazy again for the homepage's first paint — load it behind `requestIdleCallback` or the loader's own completion instead of eagerly on mount, matching the comment in `ScrollTheme.tsx` that already notes GSAP "now always loads eagerly... every single visit, loader or not." This interacts directly with the loader's own timing work (KNOWN_ISSUES.md #3 and #5) and the hero-handover FLIP, so it needs its own scoped pass, not a one-off change alongside something else.
 
-## 7. The `?intro` GSAP-never-loads incident could not be reproduced locally
+## 7. `motion-regression.spec.ts` — "browser back from a case study returns to the grid with the dark theme applied" (mobile-390, `check:motion` only)
+
+**Symptom:** under `npm run check:motion`'s full parallel run, `box.y` (the restored `#case-studies` grid position after `goBack()` from Nestwell) occasionally lands past the `-1150` lower bound the test already widens for restore-time layout shift (see the test's own comment on that threshold's history).
+
+**Cause, same class as KNOWN_ISSUES.md #2's "case-studies branch update" addendum:** the case-study image-wiring work replaced Nestwell's placeholder blocks with real AVIF/WebP images, making that page meaningfully heavier to load and lay out. The test's 400ms post-`goBack()` wait was already tuned against a specific page weight; under `check:motion`'s full-suite CPU contention (many parallel workers, several throttled elsewhere), the heavier Nestwell page occasionally takes a little longer to finish settling, pushing the restored position a bit further than the existing tolerance band.
+
+**Confirmed isolation-clean:** `npx playwright test tests/e2e/motion-regression.spec.ts -g "browser back from a case study" --project=mobile-390 --workers=1 --repeat-each=5` — 5/5 passed. Same signature as #1 and #5 above: a contention-sensitive timing margin, not a logic regression — nothing about the back-navigation or scroll-restore mechanism itself changed in the image-wiring work.
+
+**Why it's not addressed here:** per standing instruction, no budget or test threshold is loosened without asking — this is reported, not patched. A real fix would mean either widening the tolerance band again (as already done once for the 14→17 tile grid growth) or making the test wait for a real settle signal instead of a fixed 400ms, matching the direction KNOWN_ISSUES.md #5 already recommends for timing-sensitive assertions generally.
+
+## 8. The `?intro` GSAP-never-loads incident could not be reproduced locally
 
 **Symptom reported live:** about 1 in 3 `?intro` loads on production, GSAP never loaded at all — every `motion/index.tsx` reveal (discs, the Case studies title and tiles) stayed hidden at its pre-paint CSS state, and ScrollTheme's crossfade never wired up. Root cause identified from `motion/engine.ts`'s own code: `idle()` used a bare `requestIdleCallback` with no `timeout`, which the spec allows a browser to simply never call if the page is never genuinely idle.
 

@@ -3,6 +3,7 @@
 import { useState, type CSSProperties } from 'react';
 import styles from './Signature.module.css';
 import type { SignatureBlock } from '../../../content/caseStudies';
+import FramedImage from './FramedImage';
 
 const BRANDS = ['#3A5BD9', '#0F8A6B', '#C2453A'];
 const SIZES: { key: string; label: string; scale: number }[] = [
@@ -136,11 +137,18 @@ export default function Signature({ block }: { block: SignatureBlock }) {
       )}
 
       {block.kind === 'voiceSequence' && block.steps && (
-        <div className={styles.answerList} data-anim="row">
+        <div className={styles.voiceSequence}>
           {block.steps.map((step) => (
-            <p key={step.heading} className={styles.answer}>
-              <strong>{step.heading}</strong> {step.body}
-            </p>
+            <div key={step.heading} className={styles.voiceStep}>
+              {step.screenImage && (
+                <div className={styles.voiceScreen} data-anim="row">
+                  <FramedImage image={step.screenImage} alt={step.heading} frame={block.frame} />
+                </div>
+              )}
+              <p className={styles.answer}>
+                <strong>{step.heading}</strong> {step.body}
+              </p>
+            </div>
           ))}
         </div>
       )}

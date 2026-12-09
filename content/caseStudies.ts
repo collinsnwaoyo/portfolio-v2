@@ -8,13 +8,27 @@ import { GRID_ORDER } from './clayCovers';
 // components/CaseStudy/blocks/ and BlockRenderer.tsx for how each type
 // renders, and app/work/[slug]/page.tsx for how a case becomes a page.
 
+// A device chrome a screenshot renders inside — 'none' is a bare image.
+export type Frame = 'browser' | 'phone' | 'none';
+
+// A wired-in image: real pixel dimensions (from the delivered file),
+// carried alongside the path so every <img> gets explicit width/height
+// without a separate lookup table. See docs/CASE_IMAGES.md.
+export interface ImageRef {
+  src: string;
+  width: number;
+  height: number;
+}
+
 export interface OpenerBlock {
   type: 'opener';
   variant: 'statement' | 'number' | 'timeline' | 'triptych' | 'imageLed' | 'before' | 'motion';
   eyebrow?: string;
   bigFigure?: string;
   events?: { time: string; label: string }[];
-  panels?: { label: string }[];
+  panels?: { label: string; image?: ImageRef }[];
+  image?: ImageRef;
+  frame?: Frame;
   title: string;
   intro: string;
 }
@@ -48,14 +62,15 @@ export interface TimelineBlock {
 export interface StepperBlock {
   type: 'stepper';
   heading?: string;
-  steps: { heading: string; body: string; screen?: string }[];
+  steps: { heading: string; body: string; screen?: string; screenImage?: ImageRef }[];
+  frame?: Frame;
   caption?: string;
 }
 export interface SplitBlock {
   type: 'split';
   heading?: string;
-  left: { heading: string; body: string };
-  right: { heading: string; body: string };
+  left: { heading: string; body: string; image?: ImageRef; frame?: Frame };
+  right: { heading: string; body: string; image?: ImageRef; frame?: Frame };
 }
 export interface ThreeColumnBlock {
   type: 'threeColumn';
@@ -79,6 +94,8 @@ export interface GalleryBlock {
   caption?: string;
   layout: 'masonry' | 'filmstrip' | 'fullBleed';
   count: number;
+  images?: ImageRef[];
+  frame?: Frame;
 }
 export interface BeforeAfterBlock {
   type: 'beforeAfter';
@@ -87,6 +104,7 @@ export interface BeforeAfterBlock {
 export interface TallScrollBlock {
   type: 'tallScroll';
   caption?: string;
+  image?: ImageRef;
 }
 export interface SignatureBlock {
   type: 'signature';
@@ -94,7 +112,8 @@ export interface SignatureBlock {
   heading?: string;
   body?: string;
   items?: string[];
-  steps?: { heading: string; body: string }[];
+  steps?: { heading: string; body: string; screenImage?: ImageRef }[];
+  frame?: Frame;
   caption?: string;
 }
 export interface MyRoleBlock {
@@ -315,7 +334,11 @@ const liveable: CaseStudy = {
         'Listing had to be easy enough for someone in the middle of moving out. Guided steps took a tenant through the flat room by room, with photo guidance built in, so the pictures finally showed the place as it is.',
       ],
     },
-    { type: 'tallScroll', caption: 'Sign-up, home and the tenant and renter landing pages, scrolling at reading pace.' },
+    {
+      type: 'tallScroll',
+      image: { src: '/images/case-studies/liveable/landing-long.webp', width: 900, height: 2561 },
+      caption: 'Sign-up, home and the tenant and renter landing pages, scrolling at reading pace.',
+    },
     {
       type: 'statRow',
       stats: [
@@ -417,13 +440,44 @@ const aiWorkbench: CaseStudy = {
       type: 'stepper',
       heading: 'Six stages',
       caption: 'The weightings are the agency’s own. The AI applies them; it does not invent them.',
+      frame: 'browser',
       steps: [
-        { heading: 'Intake', body: 'Client materials go in: briefs, documents, meeting transcripts and recordings.', screen: 'Project overview' },
-        { heading: 'Synthesis', body: 'The AI reads all of it and drafts what the client actually needs, with a certainty level on each point.', screen: 'Analysis panel' },
-        { heading: 'Review', body: 'A consultant challenges the draft and corrects it. Nothing moves on without this step.', screen: 'Business challenges with the AI panel' },
-        { heading: 'Breakdown', body: 'The work is split into epics, features and stories.', screen: 'Product requirements' },
-        { heading: 'Estimate', body: 'Each piece is estimated by discipline, design, engineering and delivery, using weightings drawn from past projects, so the total shows who is needed and for how long.', screen: 'Estimation and budgeting' },
-        { heading: 'Publish', body: 'The scope and estimate go out for engineering planning, scheduling and the client proposal.', screen: 'Publish and export' },
+        {
+          heading: 'Intake',
+          body: 'Client materials go in: briefs, documents, meeting transcripts and recordings.',
+          screen: 'Project overview',
+          screenImage: { src: '/images/case-studies/ai-scoping-workbench/step-intake.webp', width: 1571, height: 865 },
+        },
+        {
+          heading: 'Synthesis',
+          body: 'The AI reads all of it and drafts what the client actually needs, with a certainty level on each point.',
+          screen: 'Analysis panel',
+          screenImage: { src: '/images/case-studies/ai-scoping-workbench/step-synthesis.webp', width: 1571, height: 865 },
+        },
+        {
+          heading: 'Review',
+          body: 'A consultant challenges the draft and corrects it. Nothing moves on without this step.',
+          screen: 'Business challenges with the AI panel',
+          screenImage: { src: '/images/case-studies/ai-scoping-workbench/step-review.webp', width: 1571, height: 865 },
+        },
+        {
+          heading: 'Breakdown',
+          body: 'The work is split into epics, features and stories.',
+          screen: 'Product requirements',
+          screenImage: { src: '/images/case-studies/ai-scoping-workbench/step-breakdown.webp', width: 1571, height: 865 },
+        },
+        {
+          heading: 'Estimate',
+          body: 'Each piece is estimated by discipline, design, engineering and delivery, using weightings drawn from past projects, so the total shows who is needed and for how long.',
+          screen: 'Estimation and budgeting',
+          screenImage: { src: '/images/case-studies/ai-scoping-workbench/step-estimate.webp', width: 1571, height: 865 },
+        },
+        {
+          heading: 'Publish',
+          body: 'The scope and estimate go out for engineering planning, scheduling and the client proposal.',
+          screen: 'Publish and export',
+          screenImage: { src: '/images/case-studies/ai-scoping-workbench/step-publish.webp', width: 1571, height: 865 },
+        },
       ],
     },
     {
@@ -510,11 +564,28 @@ const stradha: CaseStudy = {
       kind: 'voiceSequence',
       heading: 'One order, by voice',
       caption: 'Voice is the main path. Every answer also appears on screen, so the guest can check what the AI heard.',
+      frame: 'phone',
       steps: [
-        { heading: '“I am craving coffee.”', body: 'The AI asks about dietary needs before showing anything.' },
-        { heading: 'A nut allergy is noted', body: 'Options nearby, already filtered, arrive as cards.' },
-        { heading: 'A pastry is suggested', body: 'The order and total are confirmed on screen.' },
-        { heading: 'Arrival time', body: 'The guest says when they will arrive. “We will notify the restaurant 10 minutes before you arrive, so your food is freshly prepared.”' },
+        {
+          heading: '“I am craving coffee.”',
+          body: 'The AI asks about dietary needs before showing anything.',
+          screenImage: { src: '/images/case-studies/stradha/voice-1.webp', width: 375, height: 812 },
+        },
+        {
+          heading: 'A nut allergy is noted',
+          body: 'Options nearby, already filtered, arrive as cards.',
+          screenImage: { src: '/images/case-studies/stradha/voice-2.webp', width: 375, height: 812 },
+        },
+        {
+          heading: 'A pastry is suggested',
+          body: 'The order and total are confirmed on screen.',
+          screenImage: { src: '/images/case-studies/stradha/voice-3.webp', width: 375, height: 812 },
+        },
+        {
+          heading: 'Arrival time',
+          body: 'The guest says when they will arrive. “We will notify the restaurant 10 minutes before you arrive, so your food is freshly prepared.”',
+          screenImage: { src: '/images/case-studies/stradha/voice-4.webp', width: 375, height: 812 },
+        },
       ],
     },
     {
@@ -534,13 +605,27 @@ const stradha: CaseStudy = {
     {
       type: 'split',
       heading: 'Guest and restaurant',
-      left: { heading: 'Guest app', body: 'Voice, chat and tap ordering for delivery, pickup and dine-in, with allergies and preferences already loaded.' },
+      left: {
+        heading: 'Guest app',
+        body: 'Voice, chat and tap ordering for delivery, pickup and dine-in, with allergies and preferences already loaded.',
+        image: { src: '/images/case-studies/stradha/guest.webp', width: 375, height: 812 },
+        frame: 'phone',
+      },
       right: {
         heading: 'Restaurant side',
         body: 'The kitchen does not track anyone. It works from the arrival time the guest gives. Orders arrive grouped by pickup, delivery and dine-in, staff are reminded when it is time to start preparing a scheduled order, and the team is alerted when a guest arrives to collect. Owners also get their own assistant: they can ask Stradha AI about their customer segments, cancellations or preparation times in plain language.',
+        image: { src: '/images/case-studies/stradha/restaurant.webp', width: 1100, height: 783 },
+        frame: 'browser',
       },
     },
-    { type: 'gallery', layout: 'fullBleed', count: 1, caption: 'The whole journey mapped before any visual design.' },
+    {
+      type: 'gallery',
+      layout: 'fullBleed',
+      count: 1,
+      frame: 'none',
+      images: [{ src: '/images/case-studies/stradha/wireframe-flow.webp', width: 6000, height: 1176 }],
+      caption: 'The whole journey mapped before any visual design.',
+    },
     {
       type: 'prose',
       heading: 'Where it stands',
@@ -649,7 +734,12 @@ const raceDay: CaseStudy = {
     {
       type: 'opener',
       variant: 'triptych',
-      panels: [{ label: 'Before' }, { label: 'During' }, { label: 'After' }],
+      frame: 'phone',
+      panels: [
+        { label: 'Before', image: { src: '/images/case-studies/race-day-companion/before.webp', width: 428, height: 926 } },
+        { label: 'During', image: { src: '/images/case-studies/race-day-companion/during.webp', width: 428, height: 926 } },
+        { label: 'After', image: { src: '/images/case-studies/race-day-companion/after.webp', width: 428, height: 926 } },
+      ],
       title: 'The racing already worked. The app had to fit around it.',
       intro: 'A race day companion for a major UK horse racing organisation, designed for the moments when attention is free and nowhere else.',
     },
@@ -719,7 +809,7 @@ const relocation: CaseStudy = {
   blocks: [
     {
       type: 'opener',
-      variant: 'before',
+      variant: 'statement',
       title: 'Relocation is a journey. The tools treated it as a pile of tasks.',
       intro: 'One platform with two faces: a guided journey for the employee who is moving, and a single view of every case for the team moving them.',
     },
@@ -770,7 +860,17 @@ const relocation: CaseStudy = {
         'One itinerary pulled every confirmed commitment into a single timeline, with no duplicate entry for the team. Housing offered a vetted shortlist the employee could mark up, with the team seeing their preferences as they made them. Messaging moved the employee and their coordinator out of email and into one thread that travelled with the case. The operations platform tracked every case, sent reminders for actions due, and flagged the cases that needed a person.',
       ],
     },
-    { type: 'beforeAfter', caption: 'The same cases. One screen you had to search, one that tells you where to look.' },
+    {
+      type: 'gallery',
+      layout: 'filmstrip',
+      count: 2,
+      frame: 'browser',
+      images: [
+        { src: '/images/case-studies/employee-relocation/assignment-detail.webp', width: 1440, height: 891 },
+        { src: '/images/case-studies/employee-relocation/assignments-list.webp', width: 1254, height: 669 },
+      ],
+      caption: 'Every active case, and the detail view behind it.',
+    },
     {
       type: 'prose',
       heading: 'Outcome',
@@ -861,7 +961,17 @@ const reportingSystem: CaseStudy = {
         ['Activation and retention', 'Product', 'Which features and journeys to invest in next', 'Activation and retention signals by user group'],
       ],
     },
-    { type: 'beforeAfter', caption: 'The spreadsheets the teams used before, then the new reports screen.' },
+    {
+      type: 'gallery',
+      layout: 'filmstrip',
+      count: 2,
+      frame: 'browser',
+      images: [
+        { src: '/images/case-studies/reporting-system/after-reports.webp', width: 1400, height: 872 },
+        { src: '/images/case-studies/reporting-system/reports-list.webp', width: 1440, height: 896 },
+      ],
+      caption: 'The new reports screen, team by team.',
+    },
     {
       type: 'prose',
       heading: 'Solution',
@@ -896,6 +1006,8 @@ const bibleMatch: CaseStudy = {
     {
       type: 'opener',
       variant: 'imageLed',
+      frame: 'none',
+      image: { src: '/images/case-studies/bible-match/characters.webp', width: 1400, height: 1120 },
       title: 'Fun enough for kids. Careful enough for parents.',
       intro: 'Bible Match is a faith-based card game for children aged 6 to 12. I created its characters, brand and everything that went to print.',
     },
@@ -943,7 +1055,20 @@ const bibleMatch: CaseStudy = {
       heading: 'Print at three scales',
       body: 'The same card shown at the three proof sizes we printed before locking the specification. Question, answer, difficulty and character all had to read in real play: small hands, quick turns, poor light.',
     },
-    { type: 'gallery', layout: 'filmstrip', count: 4, heading: 'The finished product', caption: 'Card stacks on a table, cards in the air, and both packs.' },
+    {
+      type: 'gallery',
+      layout: 'filmstrip',
+      count: 4,
+      frame: 'none',
+      heading: 'The finished product',
+      images: [
+        { src: '/images/case-studies/bible-match/product-1.webp', width: 1400, height: 933 },
+        { src: '/images/case-studies/bible-match/product-2.webp', width: 1400, height: 933 },
+        { src: '/images/case-studies/bible-match/product-3.webp', width: 1000, height: 1000 },
+        { src: '/images/case-studies/bible-match/product-4.webp', width: 1000, height: 1000 },
+      ],
+      caption: 'Card stacks on a table, cards in the air, and both packs.',
+    },
     {
       type: 'statRow',
       stats: [
@@ -980,6 +1105,8 @@ const alphagaps: CaseStudy = {
     {
       type: 'opener',
       variant: 'imageLed',
+      frame: 'browser',
+      image: { src: '/images/case-studies/alphagaps/homepage-browser.webp', width: 902, height: 394 },
       title: 'The platform had a strong story. It had never been designed as one.',
       intro: 'A brand and website for AlphaGaps, a venture platform backing early-stage founders across Africa with capital, mentorship and operational support.',
     },
@@ -1020,7 +1147,19 @@ const alphagaps: CaseStudy = {
       items: ['Founders discovering the platform', 'Founders already in the programme', 'Investors weighing the portfolio'],
       body: 'The homepage speaks to the founder first, then opens clear doors for the others.',
     },
-    { type: 'gallery', layout: 'masonry', count: 4, caption: 'Homepage, inner pages and the identity applied to pitch decks and event material.' },
+    {
+      type: 'gallery',
+      layout: 'masonry',
+      count: 4,
+      frame: 'none',
+      images: [
+        { src: '/images/case-studies/alphagaps/homepage.webp', width: 595, height: 1400 },
+        { src: '/images/case-studies/alphagaps/inner-page.webp', width: 1400, height: 1331 },
+        { src: '/images/case-studies/alphagaps/identity.webp', width: 887, height: 1400 },
+        { src: '/images/case-studies/alphagaps/mobile.webp', width: 640, height: 853 },
+      ],
+      caption: 'Homepage, inner pages and the identity applied to pitch decks and event material.',
+    },
     {
       type: 'prose',
       heading: 'Outcome',
@@ -1092,7 +1231,19 @@ const agencyRebrand: CaseStudy = {
       heading: 'The mockup system',
       body: 'A set of branded device frames and scenes in Figma (laptop, tablet, phone and multi-device), so the team could present client work without breaking NDAs and without needing a designer.',
     },
-    { type: 'gallery', layout: 'masonry', count: 4, caption: 'Type specimen, palette, the mockup system in use, and the identity across web, decks and social.' },
+    {
+      type: 'gallery',
+      layout: 'masonry',
+      count: 4,
+      frame: 'none',
+      images: [
+        { src: '/images/case-studies/agency-rebrand/type-specimen.webp', width: 1100, height: 1026 },
+        { src: '/images/case-studies/agency-rebrand/palette.webp', width: 1100, height: 1235 },
+        { src: '/images/case-studies/agency-rebrand/mockups.webp', width: 1265, height: 782 },
+        { src: '/images/case-studies/agency-rebrand/identity.webp', width: 1400, height: 236 },
+      ],
+      caption: 'Type specimen, palette, the mockup system in use, and the identity across web, decks and social.',
+    },
     {
       type: 'prose',
       heading: 'Outcome',

@@ -1,5 +1,5 @@
 .section {
-  padding: 56px 0;
+  padding-block: 56px;
   box-sizing: border-box;
 }
 
@@ -41,6 +41,35 @@
   border-radius: var(--radius-md);
   background: var(--panel);
   font-size: 16px;
+}
+
+/* ---- voiceSequence: a phone screen per step, with its line below ---- */
+
+.voiceSequence {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+.voiceStep {
+  display: flex;
+  flex-direction: column;
+}
+
+.voiceScreen {
+  aspect-ratio: 375 / 812;
+  margin: 0 0 14px;
+}
+
+.voiceStep .answer {
+  margin: 0;
+  max-width: none;
+}
+
+@media (max-width: 760px) {
+  .voiceSequence {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 /* ---- printScale: three proof sizes ---- */

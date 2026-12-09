@@ -86,6 +86,18 @@
   border-radius: var(--radius-lg);
   background: var(--panel);
   margin: 0 0 28px;
+  overflow: hidden;
+}
+
+/* A frameless image-led opener (no browser/phone chrome): let the box
+   take the image's own shape instead of forcing the 16:7 banner ratio
+   browser screenshots fit, so a taller piece (bible-match's character
+   sheet) isn't cropped to a sliver. */
+.imageBoxPlain {
+  max-width: 700px;
+  border-radius: var(--radius-lg);
+  margin: 0 0 28px;
+  overflow: hidden;
 }
 
 /* ---- Motion opener (Liveable): the chain collapsing into one line ---- */

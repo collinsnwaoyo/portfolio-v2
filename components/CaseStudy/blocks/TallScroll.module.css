@@ -1,5 +1,5 @@
 .section {
-  padding: 56px 0;
+  padding-block: 56px;
   box-sizing: border-box;
 }
 
@@ -22,13 +22,9 @@
 }
 
 .content {
+  display: block;
   width: 100%;
-  height: 300%;
-  background: repeating-linear-gradient(
-    180deg,
-    var(--panel) 0 120px,
-    color-mix(in srgb, var(--accent) 10%, var(--panel)) 120px 240px
-  );
+  height: auto;
   animation: scrollDown 14s linear infinite alternate;
 }
 
@@ -37,7 +33,10 @@
     transform: translateY(0);
   }
   to {
-    transform: translateY(-66%);
+    /* landing-long.jpg renders ~55% taller than the phone screen at this
+       frame width — this is how far it can travel before its bottom edge
+       meets the screen's bottom edge. */
+    transform: translateY(-35%);
   }
 }
 

@@ -1,5 +1,5 @@
 .section {
-  padding: 56px 0;
+  padding-block: 56px;
   box-sizing: border-box;
 }
 
@@ -36,6 +36,11 @@
   aspect-ratio: 4 / 3;
   border-radius: var(--radius-md);
   background: var(--panel);
+  overflow: hidden;
+}
+
+.fullBleed .item {
+  aspect-ratio: auto;
 }
 
 .caption {
@@ -43,6 +48,29 @@
   font-size: 14px;
   color: var(--muted);
   max-width: 640px;
+}
+
+/* ---- fullBleed's zoomable single image (stradha's wireframe flow) ---- */
+
+.fullBleedScroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.zoomItem {
+  display: block;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: zoom-in;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.zoomItem.zoomed {
+  cursor: zoom-out;
+  max-width: none;
 }
 
 @media (max-width: 760px) {
