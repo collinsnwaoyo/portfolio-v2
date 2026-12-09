@@ -87,7 +87,7 @@ export interface TableBlock {
 export interface CardsBlock {
   type: 'cards';
   heading?: string;
-  items: { heading: string; body: string }[];
+  items: { heading: string; body: string; image?: ImageRef; frame?: Frame }[];
 }
 export interface GalleryBlock {
   type: 'gallery';
@@ -174,6 +174,13 @@ const nestwell: CaseStudy = {
       intro: 'Four properties, each tenant on a different due day. I built Nestwell to tell me who owes what, before the day I would normally find out.',
     },
     {
+      type: 'gallery',
+      layout: 'filmstrip',
+      count: 1,
+      frame: 'browser',
+      images: [{ src: '/images/case-studies/nestwell/dashboard.webp', width: 1440, height: 900 }],
+    },
+    {
       type: 'metaRow',
       items: [
         { label: 'Role', value: 'Product designer and builder' },
@@ -229,18 +236,26 @@ const nestwell: CaseStudy = {
         {
           heading: 'Statuses are computed, never stored',
           body: 'Paid, due soon, overdue and on notice are worked out from payments and dates every time, so they cannot drift. Every change writes to an append-only log, so there is always an audit trail.',
+          image: { src: '/images/case-studies/nestwell/dashboard.webp', width: 1440, height: 900 },
+          frame: 'browser',
         },
         {
           heading: 'The reminder is written; I press send',
           body: 'Reminders go out through WhatsApp click-to-chat links. The message is ready on the right day and I send it with one tap. The app only claims what it can know: ready, opened, sent. Never delivered or read.',
+          image: { src: '/images/case-studies/nestwell/messages.webp', width: 1440, height: 900 },
+          frame: 'browser',
         },
         {
           heading: 'People make the hard calls',
           body: 'The app flags a tenant for notice but never issues it on its own. That call stays mine.',
+          image: { src: '/images/case-studies/nestwell/tenant-detail.webp', width: 1440, height: 900 },
+          frame: 'browser',
         },
         {
           heading: 'Rent priced like a business',
           body: 'Rents come from a cost-plus model: the lease and agency fees, furnishing written off over three years, and the bills the business covers, priced for a 20% margin at 90% occupancy.',
+          image: { src: '/images/case-studies/nestwell/properties.webp', width: 1440, height: 900 },
+          frame: 'browser',
         },
       ],
     },

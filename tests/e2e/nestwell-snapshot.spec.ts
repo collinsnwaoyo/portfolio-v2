@@ -19,6 +19,12 @@ test('snapshot: Nestwell case study', async ({ page }) => {
   // nondeterministically. Scroll all the way through first, then back to
   // the top, so every reveal has already settled before capturing.
   await page.goto('./work/nestwell/');
+  // GSAP (and with it, every reveal wire-up in motion/index.tsx) loads
+  // asynchronously and only starts once idle/first-scroll fires — wait
+  // for it before scrolling through, so the scroll-through below
+  // actually has something listening for each target's intersection
+  // instead of racing it.
+  await page.waitForFunction(() => document.documentElement.dataset.gsapLoaded === '1', { timeout: 10_000 });
   await page.evaluate(async () => {
     const step = Math.max(400, window.innerHeight * 0.8);
     let y = 0;
@@ -30,7 +36,29 @@ test('snapshot: Nestwell case study', async ({ page }) => {
     }
     window.scrollTo(0, 0);
   });
-  await page.waitForTimeout(1000);
+  // This page's gallery and card images are real decoded AVIF/WebP
+  // files (not the inert placeholder divs this snapshot used to
+  // capture) — the scroll-through above has already brought every
+  // lazy-loaded image into view; wait for all of them to actually
+  // finish decoding before anything else.
+  await page.waitForFunction(() =>
+    Array.from(document.images).every((img) => img.complete && img.naturalWidth > 0)
+  );
+  // A fixed settle wait is a floor, not a guarantee: this page now
+  // carries more [data-anim="row"]/[data-reveal="image"] targets (the
+  // new gallery image and the four card images) than it did when that
+  // margin was tuned, and a reveal's own CSS transition finishing a
+  // frame after a fixed wait shows up as antialiasing noise on
+  // whatever text sits nearby — not a layout shift, just enough to
+  // trip the screenshot's pixel match. Wait for every reveal target
+  // this page actually uses to report itself complete (set by
+  // motion/reveal.ts's revealRows/revealFadeUp/revealImage) rather
+  // than guessing a longer fixed delay.
+  await page.waitForFunction(() =>
+    Array.from(document.querySelectorAll('[data-anim="row"], [data-anim="body"], [data-reveal="image"]')).every(
+      (el) => (el as HTMLElement).dataset.revealed === '1'
+    )
+  );
 
   // [data-parallax] is a scrub, not a one-shot reveal — it continuously
   // tracks live scroll position, so Playwright's own internal
@@ -41,7 +69,6 @@ test('snapshot: Nestwell case study', async ({ page }) => {
   // nothing left to move, so nothing left to flake on. motion/engine.ts's
   // __motionDebug exposes the live ScrollTrigger class for exactly this
   // (test-only; production code never reads it).
-  await page.waitForFunction(() => document.documentElement.dataset.gsapLoaded === '1', { timeout: 10_000 });
   await page.evaluate(() => {
     type STInstance = { vars: { trigger?: unknown }; kill: () => void };
     type MotionDebug = { ScrollTrigger: { getAll: () => STInstance[] } };

@@ -19,6 +19,10 @@ All files are in `public/images/case-studies/<slug>/`, as JPG. Convert each to A
 | bible-match | Opener image-led | characters (the character sheet) | None |
 | bible-match | Gallery: the finished product | product-1 to product-4 | None |
 | agency-rebrand | Gallery | type-specimen, palette, mockups, identity | None |
+| nestwell | Gallery, after opener | dashboard | Browser |
+| nestwell | Cards ("Four decisions"), per item | dashboard, messages, tenant-detail, properties | Browser |
+
+Nestwell's four screenshots were captured from the live public demo (nestwell-mocha.vercel.app) with Playwright at 1440x900, 2x device scale, then downsampled to 1440px wide. All on-screen names, emails, phone numbers and the bank account are synthetic (reserved `@example.com` domain, duplicate phone numbers across unrelated tenants, sequential placeholder account digits); the demo's own data resets nightly.
 
 ## Gaps (do not invent images for these)
 
