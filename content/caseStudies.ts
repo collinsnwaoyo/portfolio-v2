@@ -666,15 +666,15 @@ const designSystem: CaseStudy = {
       type: 'opener',
       variant: 'imageLed',
       title: 'A token-based design system that lets each new client product start from parts we already trust.',
-      intro: 'Each new client product switches on a brand layer and inherits everything already built underneath it: the tables, the forms, the charts.',
+      intro: 'Three client products, one structure underneath. Each product switches on its own brand and inherits the tables, forms and charts already built below it.',
     },
     {
       type: 'metaRow',
       items: [
         { label: 'Role', value: 'Design lead on the system' },
-        { label: 'In use', value: '2 client products' },
+        { label: 'Products', value: '3 client products' },
         { label: 'Sector', value: 'SaaS, financial reporting and admin tools' },
-        { label: 'Built in', value: 'Figma variables and CSS custom properties' },
+        { label: 'Built in', value: 'Figma variables, Tokens Studio and CSS custom properties' },
       ],
     },
     {
@@ -695,40 +695,50 @@ const designSystem: CaseStudy = {
     {
       type: 'signature',
       kind: 'structureDiagram',
-      heading: 'The structure, as an interactive diagram',
-      body: 'Three layers stacked top to bottom. Click a layer to see what it controls.',
+      heading: 'The structure: four layers',
+      body: 'Click a layer to see what it controls.',
       steps: [
-        { heading: 'Primitives', body: 'The raw material: colour scales, type, spacing and sizing. Named for what they are (blue-500), never for what they do.' },
-        { heading: 'Brand', body: 'Where a client’s identity lives, and where nearly everything changes. Each client has its own version of this layer, and flipping from one to another restyles every component at once.' },
-        { heading: 'Responsive', body: 'How the same component sizes itself for desktop, tablet and mobile, without touching the component itself.' },
+        { heading: 'Primitives', body: 'Every colour, type size, spacing step and radius, named for what it is (blue-500). Every colour was checked for contrast here, before any brand could use it.' },
+        { heading: 'Brand', body: 'This layer holds every brand at once. Each brand is a variant that maps the same token names onto its own primitives, so a component asking for the primary action colour gets the right one for whichever brand is switched on.' },
+        { heading: 'Responsive', body: 'Spacing and type that adjust for desktop, tablet and mobile, and for compact or comfortable density, without touching the component.' },
+        { heading: 'Component', body: 'Tokens scoped to one component, like the primary button’s background. They point up the chain to the brand layer, so the button never needs to know which brand it is in.' },
       ],
     },
     {
       type: 'prose',
-      paragraphs: ['Components only ever read from these layers. A table built once works in every brand, at every size.'],
+      heading: 'From Figma to code',
+      paragraphs: [
+        'I built the tokens as Figma variables and modes, then imported them into Tokens Studio, which turned them into structured JSON. From there they were pushed to the engineering team’s repository, where the engineer I worked with picked them up and turned them into code. My side ended at that push, and I never saw how the build looked on his end. What we did check together was the result: a Figma variable and its CSS variable had to produce the same thing on screen.',
+      ],
+    },
+    {
+      type: 'prose',
+      heading: 'Contrast came first',
+      paragraphs: [
+        'Before a colour went into the primitives, we ran it through a contrast sheet and a checking plugin. Only colours that passed were tokenised, so by the time a brand picked its colours, the accessible combinations were already settled. Adding a new brand meant running its palette through the same check first.',
+      ],
     },
     {
       type: 'signature',
       kind: 'specimen',
-      heading: 'Live specimen',
-      body: 'A small dashboard built in code, tiles, a chart, a sortable table, with two switches: brand and screen size. Flip them and watch the same structure take on a new identity.',
-      caption: 'One component, many clients. Nothing about its structure changes.',
+      heading: 'Try it',
+      body: 'A small dashboard built from the same four layers. Switch the brand, light or dark mode, density and screen size. Click any element to see the chain of tokens behind it.',
     },
     {
       type: 'prose',
       heading: 'Outcome',
       paragraphs: [
-        'By the time I left, the system was running two client products, each with its own brand layer on the same structure. New client projects stopped starting from zero. The work went into what made each product different, because the parts every product shared were already solved.',
+        'The system was built to carry three client products, and two were running on it when I left, each with its own brand variant on the same structure. New client projects stopped starting from zero, and the effort went into what made each product different. One of the engineers said switching a brand had turned into a configuration job.',
       ],
     },
     {
       type: 'reflection',
-      text: 'Documentation came last. We built the system, then wrote it up at the end, so the documents recorded what each layer was and left out why we built it that way. I wish I had written the reasons down while we were making the decisions.',
+      text: 'Documentation came last. We built the system, then wrote it up at the end, so the documents recorded what each layer was and left out why we built it that way. I am writing this case study from memory, which says it all. Next time the reasons get written down while the decisions are being made.',
     },
     {
       type: 'myRole',
-      text: 'I led the system: the token architecture, the brand and responsive layers, and the component library in Figma. I worked with engineering to carry it into code, so a change to a Figma variable and its matching CSS variable produced the same result.',
-      tools: 'Figma (variables and modes).',
+      text: 'I led the system: the token architecture across all four layers, the brand variants, the contrast checks and the component library in Figma. I worked with engineering to carry it into code through Tokens Studio.',
+      tools: 'Figma (variables and modes), Tokens Studio, a contrast checking plugin, CSS custom properties.',
     },
   ],
 };
