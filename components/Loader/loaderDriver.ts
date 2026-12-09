@@ -69,6 +69,9 @@ export function loaderDriver(config: {
   win.querySelectorAll<HTMLImageElement>('img[data-src]').forEach((img) => {
     img.src = img.dataset.src ?? '';
   });
+  win.querySelectorAll<HTMLSourceElement>('source[data-srcset]').forEach((source) => {
+    source.srcset = source.dataset.srcset ?? '';
+  });
 
   const timers: number[] = [];
   const anims: Animation[] = [];

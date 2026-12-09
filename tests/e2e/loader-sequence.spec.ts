@@ -5,7 +5,8 @@ import { waitForLoaderState, LoaderState, DOM_FLAG_SET, HeroReveal } from './hel
 // version B — every frame-change timestamp and the curtain/handover
 // start are a contract, not a vibe, down to the specific millisecond
 // values in MOTION_AUDIT's follow-up (first frame at 150ms, one every
-// 300ms, handover at 1900ms, 1100ms curtain duration). Measured relative
+// 300ms, handover at 2500ms — seven frames, case-studies branch —
+// 1100ms curtain duration). Measured relative
 // to the loader's own first observed milestone rather than to page
 // navigation: hydration time varies run to run (dev server, CI machine,
 // throttling), but the *choreography* between the loader's own
@@ -76,7 +77,7 @@ function entry(log: LogEntry[], label: string): LogEntry | undefined {
 }
 
 test.describe('Step 7: loader sequence timing', () => {
-  test('frames land ~300ms apart, first 150ms after the loader starts, handover at 1900ms', async ({ page }) => {
+  test('frames land ~300ms apart, first 150ms after the loader starts, handover at 2500ms', async ({ page }) => {
     test.setTimeout(30_000);
     await traceLoader(page);
     await page.goto('./?intro');
@@ -84,7 +85,7 @@ test.describe('Step 7: loader sequence timing', () => {
 
     const log = await page.evaluate(() => window.__loaderLog);
 
-    const frameTimes = [0, 1, 2, 3, 4].map((i) => entry(log, `frame[${i}]-on`)?.t);
+    const frameTimes = [0, 1, 2, 3, 4, 5, 6].map((i) => entry(log, `frame[${i}]-on`)?.t);
     frameTimes.forEach((t, i) => expect(t, `frame[${i}] was never shown — log: ${JSON.stringify(log)}`).toBeDefined());
 
     // Consecutive frames are 300ms apart, ±50ms.
@@ -101,12 +102,12 @@ test.describe('Step 7: loader sequence timing', () => {
     const handoverAt = entry(log, `data-handover=${DOM_FLAG_SET}`)?.t;
     expect(handoverAt, `data-handover=${DOM_FLAG_SET} was never recorded — log: ${JSON.stringify(log)}`).toBeDefined();
 
-    // end = 150 + 5*300 + 250 = 1900ms after run() starts (the spec's
-    // "at 1900ms the blue lifts").
-    const expectedHandover = runStart + 1900;
+    // end = 150 + 7*300 + 250 = 2500ms after run() starts (seven frames —
+    // six project screens plus the portrait — not the original five).
+    const expectedHandover = runStart + 2500;
     expect(
       Math.abs(handoverAt! - expectedHandover),
-      `handover fired ${handoverAt}ms after run() start, expected ~1900ms (±50ms)`
+      `handover fired ${handoverAt}ms after run() start, expected ~2500ms (±50ms)`
     ).toBeLessThan(50);
   });
 
@@ -286,8 +287,8 @@ test.describe('Step 7: loader sequence timing', () => {
     // "already gone".
     expect(maxSingleStepJump, `one 50ms tick moved the curtain ${maxSingleStepJump}px of ${totalTravel}px total — looks like a jump, not a lift`).toBeLessThan(totalTravel * 0.5);
 
-    // ~2600ms absolute = ~700ms after the handover starts (curtain lines
-    // up with "at 1900ms the blue lifts") — the hero kicker (starts at
+    // ~3200ms absolute = ~700ms after the handover starts (curtain lines
+    // up with "at 2500ms the blue lifts") — the hero kicker (starts at
     // handover+560ms, 1000ms duration) should be mid-rise: partway
     // between its fully-hidden start and fully-settled end, not at
     // either extreme.
@@ -416,7 +417,7 @@ test.describe('Step 7: loader sequence timing', () => {
     const log = await page.evaluate(() => window.__flipLog);
     expect(log.length, `too few FLIP samples captured — log: ${JSON.stringify(log)}`).toBeGreaterThan(10);
 
-    // 1900ms (handover start) to 2700ms is the first 800ms of the FLIP's
+    // 2500ms (handover start) to 3300ms is the first 800ms of the FLIP's
     // own 1100ms, measured from data-handover=1 itself (t=0 here) — the
     // window's distance from the portrait's centre should have shrunk
     // meaningfully across it, not stayed flat or grown.

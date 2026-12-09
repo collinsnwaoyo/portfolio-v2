@@ -102,7 +102,7 @@ test.describe('Step 9: handover FLIP and dither settle', () => {
     );
   });
 
-  test('the dither canvas exists and has finished settling by 4400ms', async ({ page }) => {
+  test('the dither canvas exists and has finished settling by 5000ms', async ({ page }) => {
     test.setTimeout(30_000);
     await page.addInitScript((flagSet) => {
       window.__t0 = performance.now();
@@ -136,16 +136,17 @@ test.describe('Step 9: handover FLIP and dither settle', () => {
     );
     const settledAt = await page.evaluate(() => performance.now() - window.__t0);
 
-    // 4400ms is budgeted from the loader's own mount (end=1900 + the
-    // handover's own 1100ms flight = landing at 3000, +350ms hold,
-    // +950ms settle = 4300ms, with 100ms slack) — reconstruct "mount"
-    // from the observed handover timestamp (handover fires at mount+1900).
-    const runStart = handoverAt! - 1900;
+    // 5000ms is budgeted from the loader's own mount (end=2500 — seven
+    // frames, case-studies branch — + the handover's own 1100ms flight =
+    // landing at 3600, +350ms hold, +950ms settle = 4900ms, with 100ms
+    // slack) — reconstruct "mount" from the observed handover timestamp
+    // (handover fires at mount+2500).
+    const runStart = handoverAt! - 2500;
     const settledSinceMount = settledAt - runStart;
     expect(
       settledSinceMount,
-      `dither settled ${settledSinceMount}ms after the loader's own mount — expected by 4400ms`
-    ).toBeLessThan(4400);
+      `dither settled ${settledSinceMount}ms after the loader's own mount — expected by 5000ms`
+    ).toBeLessThan(5000);
   });
 });
 

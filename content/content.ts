@@ -486,10 +486,12 @@ export interface LoaderFrame {
 }
 
 export const loaderFrames: LoaderFrame[] = [
-  { image: '/images/nestwell-dashboard.jpg', alt: '' },
-  { image: null, alt: '' },
-  { image: '/images/objects/case.webp', alt: '', overlayImage: '/images/discs/nestwell.webp', overlayAlt: '' },
-  { image: '/images/objects/tv.webp', alt: '' },
+  { image: '/images/loader/01-nestwell.webp', alt: '' },
+  { image: '/images/loader/02-race-day.webp', alt: '' },
+  { image: '/images/loader/03-bible-match.webp', alt: '' },
+  { image: '/images/loader/04-reporting.webp', alt: '' },
+  { image: '/images/loader/05-relocation.webp', alt: '' },
+  { image: '/images/loader/06-alphagaps.webp', alt: '' },
   { image: '/images/hero-face-square-400.webp', alt: 'Collins Nwaoyo' },
 ];
 

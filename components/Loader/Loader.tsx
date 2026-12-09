@@ -47,9 +47,17 @@ import { LoaderState, HeroReveal, DOM_FLAG_SET, LOADER_PLAYED_STORAGE_KEY } from
 // button's click handling is wired by loaderDriver.ts itself
 // (addEventListener, not a React onClick): hydration not being needed
 // for Skip to work is the whole point.
-const HOP_SCALES = [0.6, 0.7, 0.8, 0.9, 1];
+const HOP_SCALES = [0.6, 0.65, 0.7, 0.76, 0.82, 0.9, 1];
 const FLIP_MS = 300;
-const SLIDE_CLASSES = [styles.sDash, styles.sBlack, styles.sCase, styles.sTv, styles.sFace];
+const SLIDE_CLASSES = [
+  styles.sScreen,
+  styles.sScreen,
+  styles.sScreen,
+  styles.sScreen,
+  styles.sScreen,
+  styles.sScreen,
+  styles.sFace,
+];
 
 function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -67,18 +75,34 @@ function escapeHtml(s: string): string {
 // data-loader === pending — i.e. only when the loader is actually
 // about to play, exactly matching what a returning visitor got before
 // this component rendered unconditionally (nothing fetched at all).
+// Every frame ships as a WebP (the `image` path, also the <img> fallback)
+// with an AVIF sibling of the same basename — same data-src lazy-
+// promotion approach, extended to the <picture>'s <source> elements via
+// data-srcset so a returning visitor's browser never fetches either
+// format for a loader that isn't going to play.
+function renderPicture(image: string, alt: string): string {
+  const avif = image.replace(/\.webp$/, '.avif');
+  return (
+    `<picture>` +
+    `<source data-srcset="${asset(avif)}" type="image/avif" />` +
+    `<source data-srcset="${asset(image)}" type="image/webp" />` +
+    `<img data-src="${asset(image)}" alt="${escapeHtml(alt)}" />` +
+    `</picture>`
+  );
+}
+
 function renderSlideHtml(index: number): string {
   const frame = loaderFrames[index];
   if (!frame.image) return ''; // a deliberate blank beat
   if (frame.overlayImage) {
     return (
       `<div class="${styles.cd}">` +
-      `<img data-src="${asset(frame.image)}" alt="${escapeHtml(frame.alt)}" />` +
+      renderPicture(frame.image, frame.alt) +
       `<img class="${styles.disc}" data-src="${asset(frame.overlayImage)}" alt="${escapeHtml(frame.overlayAlt ?? '')}" />` +
       `</div>`
     );
   }
-  return `<img data-src="${asset(frame.image)}" alt="${escapeHtml(frame.alt)}" />`;
+  return renderPicture(frame.image, frame.alt);
 }
 
 function buildInnerHtml(driverConfig: object): string {
