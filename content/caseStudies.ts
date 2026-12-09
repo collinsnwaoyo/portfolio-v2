@@ -1128,6 +1128,109 @@ export function getCaseStudy(slug: string): CaseStudy | undefined {
   return caseStudies.find((c) => c.slug === slug);
 }
 
+function wordsIn(text: string | undefined): number {
+  if (!text) return 0;
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+// Every prose-bearing field per block type — deliberately excludes
+// non-prose fields (type/variant/kind/layout tags, screen image
+// basenames, event times/years) so a cover's read time reflects what a
+// visitor actually reads, not the block schema's own bookkeeping.
+function blockWordCount(block: Block): number {
+  switch (block.type) {
+    case 'opener':
+      return (
+        wordsIn(block.eyebrow) +
+        wordsIn(block.bigFigure) +
+        wordsIn(block.title) +
+        wordsIn(block.intro) +
+        (block.events ?? []).reduce((n, e) => n + wordsIn(e.label), 0) +
+        (block.panels ?? []).reduce((n, p) => n + wordsIn(p.label), 0)
+      );
+    case 'metaRow':
+      return block.items.reduce((n, i) => n + wordsIn(i.label) + wordsIn(i.value), 0);
+    case 'prose':
+      return wordsIn(block.heading) + block.paragraphs.reduce((n, p) => n + wordsIn(p), 0);
+    case 'pullQuote':
+      return wordsIn(block.text);
+    case 'statRow':
+      return block.stats.reduce((n, s) => n + wordsIn(s.value) + wordsIn(s.label), 0);
+    case 'evolutionStrip':
+      return wordsIn(block.heading) + block.steps.reduce((n, s) => n + wordsIn(s.heading) + wordsIn(s.body), 0);
+    case 'timeline':
+      return wordsIn(block.heading) + block.events.reduce((n, e) => n + wordsIn(e.label), 0);
+    case 'stepper':
+      return (
+        wordsIn(block.heading) +
+        wordsIn(block.caption) +
+        block.steps.reduce((n, s) => n + wordsIn(s.heading) + wordsIn(s.body), 0)
+      );
+    case 'split':
+      return (
+        wordsIn(block.heading) +
+        wordsIn(block.left.heading) +
+        wordsIn(block.left.body) +
+        wordsIn(block.right.heading) +
+        wordsIn(block.right.body)
+      );
+    case 'threeColumn':
+      return (
+        wordsIn(block.heading) +
+        block.columns.reduce((n, c) => n + wordsIn(c.heading) + c.items.reduce((m, it) => m + wordsIn(it), 0), 0)
+      );
+    case 'table':
+      return (
+        wordsIn(block.heading) +
+        block.headers.reduce((n, h) => n + wordsIn(h), 0) +
+        block.rows.reduce((n, row) => n + row.reduce((m, cell) => m + wordsIn(cell), 0), 0)
+      );
+    case 'cards':
+      return wordsIn(block.heading) + block.items.reduce((n, it) => n + wordsIn(it.heading) + wordsIn(it.body), 0);
+    case 'gallery':
+      return wordsIn(block.heading) + wordsIn(block.caption);
+    case 'beforeAfter':
+      return wordsIn(block.caption);
+    case 'tallScroll':
+      return wordsIn(block.caption);
+    case 'signature':
+      return (
+        wordsIn(block.heading) +
+        wordsIn(block.body) +
+        wordsIn(block.caption) +
+        (block.items ?? []).reduce((n, it) => n + wordsIn(it), 0) +
+        (block.steps ?? []).reduce((n, s) => n + wordsIn(s.heading) + wordsIn(s.body), 0)
+      );
+    case 'myRole':
+      return wordsIn(block.text) + wordsIn(block.tools);
+    case 'reflection':
+      return wordsIn(block.text);
+    default:
+      return 0;
+  }
+}
+
+const WORDS_PER_MINUTE = 200;
+
+// Everything.tsx is a client component and calls this once per
+// case-study tile on every render (mount, every filter click) — the grid
+// is the one place this runs in the browser rather than at build time, so
+// the word count (a reduce over every block's prose fields) is cached per
+// slug rather than redone each time; a case's blocks never change at
+// runtime, so the cached value can never go stale.
+const readingMinutesCache = new Map<string, number | null>();
+
+// Case studies grid tile label: minutes rounded up from the case's own
+// block word count, or null for a slug with no page ("On request").
+export function getReadingMinutes(slug: string): number | null {
+  const cached = readingMinutesCache.get(slug);
+  if (cached !== undefined) return cached;
+  const study = getCaseStudy(slug);
+  const result = study ? Math.max(1, Math.ceil(study.blocks.reduce((n, b) => n + blockWordCount(b), 0) / WORDS_PER_MINUTE)) : null;
+  readingMinutesCache.set(slug, result);
+  return result;
+}
+
 export const CASE_STUDY_SLUGS = caseStudies.map((c) => c.slug);
 
 // The five discs on the TV, in the order they cycle (Player.tsx's

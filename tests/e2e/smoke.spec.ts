@@ -133,9 +133,11 @@ test('all six homepage sections are present', async ({ page }) => {
 test('everything grid shows all 17 items with the right filter counts', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('tab', { name: 'All 17' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Projects 12' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Snippets 4' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Illustration 1' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Mobile app 5' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Web app 2' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Website 5' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Internal tool 3' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Brand & print 2' })).toBeVisible();
   await expect(page.locator('#case-studies li')).toHaveCount(17);
 });
 
@@ -145,7 +147,7 @@ test('filtering never reshuffles tiles and keeps hidden ones keyboard-inert', as
   await expect(tiles).toHaveCount(17);
   const order = await tiles.evaluateAll((els) => els.map((el) => el.textContent));
 
-  const projectsTab = page.getByRole('tab', { name: 'Projects 12' });
+  const projectsTab = page.getByRole('tab', { name: 'Web app 2' });
   await projectsTab.click();
   await expect(projectsTab).toHaveAttribute('aria-selected', 'true');
 

@@ -3,6 +3,16 @@ import { GRID_ORDER } from './clayCovers';
 export type Confidentiality = 'public' | 'anonymised' | 'internal';
 export type ProjectKind = 'project' | 'snippet' | 'illustration';
 export type CoverVariant = 'browser' | 'phone' | 'tilted' | 'disc' | 'terminal' | 'text' | 'image';
+export type ProjectFormat = 'Mobile app' | 'Web app' | 'Website' | 'Internal tool' | 'Brand & print';
+
+// The Case studies grid's filter tabs, in display order.
+export const PROJECT_FORMATS: ProjectFormat[] = [
+  'Mobile app',
+  'Web app',
+  'Website',
+  'Internal tool',
+  'Brand & print',
+];
 
 export interface ProjectCover {
   variant: CoverVariant;
@@ -25,6 +35,10 @@ export interface Project {
   cover: ProjectCover;
   liveUrl?: string;
   discImage?: string;
+  /** Case studies grid: the industry chip on the cover. */
+  industry: string;
+  /** Case studies grid: the filter tabs. */
+  format: ProjectFormat;
 }
 
 export const projects: Project[] = [
@@ -40,6 +54,8 @@ export const projects: Project[] = [
     cover: { variant: 'browser', image: '/images/nestwell-dashboard.jpg' },
     liveUrl: 'https://nestwell-mocha.vercel.app',
     discImage: '/images/discs/nestwell.webp',
+    industry: 'Prop tech',
+    format: 'Web app',
   },
   {
     slug: 'race-day-companion',
@@ -48,6 +64,8 @@ export const projects: Project[] = [
     kind: 'project',
     confidentiality: 'public',
     cover: { variant: 'phone', bg: '#E9F5EC', label: 'Race day app' },
+    industry: 'Sport & betting',
+    format: 'Mobile app',
   },
   {
     slug: 'cd-player',
@@ -56,6 +74,8 @@ export const projects: Project[] = [
     kind: 'snippet',
     confidentiality: 'public',
     cover: { variant: 'disc' },
+    industry: 'Motion',
+    format: 'Website',
   },
   {
     slug: 'business-verification',
@@ -64,6 +84,8 @@ export const projects: Project[] = [
     kind: 'project',
     confidentiality: 'anonymised',
     cover: { variant: 'phone', bg: '#DCE4F7', label: 'Business verification', rotate: true },
+    industry: 'Fintech',
+    format: 'Mobile app',
   },
   {
     slug: 'ai-scoping-workbench',
@@ -74,6 +96,8 @@ export const projects: Project[] = [
     confidentiality: 'internal',
     cover: { variant: 'tilted', bg: '#E7E7E7', label: 'AI Workbench' },
     discImage: '/images/discs/ai-workbench.webp',
+    industry: 'AI tools',
+    format: 'Internal tool',
   },
   {
     slug: 'stradha',
@@ -85,6 +109,8 @@ export const projects: Project[] = [
     confidentiality: 'anonymised',
     cover: { variant: 'phone', bg: '#F7E6D6', label: 'Dining pre-order' },
     discImage: '/images/discs/stradha.webp',
+    industry: 'Food tech',
+    format: 'Mobile app',
   },
   {
     slug: 'nestwell-build-log',
@@ -93,6 +119,8 @@ export const projects: Project[] = [
     kind: 'snippet',
     confidentiality: 'public',
     cover: { variant: 'terminal' },
+    industry: 'Motion',
+    format: 'Website',
   },
   {
     slug: 'employee-relocation',
@@ -101,6 +129,8 @@ export const projects: Project[] = [
     kind: 'project',
     confidentiality: 'anonymised',
     cover: { variant: 'phone', bg: '#EFE7FA', label: 'Employee relocation', rotate: true },
+    industry: 'HR & mobility',
+    format: 'Mobile app',
   },
   {
     slug: 'bible-match',
@@ -109,6 +139,8 @@ export const projects: Project[] = [
     kind: 'illustration',
     confidentiality: 'public',
     cover: { variant: 'text', label: 'Bible Match illustration' },
+    industry: "Children's education",
+    format: 'Brand & print',
   },
   {
     slug: 'design-system',
@@ -120,6 +152,8 @@ export const projects: Project[] = [
     confidentiality: 'anonymised',
     cover: { variant: 'text', label: 'Design system components' },
     discImage: '/images/discs/design-system.webp',
+    industry: 'SaaS',
+    format: 'Internal tool',
   },
   {
     slug: 'voice-synced-clip',
@@ -128,6 +162,8 @@ export const projects: Project[] = [
     kind: 'snippet',
     confidentiality: 'public',
     cover: { variant: 'image', image: '/images/objects/tv.webp' },
+    industry: 'Motion',
+    format: 'Website',
   },
   {
     slug: 'trade-pre-clearance',
@@ -136,6 +172,8 @@ export const projects: Project[] = [
     kind: 'project',
     confidentiality: 'anonymised',
     cover: { variant: 'phone', bg: '#F3F3F1', label: 'Trade pre-clearance', rotate: true },
+    industry: 'Regtech',
+    format: 'Mobile app',
   },
   {
     slug: 'sirjhoe',
@@ -144,6 +182,8 @@ export const projects: Project[] = [
     kind: 'snippet',
     confidentiality: 'public',
     cover: { variant: 'text', label: 'Sirjhoe store' },
+    industry: 'E-commerce',
+    format: 'Website',
   },
   {
     slug: 'liveable',
@@ -155,6 +195,8 @@ export const projects: Project[] = [
     confidentiality: 'public',
     cover: { variant: 'tilted', bg: '#E4EFE7', label: 'Liveable listings' },
     discImage: '/images/discs/liveable.webp',
+    industry: 'Prop tech',
+    format: 'Web app',
   },
   {
     slug: 'alphagaps',
@@ -164,6 +206,8 @@ export const projects: Project[] = [
     confidentiality: 'public',
     liveUrl: 'https://alphagaps.com',
     cover: { variant: 'image', label: 'AlphaGaps' },
+    industry: 'Venture capital',
+    format: 'Website',
   },
   {
     slug: 'agency-rebrand',
@@ -173,6 +217,8 @@ export const projects: Project[] = [
     kind: 'project',
     confidentiality: 'anonymised',
     cover: { variant: 'image', label: 'Agency rebrand' },
+    industry: 'Consultancy',
+    format: 'Brand & print',
   },
   {
     slug: 'reporting-system',
@@ -181,6 +227,8 @@ export const projects: Project[] = [
     kind: 'project',
     confidentiality: 'anonymised',
     cover: { variant: 'image', label: 'Project reporting system' },
+    industry: 'Energy',
+    format: 'Internal tool',
   },
 ];
 
@@ -197,13 +245,12 @@ export function getGridProjects(): Project[] {
   return GRID_ORDER.map((slug) => bySlug.get(slug)).filter((p): p is Project => !!p);
 }
 
-export function getProjectCounts() {
-  return {
-    all: projects.length,
-    project: projects.filter((p) => p.kind === 'project').length,
-    snippet: projects.filter((p) => p.kind === 'snippet').length,
-    illustration: projects.filter((p) => p.kind === 'illustration').length,
-  };
+export function getProjectCounts(): Record<'all' | ProjectFormat, number> {
+  const counts = { all: projects.length } as Record<'all' | ProjectFormat, number>;
+  for (const format of PROJECT_FORMATS) {
+    counts[format] = projects.filter((p) => p.format === format).length;
+  }
+  return counts;
 }
 
 export interface ThinkPieceBlock {

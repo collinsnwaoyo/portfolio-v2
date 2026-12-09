@@ -1,16 +1,18 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import styles from './Everything.module.css';
-import { getGridProjects, getProjectCounts, type ProjectKind } from '../../content/content';
-import { CASE_STUDY_SLUGS } from '../../content/caseStudies';
+import { getGridProjects, getProjectCounts, PROJECT_FORMATS, type ProjectFormat } from '../../content/content';
+import { CASE_STUDY_SLUGS, getReadingMinutes } from '../../content/caseStudies';
 import { clayCovers, keptCoverShapes } from '../../content/clayCovers';
 import ClayCover from '../MyWork/clay/ClayCover';
-import DeviceCover, { LockTag } from './DeviceCover';
+import DeviceCover from './DeviceCover';
 import { ThemeKey } from '../../motion/state';
 
-type Filter = 'all' | ProjectKind;
+type Filter = 'all' | ProjectFormat;
+
+const MASONRY_ROW = 4; // px; keep in sync with .grid[data-masonry] in the CSS
 
 // Only projects with a built case study page get a real link; the rest
 // stay as inert placeholder tiles until their own page exists.
@@ -18,9 +20,7 @@ const HAS_CASE_STUDY = new Set(CASE_STUDY_SLUGS);
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: 'All' },
-  { value: 'project', label: 'Projects' },
-  { value: 'snippet', label: 'Snippets' },
-  { value: 'illustration', label: 'Illustration' },
+  ...PROJECT_FORMATS.map((format) => ({ value: format as Filter, label: format })),
 ];
 
 export default function Everything() {
@@ -45,6 +45,54 @@ export default function Everything() {
     }
   }, []);
 
+  // True masonry. A plain grid row is as tall as its tallest tile, which
+  // left gaps under every shorter tile. Instead the grid runs on tiny
+  // rows (MASONRY_ROW px) and each tile spans as many as its own height
+  // needs, so grid auto-placement drops every tile into the shortest
+  // column. DOM order stays the locked GRID_ORDER, so keyboard and screen
+  // reader order are unchanged. Until this runs (no JS, or before
+  // hydration) the grid falls back to plain rows: never overlapping.
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    let lastWidth = -1;
+    const layout = () => {
+      const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+      const tiles = Array.from(grid.children) as HTMLElement[];
+      // Read every tile's height first, then write every span — reading a
+      // rect after a previous iteration's own write forces a synchronous
+      // reflow per tile (17 of them); batching reads before writes costs
+      // one reflow for the whole pass instead.
+      const spans = tiles.map((li) => {
+        const inner = li.firstElementChild as HTMLElement | null;
+        return inner ? Math.ceil((inner.getBoundingClientRect().height + gap) / MASONRY_ROW) : null;
+      });
+      tiles.forEach((li, i) => {
+        const span = spans[i];
+        if (span === null) return;
+        const value = `span ${span}`;
+        if (li.style.gridRowEnd !== value) li.style.gridRowEnd = value;
+      });
+      grid.dataset.masonry = 'on';
+    };
+    layout();
+    lastWidth = grid.getBoundingClientRect().width;
+    const ro = new ResizeObserver(() => {
+      // A tile's own height never depends on the grid's rendered height —
+      // only its column width does (breakpoint/viewport changes). Without
+      // this check, the layout pass above's own span writes change the
+      // grid's total height, which re-triggers this same observer (it
+      // watches the grid element), running a full re-layout every time for
+      // no reason.
+      const width = grid.getBoundingClientRect().width;
+      if (width === lastWidth) return;
+      lastWidth = width;
+      layout();
+    });
+    ro.observe(grid);
+    return () => ro.disconnect();
+  }, []);
+
   // Tile entrance (clip-path + rise, cover zoom) is owned by motion/ —
   // see revealTiles in motion/reveal.ts — via the data-anim="tile" /
   // "tile-cover" attributes below.
@@ -61,7 +109,12 @@ export default function Everything() {
             call.
           </p>
         </div>
-        <div role="tablist" aria-label="Filter work" className={styles.tabs}>
+        <div
+          role="tablist"
+          aria-label="Filter work"
+          className={styles.tabs}
+          data-scroll-ok="swipeable filter tab row"
+        >
           {FILTERS.map(({ value, label }) => (
             <button
               key={value}
@@ -71,7 +124,7 @@ export default function Everything() {
               className={filter === value ? styles.tabActive : styles.tab}
               onClick={() => setFilter(value)}
             >
-              {label} {value === 'all' ? counts.all : counts[value]}
+              {label} {counts[value]}
             </button>
           ))}
         </div>
@@ -79,7 +132,7 @@ export default function Everything() {
 
       <ul className={styles.grid} ref={gridRef}>
         {gridProjects.map((project) => {
-          const matches = filter === 'all' || project.kind === filter;
+          const matches = filter === 'all' || project.format === filter;
           const subtitle =
             project.role && project.year
               ? `${project.role.toUpperCase()} · ${project.year}`
@@ -88,13 +141,14 @@ export default function Everything() {
           const hasCaseStudy = HAS_CASE_STUDY.has(project.slug);
           const clayConfig = clayCovers[project.slug];
           const shape = clayConfig?.shape ?? keptCoverShapes[project.slug] ?? 'square';
+          const readTime = hasCaseStudy ? getReadingMinutes(project.slug) : null;
           const content = (
             <>
               <span className={styles.tileCover} data-shape={shape}>
                 <span className={styles.tileCoverInner} data-anim="tile-cover">
                   {clayConfig ? <ClayCover config={clayConfig} /> : <DeviceCover project={project} />}
                 </span>
-                <LockTag confidentiality={project.confidentiality} />
+                <span className={styles.industryTag}>{project.industry}</span>
                 {hasCaseStudy ? (
                   <span className={styles.titleBar} aria-hidden="true">
                     <span className={styles.titleBarText}>
@@ -111,7 +165,7 @@ export default function Everything() {
               </span>
               <span className={styles.tileMeta}>
                 <span className={styles.tileTitle}>{project.title}</span>
-                <span className={styles.tileKind}>{project.kind.toUpperCase()}</span>
+                <span className={styles.tileKind}>{readTime ? `${readTime} min read` : 'On request'}</span>
               </span>
             </>
           );

@@ -946,6 +946,99 @@
   transform: rotateX(30deg) rotateZ(-8deg) translateY(-14px);
 }
 
+/* Touch has no hover to reveal a cover's content, so show every clay
+   cover in its settled "hovered" pose outright: devices turned to their
+   angle, Bible Match's cards out of the pack, Design System's slabs
+   spread — each is a straight copy of its .cover:hover counterpart
+   above, as a base rule instead, with no transition since there's no
+   gesture to animate in response to. The two screen-pan effects
+   (monitor/browser long-screenshot scroll) are deliberately left out:
+   panning only reads as intentional over the real 5.5–6s hover-triggered
+   transition, not frozen mid-pan on a tap, so those stay at their
+   default top-aligned frame. */
+@media (hover: none) {
+  .lt {
+    transform: scale(0.78) rotateX(-16deg) rotateY(-18deg);
+    transition: none;
+  }
+  .ltBack {
+    transform: scale(0.62) rotateX(-16deg) rotateY(-18deg) translateX(-30px);
+    transition: none;
+  }
+  .lt .lid {
+    transform: translateZ(-100px) rotateX(4deg);
+    transition: none;
+  }
+  .bwWrap {
+    transform: scale(0.86) rotateX(8deg) rotateY(-12deg) rotateZ(0deg);
+    transition: none;
+  }
+  .mnWrap {
+    transform: scale(0.86) rotateX(4deg) rotateY(-10deg);
+    transition: none;
+  }
+  .mnWrapOffset {
+    transform: scale(0.8) rotateX(4deg) rotateY(-12deg) translateX(-14px);
+    transition: none;
+  }
+  .phone {
+    transform: rotateY(-8deg) rotateX(5deg) rotateZ(0deg) translateY(-10px);
+    transition: none;
+  }
+  .phoneFront .phone {
+    transform: rotateY(-8deg) rotateX(5deg) rotateZ(0deg) translateY(-18px);
+  }
+  .phoneRear {
+    transform: translateX(-142px) translateY(6px) translateZ(-40px) rotateY(-10deg) rotateX(5deg) rotateZ(-10deg);
+    transition: none;
+  }
+  .floor2 {
+    transform: translate(-50%, -50%) scale(0.9);
+    opacity: 0.75;
+    transition: none;
+  }
+  .bmFloor {
+    transform: translate(-50%, -50%) scale(1.06);
+    opacity: 0.9;
+    transition: none;
+  }
+  .pack {
+    transform: scale(0.9) rotateX(-15deg) rotateY(-26deg);
+    transition: none;
+  }
+  .bmLid {
+    transform: translateZ(-28px) rotateX(-128deg);
+    transition: none;
+  }
+  .cardA {
+    transform: translateZ(-6px) translateX(-26px) translateY(-64px) rotateZ(-8deg);
+    transition: none;
+  }
+  .cardB {
+    transform: translateZ(8px) translateX(24px) translateY(-88px) rotateZ(6deg);
+    transition: none;
+  }
+  .cardC {
+    transform: translateZ(2px) translateY(-98px) rotateZ(-1deg);
+    transition: none;
+  }
+  .stack {
+    transition: none;
+  }
+  .slabS2 {
+    transform: translateZ(58px);
+    transition: none;
+  }
+  .slabS3 {
+    transform: translateZ(116px);
+    transition: none;
+  }
+  .cardBiz {
+    transform: rotateX(30deg) rotateZ(-8deg) translateY(-14px);
+    transition: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cover * {
     transition: none !important;

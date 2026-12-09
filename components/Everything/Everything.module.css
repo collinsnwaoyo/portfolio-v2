@@ -80,6 +80,7 @@
   font: 600 14px var(--font-body), sans-serif;
   padding: 0 18px;
   min-height: 44px;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -94,7 +95,7 @@
   font-weight: 500;
 }
 
-/* Row-major masonry (build brief, "Covers"): a plain 3-column grid deals
+/* Fallback before JS: a plain 3-column grid deals
    tile i into column i mod 3 and row i div 3 by construction — DOM order
    is already the locked reading order (content/clayCovers.ts's
    GRID_ORDER), so no JS dealing or span measurement is needed. Each
@@ -110,8 +111,35 @@
   padding: 0;
 }
 
+/* Three columns from 1100px; two from 768px to 1099px; one below that.
+   Each step changes every tile's own column width, which changes its
+   aspect-ratio-driven height — the ResizeObserver in Everything.tsx
+   watches the grid's own box, so any of these column changes (any of
+   them resizes the grid) triggers a full span recalculation. */
+@media (max-width: 1099px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .grid {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
 .tile {
   transition: opacity 400ms ease;
+}
+
+/* Masonry mode, switched on by Everything.tsx once it has measured each
+   tile: 4px rows, no row gap (each tile's span already includes one gap),
+   so tiles stack straight under the one above in their column. */
+.grid[data-masonry='on'] {
+  grid-auto-rows: 4px;
+  row-gap: 0;
+  align-items: start;
 }
 
 /* Pre-paint hidden state lives in globals.css ([data-anim="tile"] /
@@ -295,14 +323,13 @@
   color: var(--theme-muted);
 }
 
-.lockTag {
+.industryTag {
   position: absolute;
   left: 12px;
   top: 12px;
   z-index: 2;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.18);
   color: #e6e6e6;
@@ -450,21 +477,23 @@
     font-size: 14px;
   }
 
+  /* Six tabs (All + five formats) don't fit one screen width here —
+     scroll the row instead of shrinking each tab until its label wraps. */
   .tabs {
     width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .tabs::-webkit-scrollbar {
+    display: none;
   }
 
   .tabActive,
   .tab {
-    flex: 1;
-    min-width: 0;
-    padding-inline: 10px;
+    flex: 0 0 auto;
+    padding-inline: 12px;
     font-size: 12px;
-  }
-
-  .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
   }
 
   .tileCover {

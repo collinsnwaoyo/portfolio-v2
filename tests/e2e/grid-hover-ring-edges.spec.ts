@@ -106,17 +106,25 @@ test.describe('grid hover ring: every edge paints on every cover type', () => {
     await assertRingPaintedOnAllEdges(page, tile, 'phone cover');
   });
 
+  // These two used to be found by their LockTag/kind badge text ("Under
+  // NDA" / "SNIPPET"), both removed from the grid (case-studies branch:
+  // industry chip + read time replaced the confidentiality/kind labels).
+  // Selecting by title instead, pinned to the same two projects/cover
+  // shapes these tests always exercised — reporting-system (confidentiality:
+  // 'anonymised', a laptop cover) and sirjhoe (kind: 'snippet', a
+  // monitor+phone cover) — so this still covers the cover types the other
+  // two tests in this file don't.
   test('NDA tile', async ({ page }) => {
     await page.goto('./');
     await page.getByRole('button', { name: 'Skip intro' }).click().catch(() => {});
-    const tile = page.locator('a[class*="tileButton"]', { hasText: 'Under NDA' }).first();
+    const tile = page.locator('a[class*="tileButton"]', { hasText: 'Project reporting system' }).first();
     await assertRingPaintedOnAllEdges(page, tile, 'NDA tile');
   });
 
   test('snippet tile', async ({ page }) => {
     await page.goto('./');
     await page.getByRole('button', { name: 'Skip intro' }).click().catch(() => {});
-    const tile = page.locator('a[class*="tileButton"]', { hasText: 'SNIPPET' }).first();
+    const tile = page.locator('a[class*="tileButton"]', { hasText: 'Sirjhoe, Shopify build' }).first();
     await assertRingPaintedOnAllEdges(page, tile, 'snippet tile');
   });
 });

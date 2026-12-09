@@ -2,23 +2,6 @@ import styles from './Everything.module.css';
 import type { Project } from '../../content/content';
 import { asset } from '../../lib/paths';
 
-const LockIcon = () => (
-  <svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2}>
-    <rect x="5" y="11" width="14" height="10" rx="2" />
-    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-  </svg>
-);
-
-export function LockTag({ confidentiality }: { confidentiality: Project['confidentiality'] }) {
-  if (confidentiality === 'public') return null;
-  return (
-    <span className={styles.lockTag}>
-      <LockIcon />
-      {confidentiality === 'internal' ? 'Internal tool' : 'Under NDA'}
-    </span>
-  );
-}
-
 export default function DeviceCover({ project }: { project: Project }) {
   const { cover } = project;
 

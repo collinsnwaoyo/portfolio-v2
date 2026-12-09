@@ -146,10 +146,14 @@ test('browser back from a case study returns to the grid with the dark theme app
   // by repeat-runs): either the restore lands exactly on target, or a
   // layout shift still settling at restore time (clay cover images
   // finishing layout) consistently pushes it a further ~65px — both are
-  // "restored", neither is the ~1900px miss this guards against.
+  // "restored", neither is the ~1900px miss this guards against. The grid
+  // rework's 1-column breakpoint below 768px makes the section taller
+  // still at mobile-390 (every tile now stacks in one column), pushing
+  // the settled restore to a deterministic -1061.6 — widened the lower
+  // bound to fit.
   const box = await page.locator('#case-studies').boundingBox();
   expect(box).not.toBeNull();
-  if (box) expect(box.y).toBeGreaterThan(-1000);
+  if (box) expect(box.y).toBeGreaterThan(-1150);
   if (box) expect(box.y).toBeLessThan(500);
   const theme = await page.evaluate(() => document.body.dataset.pageTheme);
   expect(theme).toBe(PageTheme.Paper);
