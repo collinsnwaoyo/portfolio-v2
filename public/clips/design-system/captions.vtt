@@ -1,0 +1,33 @@
+WEBVTT
+
+1
+00:00:00.470 --> 00:00:05.310
+We kept building products that looked different, but they were made of the same parts.
+
+2
+00:00:05.310 --> 00:00:07.780
+Reporting tables, admin screens, dashboards.
+
+3
+00:00:07.780 --> 00:00:10.150
+Starting from scratch every time was slow.
+
+4
+00:00:10.150 --> 00:00:13.970
+Borrowing someone else's design system and recolouring it was worse.
+
+5
+00:00:13.970 --> 00:00:20.270
+So the system lives in the tokens: primitives at the bottom, a brand layer on top, and a layer for screen sizes.
+
+6
+00:00:20.270 --> 00:00:22.580
+Switch the brand, and everything follows.
+
+7
+00:00:22.580 --> 00:00:24.150
+One structure, many clients.
+
+8
+00:00:24.150 --> 00:00:30.510
+Every new project started from the parts we had already solved, and the design hours on each one came right down.

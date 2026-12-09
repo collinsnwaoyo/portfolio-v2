@@ -35,7 +35,10 @@ test('desktop: the Nestwell disc stays visible and its spin never jumps backward
   // Visible before playing.
   expect(await discImg.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
 
-  await disc.click();
+  // Clicking the disc itself now pauses/resumes it (see player.spec.ts's
+  // dedicated pause/resume test), so exercise an interaction that leaves
+  // playback running: unmuting doesn't stop it.
+  await page.getByRole('button', { name: 'Turn sound on' }).click();
   await page.waitForTimeout(150);
 
   const samples: number[] = [];
@@ -58,10 +61,7 @@ test('desktop: the Nestwell disc stays visible and its spin never jumps backward
     prev = samples[i];
   }
 
-  // The TV placement has no separate pause control (only mute/unmute, which
-  // does not stop playback — see Player.tsx's handleToggleMute), so "spin
-  // only while playing" is checked by confirming it's still spinning here,
-  // not by pausing it; MyWork.module.css's animation-play-state is only
-  // ever toggled by the data-playing attribute, which this exercises.
+  // MyWork.module.css's animation-play-state is only ever toggled by the
+  // data-playing attribute, which this exercises.
   expect(await disc.evaluate((el) => el.hasAttribute('data-playing'))).toBe(true);
 });

@@ -55,6 +55,9 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
   const [muted, setMuted] = useState(!startWithSound);
   const [playing, setPlaying] = useState(false);
   const [ended, setEnded] = useState(false);
+  // Off by default on every load. TV and dialog only — mobile keeps its
+  // own always-on caption band below the picture.
+  const [showCaptions, setShowCaptions] = useState(false);
   const [poweringOn, setPoweringOn] = useState(false);
   const [unmuteLoading, setUnmuteLoading] = useState(false);
   const unmuteLoadingRef = useRef(false);
@@ -96,10 +99,20 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
     () => ({
       playSlug(slug: string) {
         if (slug === activeSlug) {
-          clipRef.current?.restart();
-          setEnded(false);
-          setMuted(false);
-          setPlaying(true);
+          if (ended) {
+            // It ran out: a second tap on it is "play again", same as the
+            // end card's own Replay button — there's nothing to "resume".
+            clipRef.current?.restart();
+            setEnded(false);
+            setMuted(false);
+            setPlaying(true);
+            return;
+          }
+          // Still going (or paused mid-way): toggle pause/resume in place,
+          // never restart — a second tap on the one that's already playing
+          // is a pause gesture, not a replay. A different disc below still
+          // switches and plays from the top, same as before.
+          setPlaying((p) => !p);
           return;
         }
         setActiveSlug(slug);
@@ -108,7 +121,7 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
         setPlaying(true);
       },
     }),
-    [activeSlug]
+    [activeSlug, ended]
   );
 
   // TV: starts fetching the clip (preload="auto") once My work is within
@@ -257,7 +270,11 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
 
   function pickDisc(slug: string) {
     if (slug === activeSlug) {
-      replay();
+      if (ended) {
+        replay();
+        return;
+      }
+      setPlaying((p) => !p);
       return;
     }
     setActiveSlug(slug);
@@ -269,6 +286,13 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
   if (!clip) return null;
 
   const activeProject = getFeaturedProjects().find((p) => p.slug === activeSlug);
+
+  // The TV and the case-page dialog get a CC toggle over a bottom-scrim
+  // overlay (VideoClip's own, off by default); mobile keeps its original
+  // always-on caption band below the picture instead — the full-screen
+  // phone player's own vertical layout already has room for it and isn't
+  // part of this toggle's scope.
+  const showCcToggle = placement !== 'mobile';
 
   const captionBand = (
     <div className={styles.captionBand}>
@@ -285,12 +309,14 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
           mp4={clip.mp4}
           webm={clip.webm}
           poster={clip.poster}
+          vtt={clip.vtt}
           duration={clip.duration}
           captions={clip.captions}
           variant={variant}
           playing={playing}
           muted={muted}
-          captionsRef={captionsRef}
+          captionsRef={showCcToggle ? undefined : captionsRef}
+          showCaptions={showCcToggle ? showCaptions : undefined}
           onEnded={handleEnded}
           onCanPlay={handleCanPlay}
         />
@@ -316,6 +342,17 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
           </svg>
         )}
       </button>
+      {showCcToggle && (
+        <button
+          type="button"
+          className={styles.ccBtn}
+          onClick={() => setShowCaptions((v) => !v)}
+          aria-label={showCaptions ? 'CC: hide captions' : 'CC: show captions'}
+          aria-pressed={showCaptions}
+        >
+          CC
+        </button>
+      )}
       <div className={`${styles.endCard} ${ended ? styles.show : ''}`} inert={!ended}>
         {activeProject && (
           <div className={`${styles.endStats} ${styles.endStatsSingle}`}>
@@ -342,28 +379,32 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
 
   if (placement === 'tv') {
     return (
-      <div ref={rootRef} className={styles.tvWrap}>
-        <div className={styles.tvBezelArea}>
-          <div className={styles.tvScreenBox}>
-            {clipChrome}
-            {poweringOn && (
-              <div className={styles.tvPowerOn} aria-hidden="true">
-                <span className={styles.tvPowerLine} />
-                <span className={styles.tvStatic} />
-              </div>
-            )}
+      <div ref={rootRef} className={styles.tvStage}>
+        <div className={styles.tvWrap}>
+          <div className={styles.tvBezelArea}>
+            <div className={styles.tvScreenBox}>
+              {clipChrome}
+              {poweringOn && (
+                <div className={styles.tvPowerOn} aria-hidden="true">
+                  <span className={styles.tvPowerLine} />
+                  <span className={styles.tvStatic} />
+                </div>
+              )}
+            </div>
           </div>
-          {captionBand}
+          {/* The casing itself: a CSS border-image 9-slice of the same
+              tv.webp used to be a plain stretched <img> for. The corners and
+              the two side speaker panels (border-image's left/right columns)
+              stay their natural size regardless of width; only the top/
+              bottom bezel bars (border-image's top/bottom rows) stretch
+              horizontally to fill the wider box — see Player.module.css's
+              .tvFrame for the slice/width values this depends on. */}
+          <div
+            className={styles.tvFrame}
+            aria-hidden="true"
+            style={{ borderImageSource: `url(${asset('/images/objects/tv.webp')})` }}
+          />
         </div>
-        <img
-          src={asset('/images/objects/tv.webp')}
-          alt=""
-          width={680}
-          height={486}
-          loading="lazy"
-          decoding="async"
-          className={styles.tvFrame}
-        />
       </div>
     );
   }
@@ -375,7 +416,6 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
       <div className={styles.overlay} role="dialog" aria-modal="true" aria-label={`${activeProject?.title ?? ''} clip`}>
         <div ref={rootRef} className={`${styles.dialogBox} ${isNarrow ? styles.dialogBoxPortrait : ''}`}>
           <div className={styles.dialogClip}>{clipChrome}</div>
-          {captionBand}
           <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Close">
             &#10005;
           </button>
@@ -412,7 +452,7 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
                 style={project.discImage ? { backgroundImage: `url(${asset(project.discImage)})` } : undefined}
                 onClick={() => pickDisc(project.slug)}
                 aria-label={project.shortTitle ?? project.title}
-                aria-current={project.slug === activeSlug ? 'true' : undefined}
+                aria-pressed={project.slug === activeSlug && playing}
               />
             </li>
           ))}

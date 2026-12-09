@@ -12,3 +12,36 @@
   object-fit: cover;
   display: block;
 }
+
+/* TV / dialog: a toggleable subtitle overlay over the bottom of the
+   picture, never a separate band that eats into the 16:9 screen area.
+   Two independent conditions have to hold before text shows: the CC
+   toggle is on (data-visible, a declarative prop) and there's an active
+   cue right now (data-has-cue, written imperatively on every timeupdate,
+   same as the rest of this component's cue-matching). */
+.captionOverlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: 28px 14px 12px;
+  box-sizing: border-box;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0));
+  color: #fff;
+  text-align: center;
+  font-family: var(--font-body), sans-serif;
+  font-weight: 500;
+  font-size: clamp(13px, 1.4vw, 16px);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+.captionOverlay[data-visible='true'][data-has-cue='true'] {
+  opacity: 1;
+}

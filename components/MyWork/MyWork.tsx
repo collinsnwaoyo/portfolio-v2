@@ -216,13 +216,18 @@ export default function MyWork() {
                   type="button"
                   onClick={() => pickDesktopDisc(project.slug)}
                   className={styles.discLink}
+                  aria-pressed={isActive && desktopPlaying}
                 >
-                  <span className={styles.srOnly}>Play {project.title} clip</span>
+                  <span className={styles.srOnly}>
+                    {isActive ? (desktopPlaying ? `Pause ${project.title} clip` : `Resume ${project.title} clip`) : `Play ${project.title} clip`}
+                  </span>
                   <span className={styles.discStage} data-anim={DiscAnim.Disc} aria-hidden="true">
                     <DiscCase discImage={project.discImage!} alt="" floatDelay={i === 0 ? undefined : `-${1.6 + (i - 1)}s`} />
                   </span>
                   {isActive ? (
-                    <span className={styles.nowPlaying}>● NOW PLAYING</span>
+                    <span className={styles.nowPlaying}>
+                      <span aria-hidden="true">{desktopPlaying ? '●' : '❚❚'}</span> {desktopPlaying ? 'NOW PLAYING' : 'PAUSED'}
+                    </span>
                   ) : (
                     <span className={styles.discLabel}>
                       {String(i + 1).padStart(2, '0')} {(project.shortTitle ?? project.title).toUpperCase()}

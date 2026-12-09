@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('TV plays Nestwell muted with captions on entry, and with sound once a disc is picked', async ({
+test('TV plays Nestwell muted with captions on entry, and the mute button turns sound on', async ({
   page,
 }) => {
   const viewport = page.viewportSize();
@@ -15,13 +15,46 @@ test('TV plays Nestwell muted with captions on entry, and with sound once a disc
   await expect(page.locator('#work [aria-live]')).not.toBeEmpty({ timeout: 5000 });
   await expect(page.getByRole('button', { name: 'Turn sound on' })).toBeVisible();
 
-  const nestwellDisc = page.getByRole('button', { name: /NOW PLAYING/ });
-  await nestwellDisc.click();
+  await expect
+    .poll(async () => video.evaluate((el: HTMLVideoElement) => el.paused), { timeout: 3000 })
+    .toBe(false);
+
+  await page.getByRole('button', { name: 'Turn sound on' }).click();
+  await expect(page.getByRole('button', { name: 'Mute' })).toBeVisible();
+});
+
+test('clicking the currently-playing disc pauses it in place; clicking again resumes', async ({
+  page,
+}) => {
+  const viewport = page.viewportSize();
+  test.skip(!viewport || viewport.width <= 640, 'TV is desktop-only; mobile uses the card rail');
+
+  await page.goto('./');
+  await page.locator('#work').scrollIntoViewIfNeeded();
+
+  const video = page.locator('#work video');
+  const nestwellDisc = page.getByRole('button', { name: /Nestwell clip/ });
 
   await expect
     .poll(async () => video.evaluate((el: HTMLVideoElement) => el.paused), { timeout: 3000 })
     .toBe(false);
-  await expect(page.getByRole('button', { name: 'Mute' })).toBeVisible();
+
+  await nestwellDisc.click();
+  await expect
+    .poll(async () => video.evaluate((el: HTMLVideoElement) => el.paused), { timeout: 3000 })
+    .toBe(true);
+  await expect(nestwellDisc).toHaveAttribute('aria-pressed', 'false');
+  const pausedAt = await video.evaluate((el: HTMLVideoElement) => el.currentTime);
+
+  await nestwellDisc.click();
+  await expect
+    .poll(async () => video.evaluate((el: HTMLVideoElement) => el.paused), { timeout: 3000 })
+    .toBe(false);
+  await expect(nestwellDisc).toHaveAttribute('aria-pressed', 'true');
+  // resumed from where it paused, not restarted from the top
+  expect(await video.evaluate((el: HTMLVideoElement) => el.currentTime)).toBeGreaterThanOrEqual(
+    pausedAt,
+  );
 });
 
 test('the Nestwell clip reaches its end card, and Replay restarts it', async ({ page }) => {
@@ -31,7 +64,6 @@ test('the Nestwell clip reaches its end card, and Replay restarts it', async ({ 
 
   await page.goto('./');
   await page.locator('#work').scrollIntoViewIfNeeded();
-  await page.getByRole('button', { name: /NOW PLAYING/ }).click();
 
   const endCard = page.getByRole('button', { name: 'Open the case study' });
   await expect(endCard).toBeVisible({ timeout: 40_000 });

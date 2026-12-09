@@ -1,61 +1,77 @@
 /* ---- TV placement ---- */
 
+/* .tvStage reserves the TV's actual on-page footprint and shrinks it
+   below 834px wide once the viewport can't fit it (desktop widths from
+   ~641px up still show the TV; .bodyMobile takes over at 640px and
+   below). .tvWrap keeps its native 834x486 box — every fixed-pixel
+   measurement inside it (.tvBezelArea's insets, .tvFrame's border
+   widths/slices) stays correct relative to that box — and the whole
+   thing is visually scaled down as one unit via transform, so the
+   casing, the 16:9 cutout and the clip inside it all shrink together
+   with no distortion. 100cqw resolves against .tvStage's own width
+   because of its container-type below. */
+.tvStage {
+  container-type: inline-size;
+  width: min(834px, 100%);
+  aspect-ratio: 834 / 486;
+}
+
+/* 834x486: widened from the original 680x486 so the bezel opening below
+   is exactly 16:9 (647x364) instead of the old ~4:3 494x365 — see
+   .tvFrame below for where those corner/edge numbers come from. Height
+   unchanged by design (widening is the whole fix; nothing about the
+   vertical layout needed to move). */
 .tvWrap {
   position: relative;
-  width: 680px;
+  width: 834px;
   height: 486px;
+  transform-origin: top left;
+  transform: scale(calc(100cqw / 834px));
 }
 
 .tvBezelArea {
+  /* Matches .tvFrame's border-width exactly, so the picture fills the
+     casing's cutout edge to edge with no gap or overlap on any side. */
   position: absolute;
-  left: 13.9%;
-  top: 9.9%;
-  width: 72.6%;
-  height: 75.1%;
+  top: 49px;
+  right: 92px;
+  bottom: 73px;
+  left: 95px;
   background: #000;
-  display: flex;
-  flex-direction: column;
-  /* The picture+caption group is sized by content (aspect-ratio drives
-     the picture, the band is only as tall as its text needs), not
-     stretched to fill the bezel — centering the group here is what
-     splits any leftover height evenly above and below instead of all of
-     it landing in the caption band. */
-  justify-content: center;
   overflow: hidden;
 }
 
 .tvScreenBox {
-  /* A true 16:9 box (not a percentage-of-the-bezel guess), so the clip
-     covers it exactly with nothing cropped; the caption band below gets
-     whatever real space is left in the bezel, down to its last pixel. */
+  /* The whole cutout is the picture now — no more caption band sharing
+     this space (captions moved into VideoClip's own overlay, toggled by
+     the CC button), so this simply fills .tvBezelArea, which is already
+     exactly 16:9 at this box's size. */
   width: 100%;
-  aspect-ratio: 16 / 9;
-  flex-shrink: 0;
+  height: 100%;
   position: relative;
   background: var(--ink);
 }
 
-/* The rest of the bezel below the 16:9 picture: a real letterbox band for
-   captions, never overlapping the clip itself. Sized to its own content
-   (not stretched to fill the bezel) so the picture+band group can be
-   centred as a single block by .tvBezelArea above. */
-.tvCaptionBand {
-  flex: 0 0 auto;
-  min-height: 52px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px 14px;
-  box-sizing: border-box;
-  overflow: hidden;
-}
-
+/* The TV casing: a CSS border-image 9-slice of tv.webp (natural size
+   560x400). Slice insets (40/76/60/78, top/right/bottom/left) are the
+   image's own transparent cutout boundary; border-width (49/92/73/95)
+   is this box's rendered frame thickness — kept at the same visual
+   weight as the original 680x486 display size. Corners and the two
+   side speaker panels (the left/right slice columns) never scale as
+   the box widens; only the top/bottom bezel bars stretch horizontally
+   to cover the new width. */
 .tvFrame {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
+  box-sizing: border-box;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 49px 92px 73px 95px;
+  border-image-slice: 40 76 60 78;
+  border-image-repeat: stretch;
 }
 
 /* ---- TV power-on flourish: white line, then static, then the picture ---- */
@@ -162,6 +178,36 @@
   cursor: pointer;
 }
 .muteBtn:focus-visible {
+  outline: 2px solid var(--accent-on-dark);
+  outline-offset: 2px;
+}
+
+.ccBtn {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 3;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(14, 14, 14, 0.55);
+  color: #fff;
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.ccBtn[aria-pressed='true'] {
+  background: var(--accent-on-dark);
+  color: var(--ink);
+}
+.ccBtn:focus-visible {
   outline: 2px solid var(--accent-on-dark);
   outline-offset: 2px;
 }

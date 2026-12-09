@@ -21,15 +21,20 @@ export interface VideoClipProps {
   mp4: string;
   webm: string;
   poster: string;
+  vtt: string;
   duration: number;
   captions: ClipCaption[];
   variant: 'landscape' | 'portrait';
   playing: boolean;
   muted: boolean;
-  /** Caption text is written into this externally-owned element, so the
-   * caller can place it in its own letterbox band below the picture rather
-   * than overlaid on it. */
-  captionsRef: RefObject<HTMLDivElement | null>;
+  /** Mobile only: caption text is written into this externally-owned
+   * element instead, so the caller can place it in its own letterbox band
+   * below the picture. Omit together with `showCaptions` unset to get
+   * VideoClip's own toggleable bottom-scrim overlay instead (TV/dialog). */
+  captionsRef?: RefObject<HTMLDivElement | null>;
+  /** TV / dialog only: whether VideoClip's own caption overlay is visible.
+   * Ignored (no overlay rendered at all) when `captionsRef` is given. */
+  showCaptions?: boolean;
   onTimeUpdate?: (t: number) => void;
   onEnded?: () => void;
   /** Fires once the video becomes able to play through, so a caller that
@@ -39,7 +44,7 @@ export interface VideoClipProps {
 }
 
 const VideoClip = forwardRef<ClipHandle, VideoClipProps>(function VideoClip(
-  { mp4, webm, poster, duration, captions, variant, playing, muted, captionsRef, onTimeUpdate, onEnded, onCanPlay, className },
+  { mp4, webm, poster, vtt, duration, captions, variant, playing, muted, captionsRef, showCaptions, onTimeUpdate, onEnded, onCanPlay, className },
   ref
 ) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -47,6 +52,7 @@ const VideoClip = forwardRef<ClipHandle, VideoClipProps>(function VideoClip(
   const readyRef = useRef(false);
   const endedFiredRef = useRef(false);
   const capCueRef = useRef<ClipCaption | null>(null);
+  const overlayCaptionsRef = useRef<HTMLDivElement>(null);
   const onTimeUpdateRef = useRef(onTimeUpdate);
   const onEndedRef = useRef(onEnded);
   const onCanPlayRef = useRef(onCanPlay);
@@ -66,13 +72,27 @@ const VideoClip = forwardRef<ClipHandle, VideoClipProps>(function VideoClip(
   }
 
   function renderCaption(t: number) {
-    const caps = captionsRef.current;
-    if (!caps) return;
     const cue = captions.find((c) => t >= c.a && t < c.b) ?? null;
     if (cue === capCueRef.current) return;
     capCueRef.current = cue;
+    if (captionsRef) {
+      // Mobile: an always-visible external band — per-cue fade via inline
+      // opacity, exactly as before.
+      const caps = captionsRef.current;
+      if (!caps) return;
+      caps.textContent = cue ? cue.text : '';
+      caps.style.opacity = cue ? '1' : '0';
+      return;
+    }
+    // TV / dialog: VideoClip's own overlay. Whether it's shown at all is
+    // the `showCaptions` toggle (a data attribute, below); this only ever
+    // tracks which cue is current, via a second data attribute so the two
+    // conditions can combine in CSS without one inline style fighting
+    // the other.
+    const caps = overlayCaptionsRef.current;
+    if (!caps) return;
     caps.textContent = cue ? cue.text : '';
-    caps.style.opacity = cue ? '1' : '0';
+    caps.dataset.hasCue = cue ? 'true' : 'false';
   }
 
   function handleTimeUpdate() {
@@ -167,7 +187,16 @@ const VideoClip = forwardRef<ClipHandle, VideoClipProps>(function VideoClip(
       >
         <source src={asset(webm)} type="video/webm" />
         <source src={asset(mp4)} type="video/mp4" />
+        <track kind="captions" srcLang="en" label="English" src={asset(vtt)} />
       </video>
+      {!captionsRef && (
+        <div
+          ref={overlayCaptionsRef}
+          className={styles.captionOverlay}
+          data-visible={showCaptions ? 'true' : undefined}
+          aria-live="off"
+        />
+      )}
     </div>
   );
 });

@@ -116,3 +116,23 @@ Those five chunks are 181KB of the 216KB total (84%); the remainder is applicati
 **What could not be confirmed:** reproducing the *original* starvation organically, pre-fix, under simulated load. Four escalating attempts against a worktree checked out to the pre-fix commit — plain 4x CPU throttle (`Emulation.setCPUThrottlingRate`, the same real slowdown `perf-budget.spec.ts` uses), a `requestAnimationFrame`-chained busy loop, a zero-delay `setTimeout` chain, and a `MessageChannel`-based loop (no browser clamping — the technique real task schedulers use specifically to starve lower-priority work) — all passed 30/30 against the old, unbounded `idle()`. A diagnostic probe on the last attempt showed why: GSAP's import started and finished within ~2.3s of page load regardless, with 220+ busy-loop ticks already having run by then. Headless Chromium's idle-callback scheduler, at least in this environment, isn't actually starved by synthetic JS main-thread load the way the incident implies.
 
 **Working theory:** the production starvation most plausibly came from something a JS busy-loop can't replicate — real video decode (a separate, higher-priority media/GPU pipeline that competes with the main thread differently than queued JS tasks do) from the TV clip, or conceivably the tab being backgrounded/hidden at the time (`document.visibilityState`), which independently changes a real browser's timer and idle-callback throttling in ways a headless, always-foreground test runner doesn't model at all — i.e., possibly partly a hidden-window artifact rather than (or in addition to) pure main-thread business. Not confirmed either way; not investigated further here since it doesn't change the fix. The fail-safe (`motion/failsafe.ts`) is deliberately cause-agnostic — it recovers from *any* reason motion fails to initialise within its window, known or not, so this gap doesn't leave the live bug unresolved.
+
+## 9. `clip-playback.spec.ts` — occasional single failure under heavy parallel load (`desktop-1440`)
+
+**Symptom:** one of the ten per-clip "actually plays past 0.5s in Chromium" cases (any clip, any format — not a specific one) occasionally fails under heavy worker contention, either on the `#v` locator not resolving in time or on `currentTime` not reaching 0.5s within the 10s poll window.
+
+**Cause:** each test case opens a fresh page and injects a bare `<video autoplay>` pointed at one clip file, then polls `currentTime`. Under `desktop-1440`'s full parallel run (nine projects' worth of Chromium workers decoding video and loading pages concurrently, same resource pressure every other entry in this file describes), a single page load or video decode can occasionally take longer than its budget purely from CPU/GPU contention, not from a decode failure.
+
+**Confirmed isolation-clean:** `npx playwright test tests/e2e/clip-playback.spec.ts --project=desktop-1440 --workers=1 --repeat-each=5` — 50/50 passed. Deliberately stress-tested harder than that too: `--workers=8 --repeat-each=5` (far more parallel pressure than `check.mjs` itself ever applies) reproduced exactly one failure in 50 runs, on a locator timeout, not a decode error — same contention signature as #1, #5, and #7 above.
+
+**Why it's not addressed here:** per standing instruction, no test is loosened without asking. This is reported, not patched.
+
+## 10. `reveal-gradual-scroll.spec.ts` — one `check:motion` run closed the page mid-test (`desktop-1440`)
+
+**Symptom:** `page.waitForTimeout: Target page, context or browser has been closed`, 300ms into the test — the browser context went away before the test ever got to its own assertions, under one `npm run check:motion` run only.
+
+**Cause:** this test scrolls the whole page, including My work's widescreen TV, now a heavier subtree than before (a `container-type` scale transform, a second video `<track>` element, the CC toggle) layered on top of `check:motion`'s own full-suite CPU/memory pressure (several parallel projects, some already throttled, described throughout this file). A single run tipping over into the test runner closing a context early is consistent with that pressure, not with anything in the reveal/scroll mechanism itself — this work didn't touch `motion/` or the reveal code at all.
+
+**Confirmed isolation-clean:** `npx playwright test tests/e2e/reveal-gradual-scroll.spec.ts --project=desktop-1440 --workers=1 --repeat-each=3` — 3/3 passed.
+
+**Why it's not addressed here:** per standing instruction, no test is loosened without asking. This is reported, not patched.

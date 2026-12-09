@@ -1,0 +1,29 @@
+WEBVTT
+
+1
+00:00:01.440 --> 00:00:04.010
+Every client call ends on the same question.
+
+2
+00:00:04.010 --> 00:00:06.570
+How long will this take, and who do we need?
+
+3
+00:00:06.570 --> 00:00:08.670
+Answering this usually took us days.
+
+4
+00:00:08.670 --> 00:00:15.430
+So I designed a workbench that reads everything the client gave us: briefs, documents, transcripts, call recordings.
+
+5
+00:00:15.430 --> 00:00:23.180
+It breaks this down, then estimates the design, engineering and delivery times, using weightings from projects we had already scoped.
+
+6
+00:00:23.180 --> 00:00:25.050
+A consultant reviews every step.
+
+7
+00:00:25.050 --> 00:00:30.470
+Brief to draft scope went from days to under eight hours, and the people still made the call.
