@@ -46,6 +46,12 @@ const CONTRAST_RES = [
     ),
     '"not X. It was Y"',
   ],
+  [/\brather than\b/i, '"rather than"'],
+  [/\binstead of\b/i, '"instead of"'],
+  [/\bwithout being\b/i, '"without being"'],
+  [/;\s*it does not\b/i, '"; it does not"'],
+  [/\bstopped being\b/i, '"stopped being"'],
+  [/\bwas never the\b/i, '"was never the"'],
 ];
 
 function findings(text, label) {

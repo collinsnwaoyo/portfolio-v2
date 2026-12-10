@@ -279,7 +279,7 @@ export const thinkPieces: ThinkPiece[] = [
       { type: 'p', text: "That's where the human comes in. Not as a backup. As the point." },
       {
         type: 'p',
-        text: "The US Airways flight that landed in the Hudson River in 2009 is the well-known example. The decision made in those 208 seconds, to ditch in the river instead of attempting either runway, wasn't derivable from the flight manual. It came from decades of accumulated judgment, from a felt sense of what the aircraft could and couldn't do in that moment.",
+        text: "The US Airways flight that landed in the Hudson River in 2009 is the well-known example. The decision made in those 208 seconds, to ditch in the river, wasn't derivable from the flight manual. It came from decades of accumulated judgment, from a felt sense of what the aircraft could and couldn't do in that moment.",
       },
       { type: 'p', text: 'AI is the autopilot of our era.' },
       {

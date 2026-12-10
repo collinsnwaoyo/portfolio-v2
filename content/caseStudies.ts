@@ -218,7 +218,7 @@ const nestwell: CaseStudy = {
       type: 'prose',
       heading: 'Problem',
       paragraphs: [
-        'The real cost was timing. I usually found out a payment was due the day before, or on the day itself, and most tenants had simply forgotten rather than refused. Nobody reminded them early enough, so by the time I chased a payment, the follow-up was already late too.',
+        'The real cost was timing. I usually found out a payment was due the day before, or on the day itself, and most tenants had simply forgotten. Nobody reminded them early enough, so by the time I chased a payment, the follow-up was already late too.',
       ],
     },
     { type: 'pullQuote', text: 'Most tenants who paid late had simply forgotten. The reminder reached them after the day had passed.' },
@@ -281,7 +281,7 @@ const nestwell: CaseStudy = {
       type: 'prose',
       heading: 'Outcome',
       paragraphs: [
-        'Tenants started paying earlier. The ones who had simply forgotten now pay before the due date instead of after it, and I no longer find out the day rent is due. The product runs on a real database at a public link, with demo data that resets nightly so anyone can click through it. 79 automated tests cover the business rules, and every page scores 100 for accessibility.',
+        'Tenants started paying earlier. The ones who had simply forgotten now pay before the due date, and I no longer find out the day rent is due. The product runs on a real database at a public link, with demo data that resets nightly so anyone can click through it. 79 automated tests cover the business rules, and every page scores 100 for accessibility.',
         'Most months now, the first I hear of rent is the payment landing.',
       ],
     },
@@ -416,7 +416,7 @@ const aiWorkbench: CaseStudy = {
       type: 'prose',
       heading: 'Problem',
       paragraphs: [
-        'The judgement itself was never the slow part. Gathering and restructuring material the agency already had was, and so was repeating estimates it had made many times before on similar projects. The weightings lived in people’s heads and old spreadsheets, and nothing brought them together at the moment a client was waiting for an answer.',
+        'The slow part was gathering and restructuring material the agency already had, and repeating estimates it had made many times before on similar projects. The weightings lived in people’s heads and old spreadsheets, and nothing brought them together at the moment a client was waiting for an answer.',
       ],
     },
     { type: 'pullQuote', text: 'An estimate is only as good as what it remembers. The workbench remembers every project we have scoped before.' },
@@ -450,7 +450,7 @@ const aiWorkbench: CaseStudy = {
     {
       type: 'stepper',
       heading: 'Six stages',
-      caption: 'The weightings are the agency’s own. The AI applies them; it does not invent them.',
+      caption: 'The weightings are the agency’s own. The AI applies them.',
       frame: 'browser',
       steps: [
         {
@@ -610,7 +610,7 @@ const stradha: CaseStudy = {
       type: 'prose',
       heading: 'Dietary needs as infrastructure',
       paragraphs: [
-        'Allergies and preferences live in the guest’s profile and load into the AI the moment the app opens. They are not a filter you remember to apply. Every suggestion is already safe, so the guest never sees something they cannot eat.',
+        'Allergies and preferences live in the guest’s profile and load into the AI the moment the app opens. Every suggestion is already safe, so the guest never sees something they cannot eat.',
       ],
     },
     {
@@ -688,7 +688,7 @@ const designSystem: CaseStudy = {
       type: 'prose',
       heading: 'Problem',
       paragraphs: [
-        'Neither route kept what we had already learned. Starting over threw away patterns that had been tested on real products. Retheming someone else’s system meant working around decisions that were never made for our kind of work. We needed one structure that could carry many brands without being rebuilt for each.',
+        'Neither route kept what we had already learned. Starting over threw away patterns that had been tested on real products. Retheming someone else’s system meant working around decisions that were never made for our kind of work. We needed one structure that could carry many brands without rebuilding for each.',
       ],
     },
     { type: 'pullQuote', text: 'The system lives in the tokens. The components are only the part you can see.' },
@@ -811,7 +811,7 @@ const raceDay: CaseStudy = {
     },
     {
       type: 'reflection',
-      text: 'The before phase was under-invested. Parking and finding your way around a course are anxious moments for first-time racegoers, and we treated them as logistics rather than experience. A more considered welcome for first-timers would have added real value.',
+      text: 'The before phase was under-invested. Parking and finding your way around a course are anxious moments for first-time racegoers, and we treated them as logistics. A more considered welcome for first-timers would have added real value.',
     },
     {
       type: 'myRole',
@@ -942,7 +942,7 @@ const reportingSystem: CaseStudy = {
       type: 'prose',
       heading: 'Problem',
       paragraphs: [
-        'About a week of conversations showed the interface was never the real issue. Finance wanted variance against budget. Data wanted pipeline accuracy. Product wanted engagement signals. All three were valid, and none of them matched. A new interface alone could not fix a disagreement that deep.',
+        'About a week of conversations showed where the problem sat. Finance wanted variance against budget. Data wanted pipeline accuracy. Product wanted engagement signals. All three were valid, and none of them matched. A new interface alone could not fix a disagreement that deep.',
       ],
     },
     {
@@ -1074,7 +1074,7 @@ const bibleMatch: CaseStudy = {
       type: 'prose',
       heading: 'Brand',
       paragraphs: [
-        'A wordmark with rounded, friendly letterforms, playful without being babyish. Four primary colours across the set, with rules for how they combine, built to work in print and on screen.',
+        'A wordmark with rounded, friendly letterforms, playful enough for a six-year-old and still easy for a parent to pick off a shelf. Four primary colours across the set, with rules for how they combine, built to work in print and on screen.',
       ],
     },
     {
@@ -1151,14 +1151,14 @@ const alphagaps: CaseStudy = {
       type: 'prose',
       heading: 'Strategy',
       paragraphs: [
-        'We began with positioning workshops built as business conversations rather than brand exercises. Who are we competing with? Where do we win? What do the founders we have backed say about us when we are not in the room? Those answers became the story, and the story became the brief for everything visual.',
+        'We began with positioning workshops run as business conversations. Who are we competing with? Where do we win? What do the founders we have backed say about us when we are not in the room? Those answers became the story, and the story became the brief for everything visual.',
       ],
     },
     {
       type: 'prose',
       heading: 'Identity',
       paragraphs: [
-        'It had to feel rigorous without being cold, African in origin without being decorative, contemporary without chasing trends. A display face with structural confidence, balanced by a plain, working body face. Colours drawn from materials and earth: grounded rather than aspirational.',
+        'It had to feel rigorous and current, and clearly African in origin. A display face with structural confidence, balanced by a plain, working body face. Colours drawn from materials and earth: grounded.',
       ],
     },
     {
@@ -1229,7 +1229,7 @@ const agencyRebrand: CaseStudy = {
       type: 'prose',
       heading: 'Discovery',
       paragraphs: [
-        'We checked the brand against five recent pitches. In four, the prospective client commented on it before Steer73 had presented any work, and not kindly. The brief stopped being a refresh. It became a rebuild, grounded in what Steer73 actually did and where it was going.',
+        'We checked the brand against five recent pitches. In four, the prospective client commented on it before Steer73 had presented any work, and not kindly. So the brief grew from a refresh into a rebuild, grounded in what Steer73 actually did and where it was going.',
       ],
     },
     { type: 'pullQuote', text: 'The brand had to hold up in the first five minutes of a pitch, before anyone saw the work.' },
@@ -1243,7 +1243,7 @@ const agencyRebrand: CaseStudy = {
     {
       type: 'prose',
       heading: 'Colour',
-      paragraphs: ['Built for contrast rather than harmony. A near-black base, one high-chroma accent used sparingly, and a structured range of neutrals doing the supporting work.'],
+      paragraphs: ['Built for contrast. A near-black base, one high-chroma accent used sparingly, and a structured range of neutrals doing the supporting work.'],
     },
     {
       type: 'signature',
