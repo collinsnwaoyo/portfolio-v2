@@ -267,6 +267,17 @@
   font-size: 12px;
   color: var(--muted);
   transition: color 0.3s cubic-bezier(0.215, 0.61, 0.355, 1);
+  /* .discLink is a column flex container with align-items:center, which
+     does not stretch children by default — without an explicit width
+     this label sizes to its own unwrapped text, which can run a few
+     pixels past .discLink's own definite width once a platform's font
+     metrics render the monospace label even slightly wider (caught via
+     Linux-CI-only rendering at exactly 768px, not reproducible on
+     Windows). width:100% gives it the same definite-width chain as
+     .myworkDiscCase above; break-word is the safety net for whichever
+     single word is still too long to wrap at its own line. */
+  width: 100%;
+  overflow-wrap: break-word;
 }
 
 .discLink:hover .discLabel,
