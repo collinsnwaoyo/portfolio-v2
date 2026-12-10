@@ -945,6 +945,14 @@ const reportingSystem: CaseStudy = {
         'About a week of conversations showed the interface was never the real issue. Finance wanted variance against budget. Data wanted pipeline accuracy. Product wanted engagement signals. All three were valid, and none of them matched. A new interface alone could not fix a disagreement that deep.',
       ],
     },
+    {
+      type: 'gallery',
+      layout: 'filmstrip',
+      count: 1,
+      frame: 'none',
+      images: [{ src: '/images/case-studies/reporting-system/before-spreadsheets.webp', width: 1600, height: 802 }],
+      caption: 'The reports before: one spreadsheet per question.',
+    },
     { type: 'pullQuote', text: 'Before anyone touched a screen, the teams had to agree on what a good week looked like.' },
     {
       type: 'signature',
@@ -1193,13 +1201,13 @@ const alphagaps: CaseStudy = {
 // ---------------------------------------------------------------------
 const agencyRebrand: CaseStudy = {
   slug: 'agency-rebrand',
-  title: 'A digital transformation consultancy',
+  title: 'Steer73',
   accent: '#8C9EF5',
   blocks: [
     {
       type: 'opener',
       variant: 'statement',
-      title: 'A full rebuild of a consultancy’s identity, ahead of its move into AI-led work.',
+      title: 'A full rebuild of Steer73’s identity, ahead of its move into AI-led work.',
       intro: 'Five pitches, four comments about the old logo before anyone saw the work. That was the brief for starting over.',
     },
     {
@@ -1214,14 +1222,14 @@ const agencyRebrand: CaseStudy = {
       type: 'prose',
       heading: 'Challenge',
       paragraphs: [
-        'The consultancy had seven years of strong delivery behind it, and an identity that had not kept up: a generic wordmark, stock imagery and no system. As it moved into AI-led transformation, the brand was working against it in new business conversations.',
+        'Steer73 had seven years of strong delivery behind it, and an identity that had not kept up: a generic wordmark, stock imagery and no system. As it moved into AI-led transformation, the brand was working against it in new business conversations.',
       ],
     },
     {
       type: 'prose',
       heading: 'Discovery',
       paragraphs: [
-        'We checked the brand against five recent pitches. In four, the prospective client commented on it before the agency had presented any work, and not kindly. The brief stopped being a refresh. It became a rebuild, grounded in what the agency actually did and where it was going.',
+        'We checked the brand against five recent pitches. In four, the prospective client commented on it before Steer73 had presented any work, and not kindly. The brief stopped being a refresh. It became a rebuild, grounded in what Steer73 actually did and where it was going.',
       ],
     },
     { type: 'pullQuote', text: 'The brand had to hold up in the first five minutes of a pitch, before anyone saw the work.' },
@@ -1250,20 +1258,24 @@ const agencyRebrand: CaseStudy = {
     {
       type: 'gallery',
       layout: 'masonry',
-      count: 4,
+      count: 8,
       frame: 'none',
       images: [
+        { src: '/images/case-studies/agency-rebrand/service-document.webp', width: 1600, height: 963 },
+        { src: '/images/case-studies/agency-rebrand/cover-dark.webp', width: 1600, height: 963 },
+        { src: '/images/case-studies/agency-rebrand/cover-dome.webp', width: 1600, height: 963 },
+        { src: '/images/case-studies/agency-rebrand/four-ways.webp', width: 1600, height: 963 },
         { src: '/images/case-studies/agency-rebrand/type-specimen.webp', width: 1100, height: 1026 },
         { src: '/images/case-studies/agency-rebrand/palette.webp', width: 1100, height: 1235 },
         { src: '/images/case-studies/agency-rebrand/mockups.webp', width: 1265, height: 782 },
         { src: '/images/case-studies/agency-rebrand/identity.webp', width: 1400, height: 236 },
       ],
-      caption: 'Type specimen, palette, the mockup system in use, and the identity across web, decks and social.',
+      caption: 'The service document, cover treatments and service breakdown, the type specimen, palette, the mockup system in use, and the identity across web, decks and social.',
     },
     {
       type: 'prose',
       heading: 'Outcome',
-      paragraphs: ['The agency used the new brand in its next three pitches and won two. It now runs across the website, pitch decks and social, and the internal team maintains the guidelines themselves.'],
+      paragraphs: ['Steer73 used the new brand in its next three pitches and won two. It now runs across the website, pitch decks and social, and the internal team maintains the guidelines themselves.'],
     },
     {
       type: 'reflection',
