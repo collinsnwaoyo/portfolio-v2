@@ -303,7 +303,7 @@ export default function SpecimenDashboard() {
               ))}
             </div>
 
-            <div className={styles.barChart} role="img" aria-label="Revenue by account">
+            <div className={`${styles.barChart} ${styles.hideScrollbar}`} role="img" aria-label="Revenue by account">
               {rows.map((r) => (
                 <button
                   type="button"

@@ -24,7 +24,7 @@ export default defineConfig({
     {
       name: 'desktop-1440',
       testMatch:
-        /smoke\.spec\.ts|case-study\.spec\.ts|player\.spec\.ts|pages\.spec\.ts|heading-clipping\.spec\.ts|motion-regression\.spec\.ts|mywork-ghost-scrub\.spec\.ts|theme-loader\.spec\.ts|no-nested-scrollbars\.spec\.ts|mywork-no-overflow\.spec\.ts|reveal-gradual-scroll\.spec\.ts|revealed-stays-revealed\.spec\.ts|clip-playback\.spec\.ts|contact-layout\.spec\.ts/,
+        /smoke\.spec\.ts|case-study\.spec\.ts|player\.spec\.ts|pages\.spec\.ts|heading-clipping\.spec\.ts|motion-regression\.spec\.ts|mywork-ghost-scrub\.spec\.ts|theme-loader\.spec\.ts|no-nested-scrollbars\.spec\.ts|mywork-no-overflow\.spec\.ts|case-study-no-overflow\.spec\.ts|reveal-gradual-scroll\.spec\.ts|revealed-stays-revealed\.spec\.ts|clip-playback\.spec\.ts|contact-layout\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
     },
     {

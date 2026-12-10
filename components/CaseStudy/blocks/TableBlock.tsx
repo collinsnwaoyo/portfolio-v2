@@ -20,7 +20,9 @@ export default function TableBlockView({ block }: { block: TableBlock }) {
             {block.rows.map((row, i) => (
               <tr key={i}>
                 {row.map((cell, j) => (
-                  <td key={j}>{cell}</td>
+                  <td key={j} data-label={block.headers[j]}>
+                    {cell}
+                  </td>
                 ))}
               </tr>
             ))}

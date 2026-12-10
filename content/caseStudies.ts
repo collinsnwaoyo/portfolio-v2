@@ -665,6 +665,8 @@ const designSystem: CaseStudy = {
     {
       type: 'opener',
       variant: 'imageLed',
+      frame: 'none',
+      image: { src: '/images/case-studies/design-system/specimen.webp', width: 860, height: 561 },
       title: 'A token-based design system that lets each new client product start from parts we already trust.',
       intro: 'Three client products, one structure underneath. Each product switches on its own brand and inherits the tables, forms and charts already built below it.',
     },
