@@ -71,6 +71,13 @@
   border-radius: var(--radius-pill);
   padding: 5px;
   flex: 0 0 auto;
+  /* flex-shrink:0 means this row never squeezes its buttons — it's meant
+     to scroll internally instead (data-scroll-ok, same as .cardRail and
+     .discStrip), but without a bound on its own box it just pushed the
+     page wider rather than becoming scrollable, overflowing the viewport
+     by a few px once the tab labels' rendered width tipped it over. */
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .tabActive,
