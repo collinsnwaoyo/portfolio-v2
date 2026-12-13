@@ -166,19 +166,22 @@ export default function WhatIDo() {
       <h2 className={styles.statement} id="what-i-do-heading">
         <span className={styles.muted}>
           <span aria-hidden="true">
-            {INITIAL_WORDS.map((word, i) => (
-              <span key={i} className={styles.word}>
-                <span
-                  className={styles.reel}
-                  ref={(el) => {
-                    reelRefs.current[i] = el;
-                  }}
-                >
-                  <span className={styles.reelInner}>{formatWord(i, word)}</span>
+            {INITIAL_WORDS.map((word, i) => {
+              const isLast = i === INITIAL_WORDS.length - 1;
+              return (
+                <span key={i} className={isLast ? styles.word : undefined}>
+                  <span
+                    className={styles.reel}
+                    ref={(el) => {
+                      reelRefs.current[i] = el;
+                    }}
+                  >
+                    <span className={styles.reelInner}>{formatWord(i, word)}</span>
+                  </span>
+                  {isLast ? '.' : ', '}
                 </span>
-                {i < INITIAL_WORDS.length - 1 ? ', ' : '.'}
-              </span>
-            ))}
+              );
+            })}
           </span>
           <span className={styles.srOnly}>Industries: {industries.join(', ')}.</span>
         </span>{' '}
