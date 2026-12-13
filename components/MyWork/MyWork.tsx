@@ -219,7 +219,11 @@ export default function MyWork() {
                   aria-pressed={isActive && desktopPlaying}
                 >
                   <span className={styles.srOnly}>
-                    {isActive ? (desktopPlaying ? `Pause ${project.title} clip` : `Resume ${project.title} clip`) : `Play ${project.title} clip`}
+                    {isActive
+                      ? desktopPlaying
+                        ? `Pause ${project.shortTitle ?? project.title} clip`
+                        : `Resume ${project.shortTitle ?? project.title} clip`
+                      : `Play ${project.shortTitle ?? project.title} clip`}
                   </span>
                   <span className={styles.discStage} data-anim={DiscAnim.Disc} aria-hidden="true">
                     <DiscCase discImage={project.discImage!} alt="" floatDelay={i === 0 ? undefined : `-${1.6 + (i - 1)}s`} />
@@ -257,7 +261,7 @@ export default function MyWork() {
                 onClick={() => pickMobileDisc(project.slug)}
                 className={styles.cardButton}
               >
-                <span className={styles.srOnly}>Play {project.title} clip</span>
+                <span className={styles.srOnly}>Play {project.shortTitle ?? project.title} clip</span>
                 <span className={styles.cardArt} aria-hidden="true">
                   <DiscCase discImage={project.discImage!} alt="" size={230} />
                 </span>

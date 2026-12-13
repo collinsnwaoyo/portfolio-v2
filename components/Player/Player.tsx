@@ -357,7 +357,7 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
         {activeProject && (
           <div className={`${styles.endStats} ${styles.endStatsSingle}`}>
             <div className={`${styles.endStat} ${styles.accent}`}>
-              <p className={`${styles.endValue} ${styles.accent}`}>{activeProject.title}</p>
+              <p className={`${styles.endValue} ${styles.accent}`}>{activeProject.shortTitle ?? activeProject.title}</p>
               <p className={styles.endLabel}>{activeProject.outcome}</p>
             </div>
           </div>
@@ -413,7 +413,7 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
 
   if (placement === 'dialog') {
     return (
-      <div className={styles.overlay} role="dialog" aria-modal="true" aria-label={`${activeProject?.title ?? ''} clip`}>
+      <div className={styles.overlay} role="dialog" aria-modal="true" aria-label={`${activeProject?.shortTitle ?? activeProject?.title ?? ''} clip`}>
         <div ref={rootRef} className={`${styles.dialogBox} ${isNarrow ? styles.dialogBoxPortrait : ''}`}>
           <div className={styles.dialogClip}>{clipChrome}</div>
           <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Close">
@@ -427,7 +427,7 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
   // mobile: full-screen, with a disc strip to switch project
   const featured = getFeaturedProjects();
   return (
-    <div className={styles.overlay} role="dialog" aria-modal="true" aria-label={`${activeProject?.title ?? ''} clip`}>
+    <div className={styles.overlay} role="dialog" aria-modal="true" aria-label={`${activeProject?.shortTitle ?? activeProject?.title ?? ''} clip`}>
       <div ref={rootRef} className={styles.mobileBox}>
         <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Close">
           &#10005;
@@ -438,7 +438,7 @@ const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
         </div>
         {activeProject && (
           <div className={styles.mobileMeta}>
-            <p className={styles.mobileMetaTitle}>{activeProject.title}</p>
+            <p className={styles.mobileMetaTitle}>{activeProject.shortTitle ?? activeProject.title}</p>
             <p className={styles.mobileMetaOutcome}>{activeProject.outcome}</p>
           </div>
         )}

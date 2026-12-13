@@ -140,6 +140,11 @@ export default function Everything() {
           const hasCaseStudy = HAS_CASE_STUDY.has(project.slug);
           const clayConfig = clayCovers[project.slug];
           const readTime = hasCaseStudy ? getReadingMinutes(project.slug) : null;
+          // The grid's own identifier for a case: the short product name
+          // where one is listed (content/content.ts's cardLabel), the
+          // descriptive title otherwise — used for a11y text and the
+          // hover bar's name, never the case study page itself.
+          const accessibleName = project.cardLabel ?? project.title;
           const content = (
             <>
               <span className={styles.tileCover} data-shape={clayConfig.shape}>
@@ -150,7 +155,7 @@ export default function Everything() {
                 {hasCaseStudy ? (
                   <span className={styles.titleBar} aria-hidden="true">
                     <span className={styles.titleBarText}>
-                      <span className={styles.titleBarName}>{project.title}</span>
+                      <span className={styles.titleBarName}>{accessibleName}</span>
                       <span className={styles.titleBarSubtitle}>{subtitle}</span>
                     </span>
                     <span>&#8599;</span>
@@ -162,7 +167,12 @@ export default function Everything() {
                 )}
               </span>
               <span className={styles.tileMeta}>
-                <span className={styles.tileTitle}>{project.title}</span>
+                <span className={styles.tileTitleBlock}>
+                  {project.cardLabel && (
+                    <span className={styles.tileCardLabel}>{project.cardLabel}</span>
+                  )}
+                  <span className={styles.tileTitle}>{project.title}</span>
+                </span>
                 <span className={styles.tileKind}>{readTime ? `${readTime} min read` : 'On request'}</span>
               </span>
             </>
@@ -176,7 +186,7 @@ export default function Everything() {
                   className={styles.tileButton}
                   style={{ opacity: matches ? 1 : 0.15 }}
                 >
-                  <span className={styles.srOnly}>Open {project.title} case study</span>
+                  <span className={styles.srOnly}>Open {accessibleName} case study</span>
                   {content}
                 </Link>
               ) : (
@@ -186,7 +196,7 @@ export default function Everything() {
                   style={{ opacity: matches ? 1 : 0.15 }}
                 >
                   <span className={styles.srOnly}>
-                    {project.title}: walkthrough on request, get in touch
+                    {accessibleName}: walkthrough on request, get in touch
                   </span>
                   {content}
                 </Link>

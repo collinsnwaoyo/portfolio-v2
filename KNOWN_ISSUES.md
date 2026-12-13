@@ -136,3 +136,18 @@ Those five chunks are 181KB of the 216KB total (84%); the remainder is applicati
 **Confirmed isolation-clean:** `npx playwright test tests/e2e/reveal-gradual-scroll.spec.ts --project=desktop-1440 --workers=1 --repeat-each=3` — 3/3 passed.
 
 **Why it's not addressed here:** per standing instruction, no test is loosened without asking. This is reported, not patched.
+
+## 11. `smoke.spec.ts` — "home page loads with the right fonts and no accessibility violations" (mobile-390, local Windows runs)
+
+**Symptom:** reproduces deterministically (5/5, `--workers=1 --repeat-each=5`, true isolation — not contention) on local Windows `npm run check` runs: axe flags `.cardIndex`/`.cardTitle`/`.cardOutcome` inside My work's mobile card rail (`data-anim="card"`) with near-white foreground colours (`#f6f6f6`–`#f9f9f9`) against the hero's actual `#ffffff` background at scroll 0, even though a live `getComputedStyle` read of the same elements right after navigation shows correct dark ink colours (`rgb(14,14,14)` etc.).
+
+**Cause:** `app/globals.css`'s `html.js [data-anim='card']:not([data-revealed])` rule (the same one-shot scroll-reveal rule `data-anim='body'` uses) sets `opacity: 0` until each card's own `motion/reveal.ts` ScrollTrigger batch fires. The mobile card rail sits inside the initial viewport at 390 width, so axe's scan (right after `waitForLoaderState(Done)` + fonts ready, no scroll) can land in the narrow window before that batch's first `refresh()`/intersection check has actually run — axe then correctly computes the *rendered* contrast of near-zero-opacity text against the background underneath it, which is a real (if transient) failure, the same class of bug `KNOWN_ISSUES.md` #4 already fixed for My work's title/explainer (`[data-scrub]`, a scrubbed "ghost" floor instead of a hard 0) — the card rail's reveal was never given the same treatment.
+
+**Confirmed pre-existing, not from this round's work:** reproduces identically via `git stash` back to this branch's own tip (`b15fc27`, before any polish-round change) — same 5/5 failure, same elements, same colours.
+
+**Why it's not addressed here:** per standing instruction, no test is loosened without asking, and fixing the reveal timing itself (a scrub floor like `mywork-title`/`mywork-desc`, or gating the scan on `data-revealed`) is a real, scoped change to `motion/reveal.ts`'s entrance behaviour — not a drive-by alongside unrelated polish work. Also unconfirmed whether this reproduces on CI's Linux runner at all: the same test passed as part of the gate that shipped the deploy immediately before this branch existed, consistent with this being a Windows/local Chromium timing characteristic (the same OS-divergence class as #1 and the case-studies `mywork-no-overflow` Linux-font-metrics bug fixed earlier) rather than a universal regression.
+
+**Repro:**
+```
+npx playwright test tests/e2e/smoke.spec.ts -g "no accessibility violations" --project=mobile-390 --workers=1 --repeat-each=5
+```

@@ -295,15 +295,49 @@
 .tileMeta {
   display: flex;
   justify-content: space-between;
+  align-items: flex-start;
   padding: 10px 4px 0;
   font-size: 13px;
+  gap: 12px;
   /* Reactive — see styles/tokens.css's --theme-subtle comment. Same
      #cfcfcf a real visitor always sees (this section is only ever
      Dark), now also correct at scroll 0 for a static scan. */
   color: var(--theme-subtle);
 }
 
+.tileTitleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+/* The product name, where one is listed (content/content.ts's
+   cardLabel) — small, mono, muted, so the descriptive title underneath
+   reads as the headline. */
+.tileCardLabel {
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  /* Reactive — see styles/tokens.css's --theme-muted comment. */
+  color: var(--theme-muted);
+}
+
+.tileTitle {
+  /* Clamped rather than measured: guarantees two lines on any card
+     width instead of trusting font metrics to stay under it. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 .tileKind {
+  flex: 0 0 auto;
+  white-space: nowrap;
   font-family: var(--font-mono), monospace;
   font-size: 11px;
   /* Reactive — see styles/tokens.css's --theme-muted comment. Same

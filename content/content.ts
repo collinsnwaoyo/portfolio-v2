@@ -27,6 +27,11 @@ export interface Project {
   slug: string;
   title: string;
   shortTitle?: string;
+  /** Case studies grid only: the product name shown as a small label
+   *  above the descriptive title. Unset where no name is listed (the
+   *  title already reads as a title on its own) — see the Everything
+   *  grid's tileCardLabel. Never used on the case study page itself. */
+  cardLabel?: string;
   role?: string;
   year?: string;
   outcome: string;
@@ -45,7 +50,9 @@ export interface Project {
 export const projects: Project[] = [
   {
     slug: 'nestwell',
-    title: 'Nestwell',
+    title: 'Rent management for a co-living business',
+    shortTitle: 'Nestwell',
+    cardLabel: 'Nestwell',
     role: 'Product designer and builder',
     year: '2026',
     outcome: 'Rent manager, live, 79 tests',
@@ -80,7 +87,9 @@ export const projects: Project[] = [
   },
   {
     slug: 'ai-scoping-workbench',
-    title: 'AI Workbench',
+    title: 'AI scoping and estimation tool',
+    shortTitle: 'AI Workbench',
+    cardLabel: 'AI Workbench',
     outcome: 'Brief to draft in under 8 hours',
     kind: 'project',
     featured: 3,
@@ -92,8 +101,9 @@ export const projects: Project[] = [
   },
   {
     slug: 'stradha',
-    title: 'Stradha',
+    title: 'Pre-order dining app for guests and kitchens',
     shortTitle: 'Stradha',
+    cardLabel: 'Stradha',
     outcome: 'Two-sided dining app, in development',
     kind: 'project',
     featured: 4,
@@ -115,7 +125,8 @@ export const projects: Project[] = [
   },
   {
     slug: 'bible-match',
-    title: 'Bible Match',
+    title: 'Scripture card game for children',
+    cardLabel: 'Bible Match',
     outcome: '100,000 units produced',
     kind: 'illustration',
     confidentiality: 'public',
@@ -148,8 +159,9 @@ export const projects: Project[] = [
   },
   {
     slug: 'liveable',
-    title: 'Liveable Lagos',
+    title: 'Tenant-listed rental platform, Lagos',
     shortTitle: 'Liveable',
+    cardLabel: 'Liveable',
     outcome: '300+ people signed up',
     kind: 'project',
     featured: 2,
@@ -161,7 +173,8 @@ export const projects: Project[] = [
   },
   {
     slug: 'alphagaps',
-    title: 'AlphaGaps',
+    title: 'Brand and website for a venture platform',
+    cardLabel: 'AlphaGaps',
     outcome: 'Brand and site live at alphagaps.com',
     kind: 'project',
     confidentiality: 'public',
@@ -172,8 +185,9 @@ export const projects: Project[] = [
   },
   {
     slug: 'agency-rebrand',
-    title: 'A digital transformation consultancy',
+    title: 'Rebrand for a digital transformation consultancy',
     shortTitle: 'Agency rebrand',
+    cardLabel: 'Steer73',
     outcome: 'New identity, used in the next pitches',
     kind: 'project',
     confidentiality: 'anonymised',
