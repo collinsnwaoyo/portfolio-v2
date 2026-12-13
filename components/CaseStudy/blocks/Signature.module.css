@@ -66,34 +66,101 @@
   max-width: none;
 }
 
-/* Below 760px a 2-column grid still stacks two tall phone frames one
+/* Below 768px a 2-column grid still stacks two tall phone frames one
    above the other every row — on a narrow phone each frame's own width
    (and so its aspect-ratio height) barely shrinks, so the section runs
-   well past one screen. A single column, one frame at a time, each
-   capped to a share of the viewport height instead of letting its width
-   (and so its aspect-ratio) drive the size, keeps every step readable
-   without the section ballooning past one screen. */
-@media (max-width: 760px) {
+   well past one screen. A centred, swipeable carousel — one frame about
+   70% of the viewport wide, its neighbours peeking in from both sides,
+   snapping to center — keeps every step readable without the section
+   ballooning past one screen. Each frame's own caption is replaced by
+   a single caption below the strip, for whichever frame is centred
+   (VoiceSequence's own IntersectionObserver in Signature.tsx). */
+.voiceCarouselFooter {
+  display: none;
+}
+
+@media (max-width: 767px) {
   .voiceSequence {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     grid-template-columns: none;
-    gap: 32px;
+    gap: 16px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    padding-block: 4px;
+    padding-inline: 15vw;
+    scroll-padding-inline: 15vw;
+    /* Bleeds past page-container's own gutter so 70vw/15vw below are
+       fractions of the true viewport width, not of the narrower,
+       already-padded container — otherwise the first/last frame
+       wouldn't land centred at the ends of the scroll range. */
+    margin-inline: calc(-1 * var(--gutter));
   }
 
   .voiceStep {
+    flex: 0 0 70vw;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
     align-items: center;
   }
 
-  .voiceScreen {
-    width: auto;
-    height: min(60vh, 460px);
+  .voiceStep:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+    border-radius: var(--radius-md);
   }
 
+  .voiceScreen {
+    width: 100%;
+    height: auto;
+    margin: 0;
+  }
+
+  /* Replaced by voiceCarouselFooter's single, live caption below. */
   .voiceStep .answer {
-    max-width: 320px;
+    display: none;
+  }
+
+  .voiceCarouselFooter {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-top: 18px;
     text-align: center;
   }
+
+  .voiceCarouselFooter .answer {
+    max-width: 320px;
+  }
+}
+
+.voiceDots {
+  display: flex;
+  gap: 8px;
+}
+
+.voiceDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0.35;
+}
+
+.voiceDotActive {
+  opacity: 1;
+  background: var(--accent);
+}
+
+.voiceCounter {
+  font-family: var(--font-mono), monospace;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
 /* ---- fiveSecondGlance ---- */

@@ -148,6 +148,90 @@ function MockupSystem({ screens }: { screens?: ImageRef[] }) {
   );
 }
 
+// Below 768px (Signature.module.css), the same steps/frames become a
+// centred swipe carousel instead of a grid — scroll-snap does the
+// snapping itself; this only ever reads which slide is centred (via
+// IntersectionObserver, never scrollIntoView/scrollTo) to drive the
+// dots/counter/caption below. Desktop renders the identical markup, so
+// the grid layout and its per-step captions are untouched above 768px.
+function VoiceSequence({
+  steps,
+  frame,
+}: {
+  steps: { heading: string; body: string; screenImage?: ImageRef }[];
+  frame?: SignatureBlock['frame'];
+}) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track || typeof IntersectionObserver === 'undefined') return;
+    const slides = Array.from(track.querySelectorAll<HTMLElement>('[data-slide-index]'));
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const idx = Number(entry.target.getAttribute('data-slide-index'));
+          if (!Number.isNaN(idx)) setActive(idx);
+        });
+      },
+      { root: track, threshold: 0.6 }
+    );
+    slides.forEach((slide) => io.observe(slide));
+    return () => io.disconnect();
+  }, []);
+
+  const activeStep = steps[active] ?? steps[0];
+
+  return (
+    <>
+      <div
+        className={styles.voiceSequence}
+        ref={trackRef}
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="One order, by voice: swipe through the steps"
+      >
+        {steps.map((step, i) => (
+          <div
+            key={step.heading}
+            className={styles.voiceStep}
+            data-slide-index={i}
+            role="group"
+            aria-roledescription="slide"
+            aria-label={`Step ${i + 1} of ${steps.length}`}
+            tabIndex={0}
+          >
+            {step.screenImage && (
+              <div className={styles.voiceScreen} data-anim="row">
+                <FramedImage image={step.screenImage} alt={step.heading} frame={frame} />
+              </div>
+            )}
+            <p className={styles.answer}>
+              <strong>{step.heading}</strong> {step.body}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      <div className={styles.voiceCarouselFooter}>
+        <div className={styles.voiceDots} aria-hidden="true">
+          {steps.map((_, i) => (
+            <span key={i} className={i === active ? `${styles.voiceDot} ${styles.voiceDotActive}` : styles.voiceDot} />
+          ))}
+        </div>
+        <span className={styles.voiceCounter}>
+          {active + 1} of {steps.length}
+        </span>
+        <p className={styles.answer} aria-live="polite">
+          <strong>{activeStep.heading}</strong> {activeStep.body}
+        </p>
+      </div>
+    </>
+  );
+}
+
 function StructureDiagram({ steps }: { steps: { heading: string; body: string }[] }) {
   const [active, setActive] = useState(0);
   return (
@@ -197,22 +281,7 @@ export default function Signature({ block }: { block: SignatureBlock }) {
 
       {block.kind === 'mockupSystem' && <MockupSystem screens={block.screens} />}
 
-      {block.kind === 'voiceSequence' && block.steps && (
-        <div className={styles.voiceSequence}>
-          {block.steps.map((step) => (
-            <div key={step.heading} className={styles.voiceStep}>
-              {step.screenImage && (
-                <div className={styles.voiceScreen} data-anim="row">
-                  <FramedImage image={step.screenImage} alt={step.heading} frame={block.frame} />
-                </div>
-              )}
-              <p className={styles.answer}>
-                <strong>{step.heading}</strong> {step.body}
-              </p>
-            </div>
-          ))}
-        </div>
-      )}
+      {block.kind === 'voiceSequence' && block.steps && <VoiceSequence steps={block.steps} frame={block.frame} />}
 
       {block.kind === 'structureDiagram' && block.steps && <StructureDiagram steps={block.steps} />}
 
