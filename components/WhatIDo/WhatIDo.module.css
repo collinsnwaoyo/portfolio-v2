@@ -19,6 +19,17 @@
   color: var(--muted-display);
 }
 
+/* The reel itself is an inline-block (needed for the vertical word-roll
+   clip), and browsers treat the boundary right after an inline-block as
+   a valid line-break point even with no space there — the last word's
+   bare trailing "." (no comma/space to ride along with) could land
+   alone at the start of the next line. Keeping each word + its
+   punctuation in one no-wrap run forces them to break together,
+   wherever that break ends up. */
+.word {
+  white-space: nowrap;
+}
+
 .reel {
   display: inline-block;
   position: relative;

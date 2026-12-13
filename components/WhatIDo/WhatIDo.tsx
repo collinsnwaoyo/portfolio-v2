@@ -167,7 +167,7 @@ export default function WhatIDo() {
         <span className={styles.muted}>
           <span aria-hidden="true">
             {INITIAL_WORDS.map((word, i) => (
-              <span key={i}>
+              <span key={i} className={styles.word}>
                 <span
                   className={styles.reel}
                   ref={(el) => {

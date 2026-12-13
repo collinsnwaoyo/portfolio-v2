@@ -152,17 +152,15 @@ Those five chunks are 181KB of the 216KB total (84%); the remainder is applicati
 npx playwright test tests/e2e/smoke.spec.ts -g "no accessibility violations" --project=mobile-390 --workers=1 --repeat-each=5
 ```
 
-## 12. `motion-snapshots.spec.ts` — "snapshot: What I do" (both `motion-snapshots-1440` and `motion-snapshots-390`, local Windows runs)
+## 12. `motion-snapshots.spec.ts` — "snapshot: What I do" — resolved (was misdiagnosed as a reveal-timing race)
 
-**Symptom:** `toHaveScreenshot('what-i-do.png')` deterministically fails (10/10, `--workers=1 --repeat-each=5`, true isolation — not contention) with a small, consistent pixel diff (~0.01 of all pixels) on both viewports.
+Was: `toHaveScreenshot('what-i-do.png')` deterministically failed (10/10, true isolation — not contention) with a small, consistent pixel diff (~0.01 of all pixels) on both viewports, reproducing identically back to before Polish round 1's arrow-glyph change. That reproduction was read as "pre-existing, unrelated to this round" and the failure was attributed to the same reveal-timing race as #4/#11 (a card caught mid-fade against a baseline captured fully settled).
 
-**Cause:** the same class of bug as #4 and #11 — `WhatIDo.tsx`'s three columns (`components/WhatIDo/WhatIDo.tsx:191,203,215`) use `data-anim="card"`, the same one-shot scroll-reveal convention whose pre-reveal `opacity: 0` rule in `app/globals.css` was already found to race the entrance `ScrollTrigger` batch for My work's card rail. Here the test lands directly on the section (no scroll build-up) and takes its screenshot before that batch's first pass has resolved every card to its revealed state, so a sliver of a card's edge is caught mid-fade against the committed baseline (which was captured fully settled).
+That diagnosis was wrong. Inspecting the diff images directly (`what-i-do-diff.png` at both viewports) shows the *only* non-grayed-out pixels are the four think-piece row arrows — the rest of the frame is identical. The arrows were switched from a glyph to an inline SVG (`components/CaseStudy`'s think-piece rows) in the arrow-glyph change itself, which is exactly the commit the git-stash repro straddled — stashing back to before it naturally reproduced the same diff, since that's the commit the baseline had simply never been updated for. There was no reveal-timing race; the baseline was just stale.
 
-**Confirmed pre-existing, not from this round's work:** reproduces identically via `git stash` back to this branch's state before Polish round 1's arrow-glyph change — same failure, same section, unrelated to anything this round touched.
+**Resolved** by updating both baselines (`what-i-do-motion-snapshots-1440-win32.png`, `what-i-do-motion-snapshots-390-win32.png`) to the current, correct render. While looking at the diff, also fixed a real bug it incidentally exposed: at 1440 the industries list's trailing full stop after "property" wrapped onto its own line (`. Twenty-plus products...`) because the word sits in an inline-block reel span (`WhatIDo.module.css`'s `.reel`, needed for the word-roll clip) and browsers allow a line break right after an inline-block even with no space following it. Fixed in `components/WhatIDo/WhatIDo.tsx`/`WhatIDo.module.css` by wrapping each industry word and its trailing punctuation in a `white-space: nowrap` span (`.word`), so they always break together.
 
-**Why it's not addressed here:** per standing instruction, no test is loosened without asking, and the real fix is the same scoped `motion/reveal.ts`/reveal-timing change already named as the fix for #11 (a scrub floor, or gating the snapshot on `data-revealed`) — not a drive-by alongside this round's unrelated polish work.
-
-**Repro:**
+**Repro (for the arrow/baseline history, now passing):**
 ```
 npx playwright test tests/e2e/motion-snapshots.spec.ts -g "What I do" --project=motion-snapshots-1440 --project=motion-snapshots-390 --workers=1 --repeat-each=5
 ```
