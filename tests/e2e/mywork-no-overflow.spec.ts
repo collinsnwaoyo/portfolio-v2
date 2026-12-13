@@ -23,20 +23,36 @@ for (const width of WIDTHS) {
       // scrollWidth: the culprit can differ by rendering environment, and
       // "something somewhere is 12px too wide" isn't actionable on its own.
       const vw = window.innerWidth;
-      const offenders: string[] = [];
+      // An element whose own right edge exceeds the viewport is only a real
+      // contributor to document.scrollWidth if no ancestor between it and
+      // <body> clips the x-axis (overflow hidden/clip/auto/scroll) — a wide
+      // marquee track sitting inside such an ancestor is deliberately wider
+      // than the viewport and gets visually clipped, so it's noise here.
+      const isClipped = (el: Element) => {
+        for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+          const ox = getComputedStyle(p).overflowX;
+          if (ox === 'hidden' || ox === 'clip' || ox === 'auto' || ox === 'scroll') return true;
+        }
+        return false;
+      };
+      const offenders: { over: number; desc: string }[] = [];
       document.querySelectorAll('body *').forEach((el) => {
         const r = el.getBoundingClientRect();
-        if (r.right > vw + 0.5) {
+        if (r.right > vw + 0.5 && !isClipped(el)) {
           const tag = el.tagName.toLowerCase();
           const cls = typeof el.className === 'string' ? el.className.split(' ').slice(0, 2).join('.') : '';
-          offenders.push(`${tag}.${cls} right=${r.right.toFixed(1)} width=${r.width.toFixed(1)} text="${(el.textContent || '').slice(0, 40)}"`);
+          offenders.push({
+            over: r.right - vw,
+            desc: `${tag}.${cls} right=${r.right.toFixed(1)} width=${r.width.toFixed(1)} text="${(el.textContent || '').slice(0, 40)}"`,
+          });
         }
       });
+      offenders.sort((a, b) => a.over - b.over);
       return {
         bodyScrollWidth: document.body.scrollWidth,
         docScrollWidth: document.documentElement.scrollWidth,
         innerWidth: vw,
-        offenders: offenders.slice(0, 8),
+        offenders: offenders.slice(0, 8).map((o) => o.desc),
       };
     });
     expect(
