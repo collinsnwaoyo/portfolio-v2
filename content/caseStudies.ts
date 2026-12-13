@@ -620,17 +620,17 @@ const stradha: CaseStudy = {
           screenImage: { src: '/images/case-studies/stradha/voice-1.webp', width: 375, height: 812 },
         },
         {
-          heading: 'A nut allergy is noted',
+          heading: 'A nut allergy is noted.',
           body: 'Options nearby, already filtered, arrive as cards.',
           screenImage: { src: '/images/case-studies/stradha/voice-2.webp', width: 375, height: 812 },
         },
         {
-          heading: 'A pastry is suggested',
+          heading: 'A pastry is suggested.',
           body: 'The order and total are confirmed on screen.',
           screenImage: { src: '/images/case-studies/stradha/voice-3.webp', width: 375, height: 812 },
         },
         {
-          heading: 'Arrival time',
+          heading: 'Arrival time.',
           body: 'The guest says when they will arrive. “We will notify the restaurant 10 minutes before you arrive, so your food is freshly prepared.”',
           screenImage: { src: '/images/case-studies/stradha/voice-4.webp', width: 375, height: 812 },
         },

@@ -118,6 +118,21 @@
     margin: 0;
   }
 
+  /* FramedImage's own entrance reveal (motion/reveal.ts's revealImage)
+     clip-paths each phone from the bottom up over a full second, which
+     reads fine for a frame scrolled into view on its own but not for one
+     a swipe just snapped to — same-row siblings never get far enough
+     into the horizontally-clipped viewport to start revealing until
+     scrolled to, so a frame the carousel hasn't shown yet is still mid
+     (or not even started) its wipe the instant it's swiped to, at any
+     frame, not just the first. Every frame here renders at full height
+     immediately instead; !important beats the inline clip-path GSAP's
+     tween keeps setting (harmless — it keeps running, just with no
+     visible effect). Desktop's own grid keeps the reveal untouched. */
+  .voiceStep [data-reveal='image'] {
+    clip-path: none !important;
+  }
+
   /* Replaced by voiceCarouselFooter's single, live caption below. */
   .voiceStep .answer {
     display: none;
