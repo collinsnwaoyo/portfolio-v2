@@ -9,6 +9,7 @@ import Player, { type PlayerHandle } from '../Player/Player';
 import { loadMotion, prefersReducedMotion } from '../../motion/engine';
 import { scrubGhostReveal } from '../../motion/reveal';
 import { ThemeKey, ScrubTarget, DiscAnim } from '../../motion/state';
+import ArrowGlyph from '../Icons/ArrowGlyph';
 
 // Memoised so a MyWork re-render for an unrelated reason (e.g. the mobile
 // player's open/close state) can never touch this subtree — its props
@@ -247,7 +248,7 @@ export default function MyWork() {
         </ul>
 
         <p className={styles.scrollMore}>
-          Scroll for more work <span aria-hidden="true">↓</span>
+          Scroll for more work <ArrowGlyph direction="down" />
         </p>
       </div>
       </div>
@@ -284,7 +285,7 @@ export default function MyWork() {
           <span className={styles.swipeCount}>1 / {featured.length}</span>
         </div>
         <p className={styles.scrollMoreMobile}>
-          Scroll for more work <span aria-hidden="true">↓</span>
+          Scroll for more work <ArrowGlyph direction="down" />
         </p>
       </div>
 

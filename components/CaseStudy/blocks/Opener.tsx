@@ -1,11 +1,28 @@
 import styles from './Opener.module.css';
 import type { OpenerBlock } from '../../../content/caseStudies';
 import FramedImage from './FramedImage';
+import ArrowGlyph from '../../Icons/ArrowGlyph';
+
+// bigFigure's before/after pair (e.g. "3-4 days" -> "under 8 hours") is
+// never a literal arrow character in the data — see caseStudies.ts.
+function BigFigure({ value }: { value: string | [string, string] }) {
+  if (!Array.isArray(value)) return <>{value}</>;
+  const [from, to] = value;
+  return (
+    <>
+      {from} <ArrowGlyph direction="right" /> {to}
+    </>
+  );
+}
 
 export default function Opener({ block }: { block: OpenerBlock }) {
   return (
     <div className={`page-container ${styles.wrap}`}>
-      {block.variant === 'number' && block.bigFigure && <p className={styles.bigFigure}>{block.bigFigure}</p>}
+      {block.variant === 'number' && block.bigFigure && (
+        <p className={styles.bigFigure}>
+          <BigFigure value={block.bigFigure} />
+        </p>
+      )}
 
       {block.variant === 'timeline' && block.events && (
         <div className={styles.eventsRow} aria-hidden="true">

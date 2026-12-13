@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import styles from './Specimen.module.css';
+import ArrowGlyph from '../../../Icons/ArrowGlyph';
 import { harbourFont, meridianHeadingFont, kestrelFont } from './fonts';
 import {
   BRANDS,
@@ -394,17 +395,28 @@ export default function SpecimenDashboard() {
             ×
           </button>
           <ol className={styles.inspectorChain}>
-            <li>{activeChain.component}</li>
-            <li>
-              <code>{activeChain.cssVar}</code>
-            </li>
-            <li>
-              <code>{activeChain.primitiveName}</code>
-            </li>
-            <li>
-              <span className={styles.inspectorSwatch} style={{ background: activeChain.value }} aria-hidden="true" />
-              <code>{activeChain.value}</code>
-            </li>
+            {[
+              <li key="component">{activeChain.component}</li>,
+              <li key="cssVar">
+                <code>{activeChain.cssVar}</code>
+              </li>,
+              <li key="primitiveName">
+                <code>{activeChain.primitiveName}</code>
+              </li>,
+              <li key="value">
+                <span className={styles.inspectorSwatch} style={{ background: activeChain.value }} aria-hidden="true" />
+                <code>{activeChain.value}</code>
+              </li>,
+            ].map((link, i) => (
+              <Fragment key={link.key}>
+                {i > 0 && (
+                  <li aria-hidden="true" className={styles.inspectorChainSep}>
+                    <ArrowGlyph direction="right" />
+                  </li>
+                )}
+                {link}
+              </Fragment>
+            ))}
           </ol>
         </div>
       )}

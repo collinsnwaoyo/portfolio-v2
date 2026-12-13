@@ -8,6 +8,7 @@ import { CASE_STUDY_SLUGS, getReadingMinutes } from '../../content/caseStudies';
 import { clayCovers } from '../../content/clayCovers';
 import ClayCover from '../MyWork/clay/ClayCover';
 import { ThemeKey } from '../../motion/state';
+import ArrowGlyph from '../Icons/ArrowGlyph';
 
 type Filter = 'all' | ProjectFormat;
 
@@ -158,11 +159,13 @@ export default function Everything() {
                       <span className={styles.titleBarName}>{accessibleName}</span>
                       <span className={styles.titleBarSubtitle}>{subtitle}</span>
                     </span>
-                    <span>&#8599;</span>
+                    <ArrowGlyph direction="up-right" />
                   </span>
                 ) : (
                   <span className={styles.titleBar} aria-hidden="true">
-                    <span className={styles.titleBarCta}>Walkthrough on request &#8594;</span>
+                    <span className={styles.titleBarCta}>
+                      Walkthrough on request <ArrowGlyph direction="right" />
+                    </span>
                   </span>
                 )}
               </span>

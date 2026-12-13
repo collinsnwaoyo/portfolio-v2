@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import styles from './page.module.css';
 import { thinkPieces } from '../../../content/content';
+import ArrowGlyph from '../../../components/Icons/ArrowGlyph';
 
 export function generateStaticParams() {
   return thinkPieces.map((p) => ({ slug: p.slug }));
@@ -44,7 +45,7 @@ export default async function ThinkPiecePage({
     <main className={styles.page}>
       <div className={`page-container ${styles.topRow}`}>
         <Link href="/#think" className={styles.backLink}>
-          &#8592; Think pieces
+          <ArrowGlyph direction="left" /> Think pieces
         </Link>
         <span className={styles.date}>{formatDate(piece.date)}</span>
       </div>

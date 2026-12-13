@@ -4,6 +4,7 @@ import Link from 'next/link';
 import styles from './ThinkPieces.module.css';
 import { thinkPieces } from '../../content/content';
 import { ThemeKey } from '../../motion/state';
+import ArrowGlyph from '../Icons/ArrowGlyph';
 
 // Row entrance is owned by motion/ — see revealRows in motion/reveal.ts —
 // via the data-anim="row" attribute below.
@@ -20,7 +21,7 @@ export default function ThinkPieces() {
           {thinkPieces.map((piece) => (
             <Link key={piece.slug} className={styles.row} data-anim="row" href={`/writing/${piece.slug}/`}>
               {piece.title}
-              <span aria-hidden="true">→</span>
+              <ArrowGlyph direction="right" />
             </Link>
           ))}
         </div>

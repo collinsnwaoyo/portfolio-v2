@@ -8,6 +8,7 @@ import { prefersReducedMotion, waitForHeroPhotoLanding } from '../../motion/engi
 import { wireDitherPortrait, wireBandAlignment } from '../../motion/dither';
 import { wireScrollCue } from '../../motion/scrollCue';
 import { ThemeKey, HeroReveal } from '../../motion/state';
+import ArrowGlyph from '../Icons/ArrowGlyph';
 
 const SKILLS = [
   'Product strategy',
@@ -161,7 +162,7 @@ export default function Hero() {
           <span className={styles.scroll}>
             View my work
             <span className={styles.scrollArrow} aria-hidden="true">
-              ↓
+              <ArrowGlyph direction="down" />
             </span>
           </span>
         </div>

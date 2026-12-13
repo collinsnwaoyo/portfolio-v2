@@ -7,6 +7,7 @@ import { getCaseStudy, nextCaseSlug, PAGE_ORDER, type OpenerBlock } from '../../
 import { projects } from '../../../content/content';
 import PlayClipButton from '../../../components/CaseStudy/PlayClipButton';
 import BlockRenderer from '../../../components/CaseStudy/BlockRenderer';
+import ArrowGlyph from '../../../components/Icons/ArrowGlyph';
 
 export function generateStaticParams() {
   return PAGE_ORDER.map((slug) => ({ slug }));
@@ -14,8 +15,13 @@ export function generateStaticParams() {
 
 export const dynamicParams = false;
 
+// The footer's "Next case" link: the grid's own cardLabel/shortTitle
+// (the proper short name — e.g. "Steer73", not the grid's longer
+// descriptive title or the anonymised project.title) where one is
+// set, falling back to the title for cases that never got one.
 function projectTitleFor(slug: string) {
-  return projects.find((p) => p.slug === slug)?.title ?? slug;
+  const project = projects.find((p) => p.slug === slug);
+  return project?.cardLabel ?? project?.shortTitle ?? project?.title ?? slug;
 }
 
 export async function generateMetadata({
@@ -42,7 +48,7 @@ function NextCase({ slug }: { slug: string }) {
         <span className={styles.nextCaseTitle}>{projectTitleFor(next)}</span>
       </span>
       <span aria-hidden="true" className={styles.nextCaseArrow}>
-        &#8594;
+        <ArrowGlyph direction="right" />
       </span>
     </Link>
   );
@@ -64,7 +70,7 @@ export default async function CaseStudyPage({
     <main className={styles.page} style={{ '--accent': study.accent } as CSSProperties}>
       <div className={`page-container ${styles.topRow}`}>
         <Link href="/#case-studies" className={styles.backLink}>
-          &#8592; Case studies
+          <ArrowGlyph direction="left" /> Case studies
         </Link>
         <span className={styles.caseNumber}>
           CASE {String(caseNumber).padStart(2, '0')} OF {PAGE_ORDER.length}
@@ -75,7 +81,7 @@ export default async function CaseStudyPage({
         <div className={`page-container ${styles.playRow}`}>
           {liveUrl && (
             <a href={liveUrl} target="_blank" rel="noopener noreferrer" className={styles.ctaPrimary}>
-              Open the live product <span aria-hidden="true">&#8599;</span>
+              Open the live product <ArrowGlyph direction="up-right" />
             </a>
           )}
           {study.clipSlug && <PlayClipButton slug={study.clipSlug} className={styles.ctaSecondary} />}

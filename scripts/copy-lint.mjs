@@ -32,6 +32,12 @@ const BANNED_WORD_RE = new RegExp(`\\b(${BANNED_WORDS.join('|')})\\b`, 'i');
 
 const EM_DASH_RE = /—/; // —
 const SPACED_EN_DASH_RE = /\s–\s/; // " – " (a range like "3–4" is left alone)
+// iOS renders these four as colour emoji in running text — every one on
+// the site is drawn with components/Icons/ArrowGlyph.tsx's inline SVG
+// instead, never typed as a character. Decimal/hex HTML entities for the
+// same code points are just as bad once the browser decodes them, so
+// this also matches those forms directly in markup/source.
+const ARROW_RE = /[↗↓→←]|&#8599;|&#8595;|&#8594;|&#8592;|&#x2197;|&#x2193;|&#x2192;|&#x2190;/i;
 const APOS = `['’]`; // a contraction may use a straight or curly apostrophe
 const CONTRAST_RES = [
   [/,\s*not\s+\w/i, '"X, not Y"'],
@@ -58,6 +64,7 @@ function findings(text, label) {
   const out = [];
   if (EM_DASH_RE.test(text)) out.push(`${label}: em dash`);
   if (SPACED_EN_DASH_RE.test(text)) out.push(`${label}: en dash used as a dash`);
+  if (ARROW_RE.test(text)) out.push(`${label}: arrow character (use ArrowGlyph, never a typed arrow)`);
   const word = text.match(BANNED_WORD_RE);
   if (word) out.push(`${label}: banned word "${word[1]}"`);
   for (const [re, name] of CONTRAST_RES) {
@@ -110,6 +117,20 @@ for (const file of walk('out', (n) => n.endsWith('.html'))) {
       if (!value) continue;
       problems.push(...findings(value, `${file} (${label}: "${value}")`));
     }
+  }
+
+  // Pass 3: the arrow rule alone, against the page's whole visible body —
+  // not just the attributes Pass 2 names above. An ArrowGlyph SVG's own
+  // <path> coordinates never match this (they're numbers, not these four
+  // characters), so this only ever catches a real typed arrow character
+  // that reached the page.
+  const bodyMatch = html.match(/<body[^>]*>([\s\S]*)<\/body>/);
+  const visibleText = (bodyMatch ? bodyMatch[1] : html)
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '');
+  if (ARROW_RE.test(visibleText)) {
+    const char = visibleText.match(ARROW_RE)?.[0];
+    problems.push(`${file}: arrow character "${char}" in the page body (use ArrowGlyph, never a typed arrow)`);
   }
 }
 

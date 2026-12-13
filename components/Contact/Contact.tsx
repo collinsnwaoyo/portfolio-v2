@@ -3,6 +3,7 @@
 import styles from './Contact.module.css';
 import { site } from '../../content/content';
 import { ThemeKey } from '../../motion/state';
+import ArrowGlyph from '../Icons/ArrowGlyph';
 
 // "Let's build." rises char by char — distinct from every other
 // section's line-by-line title treatment, as the page's closing beat.
@@ -25,14 +26,14 @@ export default function Contact() {
         <div data-anim="card">
           <p className={styles.label}>LINKEDIN</p>
           <a className={styles.link} href={site.linkedin}>
-            {site.linkedinLabel} <span aria-hidden="true">↗</span>
+            {site.linkedinLabel} <ArrowGlyph direction="up-right" />
           </a>
         </div>
         {site.cvHref && (
           <div data-anim="card">
             <p className={styles.label}>CV</p>
             <a className={styles.link} href={site.cvHref} download>
-              Download PDF <span aria-hidden="true">↓</span>
+              Download PDF <ArrowGlyph direction="down" />
             </a>
           </div>
         )}
@@ -40,7 +41,7 @@ export default function Contact() {
           <div data-anim="card">
             <p className={styles.label}>CALL</p>
             <a className={styles.link} href={site.bookingHref}>
-              Book 30 minutes <span aria-hidden="true">↗</span>
+              Book 30 minutes <ArrowGlyph direction="up-right" />
             </a>
           </div>
         )}

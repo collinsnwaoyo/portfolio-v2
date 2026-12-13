@@ -563,9 +563,8 @@
   gap: 6px;
 }
 
-.inspectorChain li:not(:last-child)::after {
-  content: '→';
-  margin-left: 6px;
+.inspectorChainSep {
+  display: flex;
   color: var(--muted);
 }
 

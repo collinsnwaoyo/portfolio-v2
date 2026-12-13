@@ -151,3 +151,18 @@ Those five chunks are 181KB of the 216KB total (84%); the remainder is applicati
 ```
 npx playwright test tests/e2e/smoke.spec.ts -g "no accessibility violations" --project=mobile-390 --workers=1 --repeat-each=5
 ```
+
+## 12. `motion-snapshots.spec.ts` — "snapshot: What I do" (both `motion-snapshots-1440` and `motion-snapshots-390`, local Windows runs)
+
+**Symptom:** `toHaveScreenshot('what-i-do.png')` deterministically fails (10/10, `--workers=1 --repeat-each=5`, true isolation — not contention) with a small, consistent pixel diff (~0.01 of all pixels) on both viewports.
+
+**Cause:** the same class of bug as #4 and #11 — `WhatIDo.tsx`'s three columns (`components/WhatIDo/WhatIDo.tsx:191,203,215`) use `data-anim="card"`, the same one-shot scroll-reveal convention whose pre-reveal `opacity: 0` rule in `app/globals.css` was already found to race the entrance `ScrollTrigger` batch for My work's card rail. Here the test lands directly on the section (no scroll build-up) and takes its screenshot before that batch's first pass has resolved every card to its revealed state, so a sliver of a card's edge is caught mid-fade against the committed baseline (which was captured fully settled).
+
+**Confirmed pre-existing, not from this round's work:** reproduces identically via `git stash` back to this branch's state before Polish round 1's arrow-glyph change — same failure, same section, unrelated to anything this round touched.
+
+**Why it's not addressed here:** per standing instruction, no test is loosened without asking, and the real fix is the same scoped `motion/reveal.ts`/reveal-timing change already named as the fix for #11 (a scrub floor, or gating the snapshot on `data-revealed`) — not a drive-by alongside this round's unrelated polish work.
+
+**Repro:**
+```
+npx playwright test tests/e2e/motion-snapshots.spec.ts -g "What I do" --project=motion-snapshots-1440 --project=motion-snapshots-390 --workers=1 --repeat-each=5
+```

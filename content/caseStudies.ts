@@ -24,7 +24,10 @@ export interface OpenerBlock {
   type: 'opener';
   variant: 'statement' | 'number' | 'timeline' | 'triptych' | 'imageLed' | 'before' | 'motion';
   eyebrow?: string;
-  bigFigure?: string;
+  /** A single figure, or a before/after pair rendered with an arrow
+   *  between them (never a literal arrow character in the data itself —
+   *  iOS renders that as emoji in running text). */
+  bigFigure?: string | [string, string];
   events?: { time: string; label: string }[];
   panels?: { label: string; image?: ImageRef }[];
   image?: ImageRef;
@@ -392,7 +395,7 @@ const aiWorkbench: CaseStudy = {
     {
       type: 'opener',
       variant: 'number',
-      bigFigure: '3–4 days → under 8 hours',
+      bigFigure: ['3–4 days', 'under 8 hours'],
       title: 'Every client call ended on the same question: how long, and who do we need? Answering it took three or four days.',
       intro: 'An internal scoping tool for the digital product agency I worked with. It reads everything a client has said and turns it into a breakdown of the work and an estimate for each discipline, built on numbers the agency already trusts.',
     },
@@ -1323,7 +1326,7 @@ function blockWordCount(block: Block): number {
     case 'opener':
       return (
         wordsIn(block.eyebrow) +
-        wordsIn(block.bigFigure) +
+        wordsIn(Array.isArray(block.bigFigure) ? block.bigFigure.join(' ') : block.bigFigure) +
         wordsIn(block.title) +
         wordsIn(block.intro) +
         (block.events ?? []).reduce((n, e) => n + wordsIn(e.label), 0) +
