@@ -213,6 +213,17 @@ export function getFeaturedProjects(): Project[] {
     .sort((a, b) => a.featured - b.featured);
 }
 
+// The five discs on the TV, in the order they cycle (Player.tsx's
+// goNext) — matches getFeaturedProjects()'s own order above. Lives here,
+// not in content/caseStudies.ts, so Player.tsx (a Client Component) never
+// has to import that much heavier, ever-growing module just for this.
+const FEATURED_CLIP_ORDER = ['nestwell', 'liveable', 'ai-scoping-workbench', 'stradha', 'design-system'];
+
+export function nextFeaturedSlug(slug: string): string {
+  const i = FEATURED_CLIP_ORDER.indexOf(slug);
+  return FEATURED_CLIP_ORDER[(i + 1) % FEATURED_CLIP_ORDER.length];
+}
+
 // The Everything grid, in the masonry order locked 8 December
 // (content/clayCovers.ts's GRID_ORDER) — row by row, not featured-first.
 export function getGridProjects(): Project[] {

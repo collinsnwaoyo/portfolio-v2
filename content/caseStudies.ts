@@ -1545,15 +1545,6 @@ export function getReadingMinutes(slug: string): number | null {
 
 export const CASE_STUDY_SLUGS = caseStudies.map((c) => c.slug);
 
-// The five discs on the TV, in the order they cycle (Player.tsx's
-// goNext) — matches content.ts's getFeaturedProjects() order.
-const FEATURED_CLIP_ORDER = ['nestwell', 'liveable', 'ai-scoping-workbench', 'stradha', 'design-system'];
-
-export function nextFeaturedSlug(slug: string): string {
-  const i = FEATURED_CLIP_ORDER.indexOf(slug);
-  return FEATURED_CLIP_ORDER[(i + 1) % FEATURED_CLIP_ORDER.length];
-}
-
 // A case page's own "Next case" block cycles through every slug with a
 // real page, in the locked grid order (content/clayCovers.ts's
 // GRID_ORDER), skipping business-verification and sirjhoe, which have no

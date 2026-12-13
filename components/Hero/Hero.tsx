@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { ReactNode, useEffect, useRef } from 'react';
 import styles from './Hero.module.css';
 import { site } from '../../content/content';
 import { asset } from '../../lib/paths';
@@ -8,7 +8,6 @@ import { prefersReducedMotion, waitForHeroPhotoLanding } from '../../motion/engi
 import { wireDitherPortrait, wireBandAlignment } from '../../motion/dither';
 import { wireScrollCue } from '../../motion/scrollCue';
 import { ThemeKey, HeroReveal } from '../../motion/state';
-import ArrowGlyph from '../Icons/ArrowGlyph';
 
 const SKILLS = [
   'Product strategy',
@@ -37,7 +36,7 @@ function Track() {
   );
 }
 
-export default function Hero() {
+export default function Hero({ scrollArrow }: { scrollArrow: ReactNode }) {
   const heroRef = useRef<HTMLElement>(null);
   const photoRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -162,7 +161,7 @@ export default function Hero() {
           <span className={styles.scroll}>
             View my work
             <span className={styles.scrollArrow} aria-hidden="true">
-              <ArrowGlyph direction="down" />
+              {scrollArrow}
             </span>
           </span>
         </div>

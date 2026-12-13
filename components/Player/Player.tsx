@@ -5,8 +5,7 @@ import { useRouter } from 'next/navigation';
 import styles from './Player.module.css';
 import VideoClip, { type ClipHandle } from '../Clip/VideoClip';
 import { getClip } from '../../content/clipCaptions';
-import { nextFeaturedSlug } from '../../content/caseStudies';
-import { getFeaturedProjects } from '../../content/content';
+import { getFeaturedProjects, nextFeaturedSlug } from '../../content/content';
 import { asset } from '../../lib/paths';
 
 export type PlayerPlacement = 'tv' | 'dialog' | 'mobile';

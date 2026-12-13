@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, ReactNode, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import styles from './MyWork.module.css';
 import { getFeaturedProjects } from '../../content/content';
@@ -9,7 +9,6 @@ import Player, { type PlayerHandle } from '../Player/Player';
 import { loadMotion, prefersReducedMotion } from '../../motion/engine';
 import { scrubGhostReveal } from '../../motion/reveal';
 import { ThemeKey, ScrubTarget, DiscAnim } from '../../motion/state';
-import ArrowGlyph from '../Icons/ArrowGlyph';
 
 // Memoised so a MyWork re-render for an unrelated reason (e.g. the mobile
 // player's open/close state) can never touch this subtree — its props
@@ -65,7 +64,7 @@ const DiscCase = memo(function DiscCase({
   );
 });
 
-export default function MyWork() {
+export default function MyWork({ scrollArrow }: { scrollArrow: ReactNode }) {
   const featured = getFeaturedProjects();
   const nestwell = featured[0];
   const router = useRouter();
@@ -248,7 +247,7 @@ export default function MyWork() {
         </ul>
 
         <p className={styles.scrollMore}>
-          Scroll for more work <ArrowGlyph direction="down" />
+          Scroll for more work {scrollArrow}
         </p>
       </div>
       </div>
@@ -285,7 +284,7 @@ export default function MyWork() {
           <span className={styles.swipeCount}>1 / {featured.length}</span>
         </div>
         <p className={styles.scrollMoreMobile}>
-          Scroll for more work <ArrowGlyph direction="down" />
+          Scroll for more work {scrollArrow}
         </p>
       </div>
 

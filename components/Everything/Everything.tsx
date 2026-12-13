@@ -1,29 +1,31 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import styles from './Everything.module.css';
 import { getGridProjects, getProjectCounts, PROJECT_FORMATS, type ProjectFormat } from '../../content/content';
-import { CASE_STUDY_SLUGS, getReadingMinutes } from '../../content/caseStudies';
 import { clayCovers } from '../../content/clayCovers';
 import ClayCover from '../MyWork/clay/ClayCover';
 import { ThemeKey } from '../../motion/state';
-import ArrowGlyph from '../Icons/ArrowGlyph';
 
 type Filter = 'all' | ProjectFormat;
 
 const MASONRY_ROW = 4; // px; keep in sync with .grid[data-masonry] in the CSS
-
-// Only projects with a built case study page get a real link; the rest
-// stay as inert placeholder tiles until their own page exists.
-const HAS_CASE_STUDY = new Set(CASE_STUDY_SLUGS);
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: 'All' },
   ...PROJECT_FORMATS.map((format) => ({ value: format as Filter, label: format })),
 ];
 
-export default function Everything() {
+export default function Everything({
+  linkArrow,
+  requestArrow,
+  readingMinutesBySlug,
+}: {
+  linkArrow: ReactNode;
+  requestArrow: ReactNode;
+  readingMinutesBySlug: Record<string, number | null>;
+}) {
   const counts = getProjectCounts();
   const gridProjects = getGridProjects();
   const [filter, setFilter] = useState<Filter>('all');
@@ -138,9 +140,9 @@ export default function Everything() {
               ? `${project.role.toUpperCase()} · ${project.year}`
               : project.kind.toUpperCase();
 
-          const hasCaseStudy = HAS_CASE_STUDY.has(project.slug);
+          const readTime = readingMinutesBySlug[project.slug] ?? null;
+          const hasCaseStudy = readTime !== null;
           const clayConfig = clayCovers[project.slug];
-          const readTime = hasCaseStudy ? getReadingMinutes(project.slug) : null;
           // The grid's own identifier for a case: the short product name
           // where one is listed (content/content.ts's cardLabel), the
           // descriptive title otherwise — used for a11y text and the
@@ -159,12 +161,12 @@ export default function Everything() {
                       <span className={styles.titleBarName}>{accessibleName}</span>
                       <span className={styles.titleBarSubtitle}>{subtitle}</span>
                     </span>
-                    <ArrowGlyph direction="up-right" />
+                    {linkArrow}
                   </span>
                 ) : (
                   <span className={styles.titleBar} aria-hidden="true">
                     <span className={styles.titleBarCta}>
-                      Walkthrough on request <ArrowGlyph direction="right" />
+                      Walkthrough on request {requestArrow}
                     </span>
                   </span>
                 )}
