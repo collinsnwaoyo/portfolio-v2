@@ -66,9 +66,33 @@
   max-width: none;
 }
 
+/* Below 760px a 2-column grid still stacks two tall phone frames one
+   above the other every row — on a narrow phone each frame's own width
+   (and so its aspect-ratio height) barely shrinks, so the section runs
+   well past one screen. A single column, one frame at a time, each
+   capped to a share of the viewport height instead of letting its width
+   (and so its aspect-ratio) drive the size, keeps every step readable
+   without the section ballooning past one screen. */
 @media (max-width: 760px) {
   .voiceSequence {
-    grid-template-columns: repeat(2, 1fr);
+    display: flex;
+    flex-direction: column;
+    grid-template-columns: none;
+    gap: 32px;
+  }
+
+  .voiceStep {
+    align-items: center;
+  }
+
+  .voiceScreen {
+    width: auto;
+    height: min(60vh, 460px);
+  }
+
+  .voiceStep .answer {
+    max-width: 320px;
+    text-align: center;
   }
 }
 

@@ -72,6 +72,20 @@ export default defineConfig({
       workers: 1,
     },
     {
+      // Real WebKit (not Chromium's mobile viewport emulation) at the two
+      // narrowest widths the audit targets — a handful of layout bugs
+      // (aspect-ratio/flex min-size interactions especially) only show up
+      // in WebKit's own engine, not Chromium told to use a small viewport.
+      name: 'webkit-375',
+      testMatch: /mobile-audit\.spec\.ts/,
+      use: { browserName: 'webkit', viewport: { width: 375, height: 812 } },
+    },
+    {
+      name: 'webkit-390',
+      testMatch: /mobile-audit\.spec\.ts/,
+      use: { browserName: 'webkit', viewport: { width: 390, height: 844 } },
+    },
+    {
       // CDP-driven throttled performance proofs (Part 3 standing
       // requirements A/C) — their own project since they need a raw CDP
       // session per test and run meaningfully slower under throttling.

@@ -61,6 +61,13 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${interTight.variable} ${inter.variable} ${jetbrainsMono.variable}`}
+      // The inline script below sets the "js" class and data-loader
+      // dataset before React ever hydrates, by design (it has to run
+      // before any bundle, including this one, to avoid a flash of
+      // unanimated content) — React's hydration check sees that as a
+      // mismatch against the SSR markup, which doesn't know either, and
+      // logs a dev-only warning even though nothing is actually wrong.
+      suppressHydrationWarning
     >
       <head>
         {/* Critical, inline, no external stylesheet dependency: the cobalt

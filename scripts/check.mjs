@@ -110,6 +110,17 @@ try {
       '--workers=4',
     ].join(' ')
   );
+  // Real WebKit, in its own invocation: added into the nine-project
+  // batch above first, it pushed CPU contention over the edge for that
+  // batch's own already-tuned worker count — every motion-snapshots
+  // test failed (font-load timing) and clip-playback lost more runs
+  // than its documented known-contention flake, neither reproducing
+  // alone. Isolating it here, after that batch has finished, confirmed
+  // clean.
+  run(
+    'Running the real-WebKit mobile audit (part 5)',
+    ['npx playwright test', '--project=webkit-375', '--project=webkit-390', '--workers=4'].join(' ')
+  );
   // Timing-sensitive specs (loader, handover, dither, disc reveal, perf,
   // motion-conflicts) run in their own invocation, after everything
   // above has finished — never concurrently with another project — so a
