@@ -103,21 +103,30 @@ function MockupSystem({ screens }: { screens?: ImageRef[] }) {
     setForward((cur) => (cur === key ? null : key));
   }
 
+  // The phone frame only ever shows a flat mobile screen, never a
+  // screenshot of someone else's mockup or a brand-guidelines page — if
+  // the case has no such screen, it's left out rather than shown empty.
   const items: { key: string; label: string; node: ReactNode }[] = [
     {
       key: 'monitor',
       label: 'Laptop',
       node: <ClayMonitor>{screens?.[0] && <MockupScreen image={screens[0]} />}</ClayMonitor>,
     },
-    {
-      key: 'phone',
-      label: 'Phone',
-      node: (
-        <div className={styles.mockupPhoneAnchor}>
-          <ClayPhone>{screens?.[1] && <MockupScreen image={screens[1]} />}</ClayPhone>
-        </div>
-      ),
-    },
+    ...(screens?.[1]
+      ? [
+          {
+            key: 'phone',
+            label: 'Phone',
+            node: (
+              <div className={styles.mockupPhoneAnchor}>
+                <ClayPhone>
+                  <MockupScreen image={screens[1]} />
+                </ClayPhone>
+              </div>
+            ),
+          },
+        ]
+      : []),
     { key: 'card', label: 'Business card', node: <ClayCard /> },
   ];
 

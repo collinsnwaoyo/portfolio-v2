@@ -131,6 +131,35 @@ export interface ReflectionBlock {
   type: 'reflection';
   text: string;
 }
+// Real brand guidelines rendered as responsive HTML (swatches with name,
+// token and hex; a type specimen set in the brand's own faces), built
+// from the delivered palette/type-specimen screenshots' actual values —
+// never a screenshot of those files, so it reads and wraps on a phone.
+export interface BrandSpecimenTypeSample {
+  label: string;
+  meta: string;
+  usage: string;
+  sample: string;
+  role: 'display' | 'body';
+  /** A sample's own colour, where the brand's guidelines show one (e.g.
+   *  an accent-coloured display variant) rather than the default ink. */
+  color?: string;
+}
+export interface BrandSpecimenBlock {
+  type: 'brandSpecimen';
+  heading?: string;
+  intro?: string;
+  colorGroups: { heading: string; swatches: { name: string; token?: string; hex: string }[] }[];
+  typeSamples: BrandSpecimenTypeSample[];
+  /** Names the faces actually used below, and says plainly when one is a
+   *  closest licensed match rather than the brand's own (unlicensed for
+   *  web use) face. */
+  fontNote: string;
+  /** Looked up in BrandSpecimen/fonts.ts; picks the self-hosted display
+   *  family. Body-role samples always render in the site's own global
+   *  --font-body (Inter) rather than a second copy of a body face. */
+  displayFontKey: string;
+}
 
 export type Block =
   | OpenerBlock
@@ -150,7 +179,8 @@ export type Block =
   | TallScrollBlock
   | SignatureBlock
   | MyRoleBlock
-  | ReflectionBlock;
+  | ReflectionBlock
+  | BrandSpecimenBlock;
 
 export interface CaseStudy {
   slug: string;
@@ -1251,31 +1281,88 @@ const agencyRebrand: CaseStudy = {
       paragraphs: ['Built for contrast. A near-black base, one high-chroma accent used sparingly, and a structured range of neutrals doing the supporting work.'],
     },
     {
+      type: 'brandSpecimen',
+      heading: 'The guidelines',
+      intro: 'The palette and type scale the guidelines actually specify.',
+      colorGroups: [
+        {
+          heading: 'Brand',
+          swatches: [
+            { name: 'Primary', token: '--color-brand-primary', hex: '#AABCFF' },
+            { name: 'Secondary', token: '--color-brand-secondary', hex: '#8AAEE8' },
+            { name: 'Light tint', token: '--color-brand-light', hex: '#D6E0FF' },
+          ],
+        },
+        {
+          heading: 'Neutrals',
+          swatches: [
+            { name: 'White', token: '--color-neutral-0', hex: '#FFFFFF' },
+            { name: 'Surface', token: '--color-neutral-50', hex: '#F8F9FA' },
+            { name: 'Border', token: '--color-neutral-200', hex: '#E2E4E9' },
+            { name: 'Muted', token: '--color-neutral-400', hex: '#9CA3AF' },
+            { name: 'Subtle', token: '--color-neutral-600', hex: '#4B5563' },
+            { name: 'Ink', token: '--color-neutral-900', hex: '#111114' },
+          ],
+        },
+      ],
+      typeSamples: [
+        { label: 'Hero', meta: '80px / -3% tracking / weight 900', usage: 'Main hero headline', sample: 'Transform', role: 'display' },
+        {
+          label: 'Display, brand',
+          meta: '64px / -2% tracking / weight 900',
+          usage: 'Section hero headings',
+          sample: 'What’s new',
+          role: 'display',
+          color: '#8AAEE8',
+        },
+        { label: 'Display', meta: '64px / -2% tracking / weight 900', usage: 'Large section intros', sample: 'Why we’re different', role: 'display' },
+        {
+          label: 'Lead / intro',
+          meta: '18px / regular 400',
+          usage: 'Section intro paragraphs',
+          sample: 'From apps to AI systems and data warehousing, we help organisations solve challenges with technology.',
+          role: 'body',
+        },
+        {
+          label: 'Body',
+          meta: '16px / regular 400',
+          usage: 'General content text',
+          sample: 'We guarantee the success of any project done with us, at a far greater ROI than off-the-shelf solutions.',
+          role: 'body',
+        },
+        {
+          label: 'Small',
+          meta: '14px / regular 400',
+          usage: 'Secondary text, nav items',
+          sample: 'Our proven delivery platform speeds up delivery, reduces costs and cuts risk.',
+          role: 'body',
+        },
+        { label: 'Overline', meta: '11px / +10% tracking / bold, all caps', usage: 'Section labels', sample: '01 FOUNDATION', role: 'body' },
+      ],
+      fontNote:
+        'Display text is set in Plus Jakarta Sans (bold and black weights), the closest licensed match to Steer73’s own geometric display face, which is not licensed for web use. Body text uses this site’s own Inter, matching the humanist body face the guidelines specify for proposals, reports and case studies.',
+      displayFontKey: 'plusJakartaSans',
+    },
+    {
       type: 'signature',
       kind: 'mockupSystem',
       heading: 'The mockup system',
       body: 'A set of branded device frames and scenes in Figma (laptop, tablet, phone and multi-device), so the team could present client work without breaking NDAs and without needing a designer.',
-      screens: [
-        { src: '/images/case-studies/agency-rebrand/mockups.webp', width: 1265, height: 782 },
-        { src: '/images/case-studies/agency-rebrand/palette.webp', width: 1100, height: 1235 },
-      ],
+      screens: [{ src: '/images/case-studies/agency-rebrand/service-document.webp', width: 1600, height: 963 }],
     },
     {
       type: 'gallery',
       layout: 'masonry',
-      count: 8,
+      count: 5,
       frame: 'none',
       images: [
         { src: '/images/case-studies/agency-rebrand/service-document.webp', width: 1600, height: 963 },
-        { src: '/images/case-studies/agency-rebrand/cover-dark.webp', width: 1600, height: 963 },
         { src: '/images/case-studies/agency-rebrand/cover-dome.webp', width: 1600, height: 963 },
         { src: '/images/case-studies/agency-rebrand/four-ways.webp', width: 1600, height: 963 },
-        { src: '/images/case-studies/agency-rebrand/type-specimen.webp', width: 1100, height: 1026 },
-        { src: '/images/case-studies/agency-rebrand/palette.webp', width: 1100, height: 1235 },
         { src: '/images/case-studies/agency-rebrand/mockups.webp', width: 1265, height: 782 },
         { src: '/images/case-studies/agency-rebrand/identity.webp', width: 1400, height: 236 },
       ],
-      caption: 'The service document, cover treatments and service breakdown, the type specimen, palette, the mockup system in use, and the identity across web, decks and social.',
+      caption: 'The service document, cover treatment and service breakdown, the mockup system in use, and the identity across web, decks and social.',
     },
     {
       type: 'prose',

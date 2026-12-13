@@ -17,6 +17,7 @@ import TallScroll from './blocks/TallScroll';
 import Signature from './blocks/Signature';
 import MyRole from './blocks/MyRole';
 import Reflection from './blocks/Reflection';
+import BrandSpecimen from './blocks/BrandSpecimen/BrandSpecimen';
 
 // One switch, one place: every case page renders the same way, from the
 // same ordered `blocks` array (content/caseStudies.ts) — no two cases
@@ -60,6 +61,8 @@ export default function BlockRenderer({ block }: { block: Block }) {
       return <MyRole block={block} />;
     case 'reflection':
       return <Reflection block={block} />;
+    case 'brandSpecimen':
+      return <BrandSpecimen block={block} />;
     default:
       return null;
   }
