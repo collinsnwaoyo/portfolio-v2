@@ -18,14 +18,30 @@ for (const width of WIDTHS) {
     await page.locator('#work').scrollIntoViewIfNeeded();
     await page.waitForTimeout(1200);
 
-    const overflow = await page.evaluate(() => ({
-      bodyScrollWidth: document.body.scrollWidth,
-      docScrollWidth: document.documentElement.scrollWidth,
-      innerWidth: window.innerWidth,
-    }));
+    const overflow = await page.evaluate(() => {
+      // Name the actual offending element(s), not just the aggregate
+      // scrollWidth: the culprit can differ by rendering environment, and
+      // "something somewhere is 12px too wide" isn't actionable on its own.
+      const vw = window.innerWidth;
+      const offenders: string[] = [];
+      document.querySelectorAll('body *').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.right > vw + 0.5) {
+          const tag = el.tagName.toLowerCase();
+          const cls = typeof el.className === 'string' ? el.className.split(' ').slice(0, 2).join('.') : '';
+          offenders.push(`${tag}.${cls} right=${r.right.toFixed(1)} width=${r.width.toFixed(1)} text="${(el.textContent || '').slice(0, 40)}"`);
+        }
+      });
+      return {
+        bodyScrollWidth: document.body.scrollWidth,
+        docScrollWidth: document.documentElement.scrollWidth,
+        innerWidth: vw,
+        offenders: offenders.slice(0, 8),
+      };
+    });
     expect(
       overflow.bodyScrollWidth,
-      `body.scrollWidth was ${overflow.bodyScrollWidth}, viewport is ${overflow.innerWidth}`
+      `body.scrollWidth was ${overflow.bodyScrollWidth}, viewport is ${overflow.innerWidth}. Offenders: ${JSON.stringify(overflow.offenders, null, 2)}`
     ).toBeLessThanOrEqual(overflow.innerWidth);
     expect(
       overflow.docScrollWidth,
