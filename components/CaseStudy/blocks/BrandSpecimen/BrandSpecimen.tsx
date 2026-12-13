@@ -1,9 +1,10 @@
 import styles from './BrandSpecimen.module.css';
 import type { BrandSpecimenBlock } from '../../../../content/caseStudies';
-import { displayFonts } from './fonts';
+import { displayFonts, bodyFonts } from './fonts';
 
 export default function BrandSpecimen({ block }: { block: BrandSpecimenBlock }) {
   const display = displayFonts[block.displayFontKey];
+  const body = block.bodyFontKey ? bodyFonts[block.bodyFontKey] : undefined;
 
   return (
     <div className={`page-container ${styles.section}`}>
@@ -38,7 +39,9 @@ export default function BrandSpecimen({ block }: { block: BrandSpecimenBlock }) 
             </div>
             <p
               className={`${styles.typeSample} ${
-                sample.role === 'display' ? `${styles.typeSampleDisplay} ${display?.className ?? ''}` : styles.typeSampleBody
+                sample.role === 'display'
+                  ? `${styles.typeSampleDisplay} ${display?.className ?? ''}`
+                  : `${styles.typeSampleBody} ${body?.className ?? styles.typeSampleBodyDefault}`
               }`}
               style={sample.color ? { color: sample.color } : undefined}
             >

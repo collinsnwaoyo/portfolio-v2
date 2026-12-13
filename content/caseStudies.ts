@@ -156,9 +156,13 @@ export interface BrandSpecimenBlock {
    *  web use) face. */
   fontNote: string;
   /** Looked up in BrandSpecimen/fonts.ts; picks the self-hosted display
-   *  family. Body-role samples always render in the site's own global
-   *  --font-body (Inter) rather than a second copy of a body face. */
+   *  family. */
   displayFontKey: string;
+  /** Looked up in BrandSpecimen/fonts.ts; set only when the brand's own
+   *  body face is a genuine, licensed web font worth self-hosting in
+   *  full. Omit to render body-role samples in the site's own global
+   *  --font-body (Inter) instead of a second, near-identical face. */
+  bodyFontKey?: string;
 }
 
 export type Block =
@@ -1190,11 +1194,48 @@ const alphagaps: CaseStudy = {
       ],
     },
     {
+      type: 'gallery',
+      layout: 'fullBleed',
+      count: 1,
+      frame: 'none',
+      images: [{ src: '/images/case-studies/alphagaps/strategy.webp', width: 1440, height: 514 }],
+      caption: 'The three positioning principles the workshops produced.',
+    },
+    {
       type: 'prose',
       heading: 'Identity',
       paragraphs: [
-        'It had to feel rigorous and current, and clearly African in origin. A display face with structural confidence, balanced by a plain, working body face. Colours drawn from materials and earth: grounded.',
+        'It had to feel rigorous and current, and clearly African in origin. A display face with structural confidence, balanced by a plain, working body face. Colour built for contrast: a vivid violet and teal against near-black and off-white.',
       ],
+    },
+    {
+      type: 'brandSpecimen',
+      heading: 'The brand',
+      intro: 'The palette and typefaces the identity actually specifies.',
+      colorGroups: [
+        {
+          heading: 'Palette',
+          swatches: [
+            { name: 'Violet', hex: '#9747FF' },
+            { name: 'Teal', hex: '#08FFDB' },
+            { name: 'Off-white', hex: '#F7F7F7' },
+            { name: 'Ink', hex: '#141414' },
+          ],
+        },
+      ],
+      typeSamples: [
+        { label: 'Display', meta: 'Manrope, weight 800', usage: 'Hero and section headings', sample: 'Building for founders', role: 'display' },
+        {
+          label: 'Body',
+          meta: 'Public Sans, regular 400',
+          usage: 'General content text',
+          sample: 'A venture platform backing early-stage founders across Africa, with capital, mentorship and operational support.',
+          role: 'body',
+        },
+      ],
+      fontNote: 'Both typefaces are the brand’s own, used as delivered and self-hosted in full: Manrope for display, Public Sans for body text.',
+      displayFontKey: 'manrope',
+      bodyFontKey: 'publicSans',
     },
     {
       type: 'signature',

@@ -124,9 +124,15 @@
 }
 
 .typeSampleBody {
-  font-family: var(--font-body), sans-serif;
   font-size: 17px;
   line-height: 1.5;
+}
+
+/* Only when a brand has no body-face sample of its own, see
+   BrandSpecimen.tsx — a next/font class, applied alongside, otherwise
+   sets this row's font-family instead. */
+.typeSampleBodyDefault {
+  font-family: var(--font-body), sans-serif;
 }
 
 .fontNote {
