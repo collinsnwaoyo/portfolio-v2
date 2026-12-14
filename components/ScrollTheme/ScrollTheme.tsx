@@ -242,8 +242,13 @@ async function performReturn() {
     return;
   }
 
+  // Wait for fonts only if some are still loading. `fonts.ready` doesn't
+  // settle until the new page has been laid out, which let one frame of the
+  // top of the homepage paint before the jump. With nothing loading, this
+  // await is a microtask: after the commit's other layout effects, before
+  // paint.
   try {
-    await document.fonts?.ready;
+    await (document.fonts?.status === 'loading' ? document.fonts.ready : undefined);
   } catch {
     /* ignore */
   }
