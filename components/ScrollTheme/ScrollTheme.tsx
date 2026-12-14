@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { registerThemeSync } from '../../motion/failsafe';
 import { LoaderState, ThemeKey, PageTheme } from '../../motion/state';
@@ -351,7 +351,13 @@ if (typeof window !== 'undefined') {
 export default function ScrollTheme() {
   const pathname = usePathname();
 
-  useEffect(() => {
+  // A layout effect, so it runs inside the commit that changes the page.
+  // As a passive effect it could still be waiting when the visitor went
+  // straight back: the case study's own run then fired after popstate,
+  // took the "return" for itself and started restoring on the page being
+  // left, and the homepage's run attached the observer while still at the
+  // top, flashing the hero's light theme (KNOWN_ISSUES.md #14).
+  useLayoutEffect(() => {
     // This effect running at all is "the next page load" — the block is
     // always lifted here, whatever caused the mount.
     navigating = false;
