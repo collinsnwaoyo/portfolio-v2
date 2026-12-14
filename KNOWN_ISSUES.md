@@ -4,7 +4,7 @@ Pre-existing, diagnosed gaps in the Playwright suite that aren't fixed by changi
 
 ## Accepted in the local gate
 
-A failure of #2, #3, #7, #9 or #14 does not block a merge. Any other failure does. `scripts/check.mjs` stops at its first failed step, so after an accepted failure the remaining steps still have to be run.
+A failure of #2, #3, #7 or #9 does not block a merge. Any other failure does. `scripts/check.mjs` stops at its first failed step, so after an accepted failure the remaining steps still have to be run.
 
 ## 1. `nestwell-snapshot.spec.ts` — "snapshot: Nestwell case study" (mobile-390 and, less often, desktop-1440)
 
@@ -183,7 +183,7 @@ npx playwright test tests/e2e/nestwell-snapshot.spec.ts --project=motion-serial-
 npx playwright test tests/e2e/motion-snapshots.spec.ts -g "Case studies grid" --project=motion-snapshots-1440 --project=motion-snapshots-390 --workers=1 --repeat-each=3
 ```
 
-## 14. `scroll-jump-theme.spec.ts` — "returning from a case study lands on the right theme with no flash of the wrong one" (motion-serial-1440)
+## 14. `scroll-jump-theme.spec.ts` — "returning from a case study lands on the right theme with no flash of the wrong one" — resolved
 
 **Symptom:** after `goBack()` from a case study page to the homepage, `document.documentElement.dataset.theme` is logged (via a `MutationObserver`) briefly flashing `"light"` before settling back to `"dark"`, where the page lands on `#case-studies` (a dark section).
 
@@ -197,7 +197,11 @@ npx playwright test tests/e2e/motion-snapshots.spec.ts -g "Case studies grid" --
 
 So neither branch introduced it. An earlier version of this entry put a 5/10 run down to machine load after two clean 10/10 runs. That was wrong.
 
-**In CI:** excluded for now through `ciTimingExclusions` in `scripts/check.mjs`, so it cannot fail a deploy. It still runs in the local gate, where a failure is accepted (see "Accepted in the local gate" above). Remove the exclusion, and #14 from that list, when the flash is fixed.
+**Cause:** `ScrollTheme.tsx` ran its navigation work in a passive effect. Going straight back from a case study could leave that page's own run still waiting. It then fired after `popstate`, took the "return" for itself and started restoring on the page being left, and the homepage's run attached the theme observer while still at the top, which applied the hero's light theme.
+
+**Resolved** by running it as a layout effect, inside the commit that changes the page: 20/20 passes of the repro below, and the CI exclusion is removed. A second change in the same file waits on `document.fonts.ready` only while fonts are loading, which stops one frame of the top of the homepage showing on every back.
+
+**Still open, minor:** `getSections()` selects `[data-theme]` across the whole document, so it also returns `<html>`. On a case study that is what lets scroll restoring run at all, so changing the selector means handling that first.
 
 **Repro:**
 ```
