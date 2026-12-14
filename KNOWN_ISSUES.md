@@ -176,3 +176,16 @@ Immediately after, the agency-rebrand case's card label was renamed from `Steer7
 npx playwright test tests/e2e/nestwell-snapshot.spec.ts --project=motion-serial-1440 --project=motion-serial-390 --workers=1 --repeat-each=5
 npx playwright test tests/e2e/motion-snapshots.spec.ts -g "Case studies grid" --project=motion-snapshots-1440 --project=motion-snapshots-390 --workers=1 --repeat-each=3
 ```
+
+## 14. `scroll-jump-theme.spec.ts` — "returning from a case study lands on the right theme with no flash of the wrong one" (motion-serial-1440)
+
+**Symptom:** after `goBack()` from a case study page to the homepage, `document.documentElement.dataset.theme` is logged (via a `MutationObserver`) briefly flashing `"light"` before settling back to `"dark"`, where the page lands on `#case-studies` (a dark section). Fails roughly half the time — 5/10 on a direct repeat — with **no parallel load at all** (`--workers=1`), so unlike every contention entry above, this is a real, reproducible race, not a timing margin that only slips under CPU pressure.
+
+**Pre-existing, not from this round:** confirmed via `git diff b15fc27..HEAD -- tests/e2e/scroll-jump-theme.spec.ts motion/` — empty. Neither the test nor any file under `motion/` changed between the `polish`/`main` merge-base and this point; whatever races ScrollTheme's ri-computation against the browser's own scroll restoration on a back-navigation was already there before this round started.
+
+**Not investigated further here:** the flash itself (not just the final settled theme) is what the test catches, which means the fix is in the scroll-restore/ScrollTheme timing in `motion/`, not a test-side tolerance. That's real production-code work, out of scope for a polish round whose brief was cosmetic/content fixes — reported rather than patched blind.
+
+**Repro:**
+```
+npx playwright test tests/e2e/scroll-jump-theme.spec.ts -g "returning from a case study" --project=motion-serial-1440 --workers=1 --repeat-each=10
+```
