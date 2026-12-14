@@ -271,6 +271,15 @@
   transform: translateY(0);
 }
 
+/* Touch: a tap leaves :hover stuck on the tile, so the band would repeat
+   the title already in the caption below. The "Walkthrough on request"
+   band carries no title and stays. */
+@media (hover: none) {
+  .titleBar:has(.titleBarText) {
+    display: none;
+  }
+}
+
 .titleBarText {
   display: flex;
   flex-direction: column;
