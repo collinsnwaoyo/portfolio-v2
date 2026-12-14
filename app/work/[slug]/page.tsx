@@ -15,13 +15,13 @@ export function generateStaticParams() {
 
 export const dynamicParams = false;
 
-// The footer's "Next case" link: the grid's own cardLabel/shortTitle
-// (the proper short name — e.g. "Steer73", not the grid's longer
-// descriptive title or the anonymised project.title) where one is
-// set, falling back to the title for cases that never got one.
+// The footer's "Next case" link: the case's own title where it differs
+// from the card (caseTitle), else the grid's cardLabel/shortTitle (the
+// short name, not the longer descriptive title), falling back to the
+// title for cases that never got one.
 function projectTitleFor(slug: string) {
   const project = projects.find((p) => p.slug === slug);
-  return project?.cardLabel ?? project?.shortTitle ?? project?.title ?? slug;
+  return project?.caseTitle ?? project?.cardLabel ?? project?.shortTitle ?? project?.title ?? slug;
 }
 
 export async function generateMetadata({

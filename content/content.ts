@@ -32,6 +32,9 @@ export interface Project {
    *  title already reads as a title on its own) — see the Everything
    *  grid's tileCardLabel. Never used on the case study page itself. */
   cardLabel?: string;
+  /** The next-case link's name for this case, where it should differ from
+   *  the card label. Matches the case study's title (caseStudies.ts). */
+  caseTitle?: string;
   role?: string;
   year?: string;
   outcome: string;
@@ -188,6 +191,7 @@ export const projects: Project[] = [
     title: 'Rebrand for a digital transformation consultancy',
     shortTitle: 'Agency rebrand',
     cardLabel: 'Steer73 rebrand',
+    caseTitle: 'Consultancy rebrand',
     outcome: 'New identity, used in the next pitches',
     kind: 'project',
     confidentiality: 'anonymised',
