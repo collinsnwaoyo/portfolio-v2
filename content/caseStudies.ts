@@ -1277,7 +1277,7 @@ const alphagaps: CaseStudy = {
 // ---------------------------------------------------------------------
 const agencyRebrand: CaseStudy = {
   slug: 'agency-rebrand',
-  title: 'Steer73',
+  title: 'Steer73 rebrand',
   accent: '#8C9EF5',
   blocks: [
     {

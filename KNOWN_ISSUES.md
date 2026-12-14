@@ -164,3 +164,15 @@ That diagnosis was wrong. Inspecting the diff images directly (`what-i-do-diff.p
 ```
 npx playwright test tests/e2e/motion-snapshots.spec.ts -g "What I do" --project=motion-snapshots-1440 --project=motion-snapshots-390 --workers=1 --repeat-each=5
 ```
+
+## 13. `nestwell-snapshot.spec.ts` and `motion-snapshots.spec.ts` "Case studies grid" — same stale-baseline class as #12
+
+The arrow-glyph-to-SVG swap behind #12 is shared by every case study page (`app/work/[slug]/page.tsx`'s back-link, "Open the live product" CTA, and `NextCase` footer arrow), so Nestwell's full-page snapshot had the identical latent problem: `nestwell-case-study-motion-serial-{1440,390}-win32.png` deterministically failed (10/10, true isolation) with diff pixels confined to exactly those two arrow locations — nothing else on the 7000+px page differed. **Resolved** by regenerating both baselines.
+
+Immediately after, the agency-rebrand case's card label was renamed from `Steer73` to `Steer73 rebrand` (`content/content.ts`'s `cardLabel`, and `content/caseStudies.ts`'s `title`, used for its page `<title>` and Open Graph image) so the name reads clearly wherever it stands alone, while the grid's own descriptive title (`project.title`, the long anonymised sentence) was left untouched. That label feeds Nestwell's own `NextCase` footer link (the next case in `GRID_ORDER` after Nestwell) and the homepage's `case-studies-grid.png` snapshot, so both baselines needed a second, narrowly-scoped update — confirmed by diffing actual-vs-expected pixels directly (not the visualised diff, which includes antialiasing noise) to rows containing only that label text, plus one unrelated single-run timing artifact in Nestwell's diff (a floating element's fade-state, the same class of flake as #1) that settled out on regeneration.
+
+**Repro (now passing):**
+```
+npx playwright test tests/e2e/nestwell-snapshot.spec.ts --project=motion-serial-1440 --project=motion-serial-390 --workers=1 --repeat-each=5
+npx playwright test tests/e2e/motion-snapshots.spec.ts -g "Case studies grid" --project=motion-snapshots-1440 --project=motion-snapshots-390 --workers=1 --repeat-each=3
+```
