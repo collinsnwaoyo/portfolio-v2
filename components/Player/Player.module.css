@@ -376,10 +376,6 @@
   width: min(420px, 86vw);
 }
 
-.dialogBoxPortrait .dialogClip {
-  aspect-ratio: 4 / 5;
-}
-
 .mobileBox {
   position: relative;
   width: 100%;
@@ -402,7 +398,7 @@
 .mobileScreen {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 16 / 9;
   flex-shrink: 0;
 }
 
