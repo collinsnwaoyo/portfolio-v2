@@ -190,7 +190,7 @@ export const projects: Project[] = [
     slug: 'agency-rebrand',
     title: 'Rebrand for a digital transformation consultancy',
     shortTitle: 'Agency rebrand',
-    cardLabel: 'Steer73 rebrand',
+    cardLabel: 'Steer73',
     caseTitle: 'Consultancy rebrand',
     outcome: 'New identity, used in the next pitches',
     kind: 'project',
