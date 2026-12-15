@@ -5,6 +5,14 @@ import { clips } from '../../content/clipCaptions';
 // decoder rejects outright (PIPELINE_ERROR_DECODE) — the element existed
 // and had a source, but never actually produced a frame. Checking for the
 // element isn't enough; this checks currentTime genuinely advances.
+// The playback tests below check the clip files on a page of their own, so
+// this one checks the real page: the player still renders a video element.
+test('the player on the homepage renders a video element', async ({ page }) => {
+  await page.goto('./');
+  await page.locator('#work').scrollIntoViewIfNeeded();
+  await expect(page.locator('#work video')).toBeAttached();
+});
+
 for (const { slug } of Object.values(clips)) {
   for (const format of ['webm', 'mp4'] as const) {
     test(`${slug} clip.${format} actually plays past 0.5s in Chromium`, async ({ page }) => {
