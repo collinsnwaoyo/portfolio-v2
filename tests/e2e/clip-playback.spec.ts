@@ -8,10 +8,18 @@ import { clips } from '../../content/clipCaptions';
 for (const { slug } of Object.values(clips)) {
   for (const format of ['webm', 'mp4'] as const) {
     test(`${slug} clip.${format} actually plays past 0.5s in Chromium`, async ({ page }) => {
-      await page.goto('./');
-      await page.setContent(`<video id="v" muted playsinline autoplay>
-        <source src="clips/${slug}/clip.${format}" type="video/${format === 'webm' ? 'webm' : 'mp4'}" />
-      </video>`);
+      // A page of our own on the site's origin, not the homepage with the
+      // video written over it: the homepage's app was still running and
+      // could render itself back over the video (KNOWN_ISSUES.md #9).
+      await page.route('**/clip-test.html', (route) =>
+        route.fulfill({
+          contentType: 'text/html',
+          body: `<video id="v" muted playsinline autoplay>
+            <source src="clips/${slug}/clip.${format}" type="video/${format === 'webm' ? 'webm' : 'mp4'}" />
+          </video>`,
+        }),
+      );
+      await page.goto('./clip-test.html');
 
       const video = page.locator('#v');
       await expect(video).toHaveJSProperty('error', null);

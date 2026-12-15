@@ -4,7 +4,7 @@ Pre-existing, diagnosed gaps in the Playwright suite that aren't fixed by changi
 
 ## Accepted in the local gate
 
-A failure of #2, #3, #7 or #9 does not block a merge. Any other failure does. `scripts/check.mjs` stops at its first failed step, so after an accepted failure the remaining steps still have to be run.
+A failure of #2, #3 or #7 does not block a merge. Any other failure does. `scripts/check.mjs` stops at its first failed step, so after an accepted failure the remaining steps still have to be run.
 
 ## 1. `nestwell-snapshot.spec.ts` — "snapshot: Nestwell case study" (mobile-390 and, less often, desktop-1440)
 
@@ -121,7 +121,7 @@ Those five chunks are 181KB of the 216KB total (84%); the remainder is applicati
 
 **Working theory:** the production starvation most plausibly came from something a JS busy-loop can't replicate — real video decode (a separate, higher-priority media/GPU pipeline that competes with the main thread differently than queued JS tasks do) from the TV clip, or conceivably the tab being backgrounded/hidden at the time (`document.visibilityState`), which independently changes a real browser's timer and idle-callback throttling in ways a headless, always-foreground test runner doesn't model at all — i.e., possibly partly a hidden-window artifact rather than (or in addition to) pure main-thread business. Not confirmed either way; not investigated further here since it doesn't change the fix. The fail-safe (`motion/failsafe.ts`) is deliberately cause-agnostic — it recovers from *any* reason motion fails to initialise within its window, known or not, so this gap doesn't leave the live bug unresolved.
 
-## 9. `clip-playback.spec.ts` — occasional single failure under heavy parallel load (`desktop-1440`)
+## 9. `clip-playback.spec.ts` — occasional single failure under heavy parallel load (`desktop-1440`) — resolved
 
 **Symptom:** one of the ten per-clip "actually plays past 0.5s in Chromium" cases (any clip, any format — not a specific one) occasionally fails under heavy worker contention: on the `#v` locator not resolving in time, on `currentTime` not reaching 0.5s within the 10s poll window, or (seen during the grid-removals round) on `video.error` being non-null — the element firing a load/decode error instead of just running late, consistent with the same contention starving a concurrent video fetch rather than a bad file.
 
@@ -129,9 +129,9 @@ Those five chunks are 181KB of the 216KB total (84%); the remainder is applicati
 
 **Confirmed isolation-clean:** `npx playwright test tests/e2e/clip-playback.spec.ts --project=desktop-1440 --workers=1 --repeat-each=5` — 50/50 passed. Deliberately stress-tested harder than that too: `--workers=8 --repeat-each=5` (far more parallel pressure than `check.mjs` itself ever applies) reproduced exactly one failure in 50 runs, on a locator timeout, not a decode error — same contention signature as #1, #5, and #7 above.
 
-**Seen again, 2026-12-14, with one worker:** 1 failure in 50 (`--workers=1 --repeat-each=5`), so parallel load is not the whole explanation. The `#v` element was gone, and the page snapshot showed the homepage where the injected `<video>` should have been. Accepted for the gate (see "Accepted in the local gate" above).
+**Actual cause, found 2026-12-15:** not decoding or load as such. The test loaded the homepage and then wrote its `<video>` over it with `setContent`, while the homepage's app could still be starting up and render itself back over the video. That is the "element(s) not found" failure, seen locally with one worker and twice per run in CI, where it blocked deploys. With the CPU slowed 2x it happened in 21 of 40 runs, at the same rate on the build before and after the #14 fix.
 
-**Why it's not addressed here:** per standing instruction, no test is loosened without asking. This is reported, not patched.
+**Resolved:** the test now serves its own page holding only the video (`page.route`), with the same assertions. 100 of 100 passes, 40 of 40 at each of 2x and 4x slowdown, and a missing clip still fails it.
 
 ## 10. `reveal-gradual-scroll.spec.ts` — one `check:motion` run closed the page mid-test (`desktop-1440`)
 
