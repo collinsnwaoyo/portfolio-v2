@@ -1172,6 +1172,7 @@ const bibleMatch: CaseStudy = {
     },
     {
       type: 'gallery',
+      full: true,
       layout: 'filmstrip',
       count: 4,
       frame: 'none',
