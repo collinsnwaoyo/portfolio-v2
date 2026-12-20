@@ -1,0 +1,209 @@
+.section {
+  padding-block: 56px;
+  box-sizing: border-box;
+}
+
+.heading {
+  margin: 0 0 32px;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: clamp(28px, 4vw, 44px);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+
+.body {
+  margin: 0 0 28px;
+  max-width: 640px;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--muted-strong, #555);
+}
+
+/* The stage is its own container, so the hand wraps into two rows of four
+   when the stage is narrow, whatever the page width around it is. */
+.stage {
+  container-type: inline-size;
+}
+
+.frame {
+  background: #f7f5f0;
+  border: 1px solid #d8d3c8;
+  border-radius: 18px;
+  padding: 24px;
+}
+
+.spread {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 360px;
+  padding: 40px 10px 30px;
+  perspective: 1600px;
+}
+
+.card {
+  position: relative;
+  flex: 0 1 165px;
+  width: 165px;
+  min-width: 0;
+  aspect-ratio: 1073 / 1476;
+  margin: 0 -16px;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  container-type: inline-size;
+  --verse-size: 9.2;
+  transform: translateY(var(--y)) rotate(var(--r));
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  z-index: var(--z);
+}
+
+.card:hover {
+  transform: translateY(calc(var(--y) - 10px)) rotate(var(--r));
+}
+
+.card.up {
+  z-index: 20;
+  transform: translateY(-18px) rotate(0deg) scale(1.3);
+}
+
+.inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.3, 1.4, 0.4, 1);
+}
+
+.up .inner {
+  transform: rotateY(180deg);
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #fff;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.06),
+    0 10px 24px rgba(30, 25, 15, 0.18);
+}
+
+.face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.back {
+  transform: rotateY(180deg);
+}
+
+/* The verse sits in the card back's blank panel. It is set in the card's
+   own colour, darkened toward ink so the pale yellow and green stay legible
+   on white (the raw colours are under 3:1). */
+.verse {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 24%;
+  bottom: 13%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  text-align: center;
+  font:
+    600 calc(var(--verse-size) * 1cqw) / 1.25 'Chalkboard SE',
+    'Comic Sans MS',
+    'Comic Neue',
+    ui-rounded,
+    system-ui,
+    sans-serif;
+  color: color-mix(in srgb, var(--c) 55%, #1a1a1a);
+}
+
+.card:focus-visible {
+  outline: none;
+}
+
+.card:focus-visible .face {
+  outline: 3px solid #2340ff;
+  outline-offset: 3px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.reset {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #d8d3c8;
+  border-radius: 999px;
+  background: none;
+  padding: 9px 16px;
+  font: inherit;
+  font-size: 14px;
+  color: #0e0e0e;
+  cursor: pointer;
+}
+
+.reset:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.reset:focus-visible {
+  outline: 3px solid #2340ff;
+  outline-offset: 2px;
+}
+
+.note {
+  margin: 0;
+  font-size: 12px;
+  color: #6b675f;
+}
+
+@container (max-width: 760px) {
+  .frame {
+    padding: 16px;
+  }
+
+  .spread {
+    flex-wrap: wrap;
+    gap: 14px 0;
+    min-height: 0;
+    padding: 24px 0 10px;
+  }
+
+  .card {
+    flex: 0 0 24%;
+    width: 24%;
+    margin: 0 -1.5%;
+  }
+
+  .card.up {
+    transform: translateY(-6px) rotate(0) scale(1.6);
+  }
+
+  .card {
+    --verse-size: 10.5;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .inner {
+    transition-duration: 0.01s;
+  }
+}

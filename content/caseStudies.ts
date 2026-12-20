@@ -116,6 +116,17 @@ export interface ArrivalTimelineBlock extends BlockLayout {
   body?: string;
   note?: string;
 }
+// A hand of cards that turn over to show their verse. Each card is a pair of
+// images (`<imageDir>/<id>-front.webp`, `-back.webp`); the verse is live
+// text laid over the back, in the card's own colour.
+export interface FlipCardsBlock extends BlockLayout {
+  type: 'flipCards';
+  heading?: string;
+  body?: string;
+  note?: string;
+  imageDir: string;
+  cards: { id: string; reference: string; color: string; verse: string }[];
+}
 export interface BeforeAfterBlock extends BlockLayout {
   type: 'beforeAfter';
   caption?: string;
@@ -195,6 +206,7 @@ export type Block =
   | CardsBlock
   | GalleryBlock
   | ArrivalTimelineBlock
+  | FlipCardsBlock
   | BeforeAfterBlock
   | TallScrollBlock
   | SignatureBlock
@@ -1119,6 +1131,24 @@ const bibleMatch: CaseStudy = {
       ],
     },
     {
+      type: 'flipCards',
+      full: true,
+      heading: 'Tap a card to turn it over.',
+      body: 'Eight of the 60 cards, two from each colour. The reference is on the front, held up by one of the children, and the verse is on the back in the same colour. Tap again to turn it back.',
+      note: 'Artwork from the Bible Match 1 print file.',
+      imageDir: '/images/case-studies/bible-match/cards',
+      cards: [
+        { id: 'isa818', reference: 'Isaiah 8:18', color: '#3B68A9', verse: 'I am for signs and wonders' },
+        { id: 'mrk923', reference: 'Mark 9:23', color: '#D9B21C', verse: 'Anything is possible if a person believes' },
+        { id: 'rom1017', reference: 'Romans 10:17', color: '#BA1E36', verse: 'Faith comes by hearing and hearing by the Word of God' },
+        { id: 'heb138', reference: 'Hebrews 13:8', color: '#3FA64A', verse: 'Jesus Christ is the same yesterday, today and forever' },
+        { id: 'php413', reference: 'Philippians 4:13', color: '#3B68A9', verse: 'I can do all things through Christ who strengthens me' },
+        { id: 'psa11824', reference: 'Psalm 118:24', color: '#D9B21C', verse: 'This is the day that the Lord has made; let us rejoice and be glad in it' },
+        { id: 'jhn832', reference: 'John 8:32', color: '#BA1E36', verse: 'You shall know the truth and the truth shall set you free' },
+        { id: 'psa10720', reference: 'Psalm 107:20', color: '#3FA64A', verse: 'He sent His Word and healed them; and delivered them from their destructions' },
+      ],
+    },
+    {
       type: 'prose',
       heading: 'Problem',
       paragraphs: [
@@ -1160,14 +1190,14 @@ const bibleMatch: CaseStudy = {
         { value: '500', label: 'units in the first run' },
         { value: 'Month 3', label: 'reprint needed' },
         { value: '20,000', label: 'units produced while I managed production' },
-        { value: '100,000', label: 'lifetime production with the overseas print supplier' },
+        { value: '100,000', label: 'lifetime production across both editions' },
       ],
     },
     {
       type: 'prose',
       heading: 'Outcome',
       paragraphs: [
-        'The first run of 500 ran out fast enough to need a reprint by the third month. Around 20,000 units were produced while I managed production, and lifetime production with the overseas print supplier has reached about 100,000. The characters have since been carried into digital use.',
+        'The first run of 500 ran out fast enough to need a reprint by the third month. Around 20,000 units were produced while I managed production, and lifetime production with the overseas print supplier has reached about 100,000. The first deck did well enough to earn a second, so I designed Bible Match 2 on the back of it, and about 5,000 of those 20,000 units were the new edition. The characters have since been carried into digital use.',
       ],
     },
     {

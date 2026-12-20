@@ -14,6 +14,7 @@ import Cards from './blocks/Cards';
 import Gallery from './blocks/Gallery';
 import BeforeAfter from './blocks/BeforeAfter';
 import ArrivalTimeline from './blocks/ArrivalTimeline/ArrivalTimeline';
+import FlipCards from './blocks/FlipCards/FlipCards';
 import TallScroll from './blocks/TallScroll';
 import Signature from './blocks/Signature';
 import MyRole from './blocks/MyRole';
@@ -52,6 +53,8 @@ export default function BlockRenderer({ block }: { block: Block }) {
       return <Cards block={block} />;
     case 'gallery':
       return <Gallery block={block} />;
+    case 'flipCards':
+      return <FlipCards block={block} />;
     case 'arrivalTimeline':
       return <ArrivalTimeline block={block} />;
     case 'beforeAfter':
