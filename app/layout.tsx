@@ -122,10 +122,11 @@ export default function RootLayout({
         <Loader />
         {children}
         {/* Cloudflare Web Analytics: privacy-first, no cookies, no individual
-            visitor tracking. Beacon is deferred so it never competes with the
-            loader or first paint. */}
+            visitor tracking. async, not defer: a deferred script holds back
+            DOMContentLoaded until it has loaded (about 0.5s), which broke the
+            loader-sequence test that attaches its observer on that event. */}
         <script
-          defer
+          async
           src="https://static.cloudflareinsights.com/beacon.min.js"
           data-cf-beacon='{"token": "c32f143cd0104de49310abc7ef0404e9"}'
         />
