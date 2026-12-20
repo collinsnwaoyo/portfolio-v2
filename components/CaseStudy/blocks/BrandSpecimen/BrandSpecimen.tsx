@@ -7,9 +7,10 @@ export default function BrandSpecimen({ block }: { block: BrandSpecimenBlock }) 
   const body = block.bodyFontKey ? bodyFonts[block.bodyFontKey] : undefined;
 
   return (
-    <div className={`page-container ${styles.section}`}>
-      {block.heading && <h2 className={styles.heading}>{block.heading}</h2>}
-      {block.intro && <p className={styles.intro}>{block.intro}</p>}
+    <div className={`page-container cg ${styles.section}`}
+      data-cg-full={block.full || undefined}>
+      {block.heading && <h2 className={styles.heading} data-cg="rail">{block.heading}</h2>}
+      {block.intro && <p className={styles.intro} data-cg="text">{block.intro}</p>}
 
       <div data-anim="row">
         {block.colorGroups.map((group) => (

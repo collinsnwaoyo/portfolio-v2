@@ -17,7 +17,7 @@ function BigFigure({ value }: { value: string | [string, string] }) {
 
 export default function Opener({ block }: { block: OpenerBlock }) {
   return (
-    <div className={`page-container ${styles.wrap}`}>
+    <div className={`page-container cg-opener ${styles.wrap}`}>
       {block.variant === 'number' && block.bigFigure && (
         <p className={styles.bigFigure}>
           <BigFigure value={block.bigFigure} />

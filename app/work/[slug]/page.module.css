@@ -4,6 +4,16 @@
   font-family: var(--font-body), sans-serif;
 }
 
+/* The case page's own container: 1280px with 40px side padding, the grid
+   the blocks lay themselves on (see .cg in globals.css). Below 768px it is
+   the site's usual container, one column. */
+@media (min-width: 768px) {
+  .page :global(.page-container) {
+    max-width: 1280px;
+    padding-inline: 40px;
+  }
+}
+
 .topRow {
   display: flex;
   justify-content: space-between;

@@ -5,7 +5,8 @@ import { asset } from '../../../lib/paths';
 export default function TallScroll({ block }: { block: TallScrollBlock }) {
   const { image } = block;
   return (
-    <div className={`page-container ${styles.section}`}>
+    <div className={`page-container cg ${styles.section}`}
+      data-cg-full={block.full || undefined}>
       <div className={styles.frame} data-reveal="image">
         <div className={styles.screen}>
           {image ? (

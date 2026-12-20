@@ -3,8 +3,9 @@ import type { EvolutionStripBlock } from '../../../content/caseStudies';
 
 export default function EvolutionStrip({ block }: { block: EvolutionStripBlock }) {
   return (
-    <div className={`page-container ${styles.section}`}>
-      {block.heading && <h2 className={styles.heading}>{block.heading}</h2>}
+    <div className={`page-container cg ${styles.section}`}
+      data-cg-full={block.full || undefined}>
+      {block.heading && <h2 className={styles.heading} data-cg="rail">{block.heading}</h2>}
       <div className={styles.strip} data-anim="row">
         {block.steps.map((step, i) => (
           <div key={step.heading} className={styles.stripStep}>

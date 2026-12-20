@@ -20,7 +20,13 @@ export interface ImageRef {
   height: number;
 }
 
-export interface OpenerBlock {
+// Case pages sit on a 12-column grid (globals.css, .cg). A block is 'wide'
+// (columns 4-12) by default; `full` stretches it across all twelve.
+export interface BlockLayout {
+  full?: boolean;
+}
+
+export interface OpenerBlock extends BlockLayout {
   type: 'opener';
   variant: 'statement' | 'number' | 'timeline' | 'triptych' | 'imageLed' | 'before' | 'motion';
   eyebrow?: string;
@@ -35,64 +41,64 @@ export interface OpenerBlock {
   title: string;
   intro: string;
 }
-export interface MetaRowBlock {
+export interface MetaRowBlock extends BlockLayout {
   type: 'metaRow';
   items: { label: string; value: string }[];
 }
-export interface ProseBlock {
+export interface ProseBlock extends BlockLayout {
   type: 'prose';
   heading?: string;
   paragraphs: string[];
 }
-export interface PullQuoteBlock {
+export interface PullQuoteBlock extends BlockLayout {
   type: 'pullQuote';
   text: string;
 }
-export interface StatRowBlock {
+export interface StatRowBlock extends BlockLayout {
   type: 'statRow';
   stats: { value: string; label: string }[];
 }
-export interface EvolutionStripBlock {
+export interface EvolutionStripBlock extends BlockLayout {
   type: 'evolutionStrip';
   heading?: string;
   steps: { heading: string; body: string }[];
 }
-export interface TimelineBlock {
+export interface TimelineBlock extends BlockLayout {
   type: 'timeline';
   heading?: string;
   events: { time: string; label: string }[];
 }
-export interface StepperBlock {
+export interface StepperBlock extends BlockLayout {
   type: 'stepper';
   heading?: string;
   steps: { heading: string; body: string; screen?: string; screenImage?: ImageRef }[];
   frame?: Frame;
   caption?: string;
 }
-export interface SplitBlock {
+export interface SplitBlock extends BlockLayout {
   type: 'split';
   heading?: string;
   left: { heading: string; body: string; image?: ImageRef; frame?: Frame };
   right: { heading: string; body: string; image?: ImageRef; frame?: Frame };
 }
-export interface ThreeColumnBlock {
+export interface ThreeColumnBlock extends BlockLayout {
   type: 'threeColumn';
   heading?: string;
   body?: string;
   columns: { heading: string; items: string[] }[];
 }
-export interface TableBlock {
+export interface TableBlock extends BlockLayout {
   type: 'table';
   heading?: string;
   headers: string[];
   rows: string[][];
 }
-export interface CardsBlock {
+export interface CardsBlock extends BlockLayout {
   type: 'cards';
   heading?: string;
   items: { heading: string; body: string; image?: ImageRef; frame?: Frame }[];
 }
-export interface GalleryBlock {
+export interface GalleryBlock extends BlockLayout {
   type: 'gallery';
   heading?: string;
   caption?: string;
@@ -101,16 +107,16 @@ export interface GalleryBlock {
   images?: ImageRef[];
   frame?: Frame;
 }
-export interface BeforeAfterBlock {
+export interface BeforeAfterBlock extends BlockLayout {
   type: 'beforeAfter';
   caption?: string;
 }
-export interface TallScrollBlock {
+export interface TallScrollBlock extends BlockLayout {
   type: 'tallScroll';
   caption?: string;
   image?: ImageRef;
 }
-export interface SignatureBlock {
+export interface SignatureBlock extends BlockLayout {
   type: 'signature';
   kind: 'questionReveal' | 'fiveSecondGlance' | 'mockupSystem' | 'voiceSequence' | 'threeAudience' | 'structureDiagram' | 'specimen';
   heading?: string;
@@ -122,12 +128,12 @@ export interface SignatureBlock {
   frame?: Frame;
   caption?: string;
 }
-export interface MyRoleBlock {
+export interface MyRoleBlock extends BlockLayout {
   type: 'myRole';
   text: string;
   tools: string;
 }
-export interface ReflectionBlock {
+export interface ReflectionBlock extends BlockLayout {
   type: 'reflection';
   text: string;
 }
@@ -145,7 +151,7 @@ export interface BrandSpecimenTypeSample {
    *  an accent-coloured display variant) rather than the default ink. */
   color?: string;
 }
-export interface BrandSpecimenBlock {
+export interface BrandSpecimenBlock extends BlockLayout {
   type: 'brandSpecimen';
   heading?: string;
   intro?: string;
@@ -268,6 +274,7 @@ const nestwell: CaseStudy = {
     },
     {
       type: 'cards',
+      full: true,
       heading: 'Four decisions',
       items: [
         {
@@ -668,6 +675,7 @@ const stradha: CaseStudy = {
     },
     {
       type: 'gallery',
+      full: true,
       layout: 'fullBleed',
       count: 1,
       frame: 'none',
@@ -1195,6 +1203,7 @@ const alphagaps: CaseStudy = {
     },
     {
       type: 'gallery',
+      full: true,
       layout: 'fullBleed',
       count: 1,
       frame: 'none',

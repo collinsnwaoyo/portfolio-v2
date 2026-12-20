@@ -4,8 +4,9 @@ import FramedImage from './FramedImage';
 
 export default function Cards({ block }: { block: CardsBlock }) {
   return (
-    <div className={`page-container ${styles.section}`}>
-      {block.heading && <h2 className={styles.heading}>{block.heading}</h2>}
+    <div className={`page-container cg ${styles.section}`}
+      data-cg-full={block.full || undefined}>
+      {block.heading && <h2 className={styles.heading} data-cg="rail">{block.heading}</h2>}
       <div className={styles.cardGrid} data-anim="row">
         {block.items.map((item) => (
           <div key={item.heading} className={styles.card}>

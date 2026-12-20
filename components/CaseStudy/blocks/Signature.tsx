@@ -253,9 +253,10 @@ function StructureDiagram({ steps }: { steps: { heading: string; body: string }[
 
 export default function Signature({ block }: { block: SignatureBlock }) {
   return (
-    <div className={`page-container ${styles.section}`}>
-      {block.heading && <h2 className={styles.heading}>{block.heading}</h2>}
-      {block.body && <p className={styles.body}>{block.body}</p>}
+    <div className={`page-container cg ${styles.section}`}
+      data-cg-full={block.full || undefined}>
+      {block.heading && <h2 className={styles.heading} data-cg="rail">{block.heading}</h2>}
+      {block.body && <p className={styles.body} data-cg="text">{block.body}</p>}
 
       {block.kind === 'questionReveal' && block.items && (
         <div className={styles.answerList} data-anim="row">

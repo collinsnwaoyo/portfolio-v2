@@ -35,8 +35,9 @@ export default function Gallery({ block }: { block: GalleryBlock }) {
   const items = block.images;
 
   return (
-    <div className={`page-container ${styles.section}`}>
-      {block.heading && <h2 className={styles.heading}>{block.heading}</h2>}
+    <div className={`page-container cg ${styles.section}`}
+      data-cg-full={block.full || undefined}>
+      {block.heading && <h2 className={styles.heading} data-cg="rail">{block.heading}</h2>}
       {items && block.layout === 'fullBleed' ? (
         <ZoomableImage image={items[0]} alt={block.heading ?? block.caption ?? 'Gallery image'} />
       ) : (
