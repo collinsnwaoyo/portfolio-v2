@@ -121,6 +121,14 @@ export default function RootLayout({
         <Motion />
         <Loader />
         {children}
+        {/* Cloudflare Web Analytics: privacy-first, no cookies, no individual
+            visitor tracking. Beacon is deferred so it never competes with the
+            loader or first paint. */}
+        <script
+          defer
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon='{"token": "c32f143cd0104de49310abc7ef0404e9"}'
+        />
       </body>
     </html>
   );
