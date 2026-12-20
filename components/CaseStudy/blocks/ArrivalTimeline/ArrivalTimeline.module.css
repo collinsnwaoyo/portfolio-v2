@@ -1,0 +1,306 @@
+.section {
+  padding-block: 56px;
+  box-sizing: border-box;
+}
+
+.heading {
+  margin: 0 0 32px;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: clamp(28px, 4vw, 44px);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+
+.body {
+  margin: 0 0 28px;
+  max-width: 640px;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--muted-strong, #555);
+}
+
+.note {
+  margin: 14px 0 0;
+  max-width: 640px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* The stage is its own container, so the two lanes stack when the
+   stage is narrow, whatever the page width around it is. */
+.stage {
+  container-type: inline-size;
+}
+
+.tl {
+  background: #f7f5f0;
+  border: 1px solid #d8d3c8;
+  border-radius: 18px;
+  padding: 24px;
+  color: #0e0e0e;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.clock b {
+  font: 700 44px/1 var(--font-mono), ui-monospace, Menlo, monospace;
+  letter-spacing: -0.02em;
+}
+
+.clock span {
+  display: block;
+  min-height: 21px;
+  margin-top: 4px;
+  font-size: 14px;
+  color: #6b675f;
+}
+
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid #d8d3c8;
+  border-radius: 999px;
+  background: #fff;
+}
+
+.seg button {
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  padding: 7px 14px;
+  font: inherit;
+  font-size: 13px;
+  color: #6b675f;
+  cursor: pointer;
+}
+
+.seg button[aria-pressed='true'] {
+  background: #0e0e0e;
+  color: #fff;
+}
+
+.range {
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin: 6px 0 0;
+  accent-color: #0e0e0e;
+}
+
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 20px;
+  font: 11px var(--font-mono), ui-monospace, Menlo, monospace;
+  color: #6b675f;
+}
+
+.lanes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.lane {
+  border: 1px solid #d8d3c8;
+  border-radius: 14px;
+  background: #fff;
+  padding: 16px;
+}
+
+.laneTitle {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+
+.laneTitle em {
+  font-style: normal;
+  font-weight: 500;
+  color: #6b675f;
+}
+
+.screens {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.screen {
+  min-height: 110px;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.35;
+  transition: background 0.3s;
+}
+
+.phone {
+  background: #f1efea;
+}
+
+.kitchen {
+  background: #1b1a18;
+  color: #edeae4;
+}
+
+.hot {
+  background: #3a1e14;
+}
+
+.ready {
+  background: #173a24;
+}
+
+.screen small {
+  display: block;
+  margin-bottom: 8px;
+  font: 600 10px/1 var(--font-mono), ui-monospace, Menlo, monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.state {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sub {
+  margin-top: 4px;
+  opacity: 0.72;
+}
+
+.log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+}
+
+/* Moments still to come read in the muted ink; moments that have
+   happened go to full ink and bold, so the difference survives contrast
+   rules that a pale grey would not. */
+.log li {
+  display: flex;
+  gap: 10px;
+  padding: 4px 0;
+  color: #6b675f;
+  transition: color 0.2s;
+}
+
+.log li.done {
+  color: #0e0e0e;
+  font-weight: 600;
+}
+
+.t {
+  flex: none;
+  width: 40px;
+  font-family: var(--font-mono), ui-monospace, Menlo, monospace;
+}
+
+.wait {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #d8d3c8;
+  font-size: 13px;
+}
+
+.wait b {
+  font-family: var(--font-mono), ui-monospace, Menlo, monospace;
+}
+
+.meter {
+  height: 8px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #eeebe4;
+}
+
+.meter i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.15s linear;
+}
+
+.barA i {
+  background: #c8412e;
+}
+
+.barB i {
+  background: var(--accent);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.play {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #d8d3c8;
+  border-radius: 999px;
+  background: none;
+  padding: 9px 16px;
+  font: inherit;
+  font-size: 14px;
+  color: #0e0e0e;
+  cursor: pointer;
+}
+
+.play:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.seg button:focus-visible,
+.play:focus-visible,
+.range:focus-visible {
+  outline: 3px solid #2340ff;
+  outline-offset: 2px;
+}
+
+@container (max-width: 720px) {
+  .lanes {
+    grid-template-columns: 1fr;
+  }
+
+  .tl {
+    padding: 16px;
+  }
+
+  .clock b {
+    font-size: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen,
+  .meter i,
+  .log li {
+    transition-duration: 0.01s;
+  }
+}

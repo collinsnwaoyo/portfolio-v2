@@ -107,6 +107,15 @@ export interface GalleryBlock extends BlockLayout {
   images?: ImageRef[];
   frame?: Frame;
 }
+// The Stradha arrival timeline: one table on one night, two ways. The times,
+// states and per-lane copy live in the component (they are the scenario's
+// logic); the block carries only the words around it.
+export interface ArrivalTimelineBlock extends BlockLayout {
+  type: 'arrivalTimeline';
+  heading?: string;
+  body?: string;
+  note?: string;
+}
 export interface BeforeAfterBlock extends BlockLayout {
   type: 'beforeAfter';
   caption?: string;
@@ -185,6 +194,7 @@ export type Block =
   | TableBlock
   | CardsBlock
   | GalleryBlock
+  | ArrivalTimelineBlock
   | BeforeAfterBlock
   | TallScrollBlock
   | SignatureBlock
@@ -594,6 +604,12 @@ const stradha: CaseStudy = {
       paragraphs: [
         'Booking a table is easy. Everything between the booking and the first plate is where the evening goes wrong. The guest arrives late, the kitchen guessed when to start, and the food either waits under a heat lamp or gets rushed in the last two minutes. The guest waits, the kitchen scrambles, and the restaurant loses table time it never gets back.',
       ],
+    },
+    {
+      type: 'arrivalTimeline',
+      heading: 'The same table, two ways',
+      body: 'The same table on the same night. Without Stradha, the kitchen hears about the order once the guest has sat down. With it, the order is in 30 minutes ahead and the kitchen starts cooking when the guest is 10 minutes away.',
+      note: 'Waits without pre-ordering are 25 minutes on a quiet night and 40 at peak. The 5-minute wait with Stradha is a design target, since the product is still in development.',
     },
     {
       type: 'prose',
