@@ -14,6 +14,15 @@
   }
 }
 
+/* The site sets overflow-x: hidden on html and body, which (because the
+   other axis then computes to auto) makes body a scroll container that
+   never scrolls, and a sticky element sticks to *its* scrollport, not the
+   window's. clip clips the same way without creating a scroll container,
+   so the rail headings (and the stepper's screen) can stick to the window. */
+body:has(.page) {
+  overflow-x: clip;
+}
+
 .topRow {
   display: flex;
   justify-content: space-between;
