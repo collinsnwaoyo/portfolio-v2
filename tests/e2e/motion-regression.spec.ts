@@ -7,6 +7,29 @@ import { LoaderState, PageTheme, DiscAnim } from './helpers/state';
 // report, not yet a deploy gate — see check.mjs for that wiring, which is
 // Part 3's job, not this file's.
 
+// Resolves once `read()` (run in the page, once per frame) has returned the
+// same value for 12 frames in a row. A real settle signal for scroll and
+// entrance motion, in place of a fixed sleep.
+async function waitUntilStill(page: Page, read: () => string) {
+  await page.evaluate(
+    ([src]) =>
+      new Promise<void>((resolve) => {
+        const fn = new Function(`return (${src})`)() as () => string;
+        let last = fn();
+        let still = 0;
+        const tick = () => {
+          const v = fn();
+          still = v === last ? still + 1 : 0;
+          last = v;
+          if (still >= 12) resolve();
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+    [read.toString()],
+  );
+}
+
 function isDesktop(page: Page) {
   const vp = page.viewportSize();
   return !!vp && vp.width > 640;
@@ -130,32 +153,37 @@ test('browser back from a case study returns to the grid with the dark theme app
   await page.waitForTimeout(300);
 
   const nestwellLink = page.locator('#case-studies').getByRole('link', { name: /Nestwell/ }).first();
+  // Bring the link into view and let it stop moving before the click. The
+  // tiles animate in as they arrive, so on a slower machine Playwright's own
+  // pre-click scroll caught the link mid-entrance and the scroll position
+  // saved for the return trip landed a few hundred px away from run to run.
+  await nestwellLink.scrollIntoViewIfNeeded();
+  await waitUntilStill(page, () => {
+    const el = [...document.querySelectorAll('#case-studies a')].find((a) => /Nestwell/.test(a.textContent || ''));
+    return el ? `${Math.round(el.getBoundingClientRect().top * 10)}|${Math.round(window.scrollY)}` : '';
+  });
+  const yBeforeClick = await page.evaluate(() => window.scrollY);
   await nestwellLink.click();
   await expect(page).toHaveURL(/\/work\/nestwell\/?$/);
 
   await page.goBack();
-  await page.waitForTimeout(400);
+  // Wait for the restore itself (the page leaves the top) and for scroll to
+  // stop, rather than a fixed 400ms that a slow runner can miss. A restore
+  // that never happens still fails here, by timeout.
+  await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 8000 }).toBeGreaterThan(0);
+  await waitUntilStill(page, () => String(Math.round(window.scrollY)));
 
-  // Playwright's own pre-click actionability scroll means the exact saved
-  // value can differ a little from where a real mouse user would have
-  // been — the bug this guards against (not restoring at all) leaves the
-  // grid roughly 1900px below the viewport top; a correct restore puts it
-  // within about half a section's height of it. The tolerance band below
-  // was widened for a 17-tile grid (case-studies branch); a later round
-  // dropped 4 placeholder tiles back to 13, shrinking the section again,
-  // but the wider band still holds (confirmed clean at both tile counts)
-  // so it's left as is rather than re-tuned for a size that still fits.
-  // It's bimodal (confirmed by repeat-runs): either the restore lands
-  // exactly on target, or a layout shift still settling at restore time
-  // (clay cover images finishing layout) consistently pushes it a further
-  // ~65px — both are "restored", neither is the ~1900px miss this guards
-  // against. The grid rework's 1-column breakpoint below 768px makes the
-  // section taller still at mobile-390 (every tile now stacks in one
-  // column), pushing the settled restore to a deterministic -1061.6 —
-  // widened the lower bound to fit.
+  // The restore has to put the page back where the click left it. The click
+  // position is now a settled one (see above), so this is compared directly
+  // against it, which is tighter than the absolute band this used to assert:
+  // that band tracked wherever Playwright's pre-click scroll happened to
+  // land, which moved with the tiles' entrance animation and the runner's
+  // speed. A restore that does not happen leaves the grid roughly 1900px
+  // below the viewport top and fails both checks.
+  const yAfter = await page.evaluate(() => window.scrollY);
+  expect(Math.abs(yAfter - yBeforeClick)).toBeLessThanOrEqual(120);
   const box = await page.locator('#case-studies').boundingBox();
   expect(box).not.toBeNull();
-  if (box) expect(box.y).toBeGreaterThan(-1150);
   if (box) expect(box.y).toBeLessThan(500);
   const theme = await page.evaluate(() => document.body.dataset.pageTheme);
   expect(theme).toBe(PageTheme.Paper);
